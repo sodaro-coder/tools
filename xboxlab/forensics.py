@@ -14,6 +14,7 @@ from typing import Any
 
 MAX_FILE_BYTES = 128 * 1024 * 1024
 MAX_FILES = 20000
+MAX_TOTAL_BYTES = 512 * 1024 * 1024
 MIN_STRING_LENGTH = 5
 PATTERNS = {
     "market_economy": re.compile(r"\b(stock|shares?|equity|crypto|cryptocurrency|market|exchange|ticker|portfolio|broker|investment|dividend)\b", re.I),
@@ -39,7 +40,8 @@ def _strings(data: bytes):
 
 
 def scan_research_files(root: Path, max_files: int = MAX_FILES,
-                        max_file_bytes: int = MAX_FILE_BYTES) -> dict[str, Any]:
+                        max_file_bytes: int = MAX_FILE_BYTES,
+                        max_total_bytes: int = MAX_TOTAL_BYTES) -> dict[str, Any]:
     """Read-only scan of an explicitly selected directory of accessible files."""
     root = root.expanduser()
     if root.is_symlink():
@@ -51,10 +53,13 @@ def scan_research_files(root: Path, max_files: int = MAX_FILES,
         raise ValueError(f"max_files must be between 1 and {MAX_FILES}.")
     if not 1 <= max_file_bytes <= MAX_FILE_BYTES:
         raise ValueError(f"max_file_bytes must be between 1 and {MAX_FILE_BYTES}.")
+    if not 1 <= max_total_bytes <= MAX_TOTAL_BYTES:
+        raise ValueError(f"max_total_bytes must be between 1 and {MAX_TOTAL_BYTES}.")
 
     files: list[dict[str, Any]] = []
     findings: list[dict[str, Any]] = []
     skipped = 0
+    total_bytes = 0
     for path in root.rglob("*"):
         if len(files) >= max_files:
             skipped += 1
@@ -63,9 +68,10 @@ def scan_research_files(root: Path, max_files: int = MAX_FILES,
             if path.is_symlink() or not path.is_file():
                 continue
             size = path.stat().st_size
-            if size > max_file_bytes:
+            if size > max_file_bytes or total_bytes + size > max_total_bytes:
                 skipped += 1
                 continue
+            total_bytes += size
             digest = hashlib.sha256()
             chunks: list[bytes] = []
             with path.open("rb") as stream:
@@ -101,11 +107,14 @@ def scan_research_files(root: Path, max_files: int = MAX_FILES,
         "files_scanned": len(files),
         "findings_count": len(findings),
         "skipped_count": skipped,
+        "bytes_scanned": total_bytes,
+        "limits": {"max_files": max_files, "max_file_bytes": max_file_bytes, "max_total_bytes": max_total_bytes},
         "files": files,
         "findings": findings,
         "limitations": [
             "Only files readable in their current, accessible form are scanned.",
             "No proprietary archive extraction, decryption, executable patching or save modification is performed.",
+            "The default scan is capped at 20,000 files, 128 MiB per file and 512 MiB total to protect low-memory computers.",
             "Keyword matches are leads, not proof that a feature exists or is usable in-game.",
             "A negative scan does not prove a feature is absent; strings may be encoded, generated or stored elsewhere."
         ]
