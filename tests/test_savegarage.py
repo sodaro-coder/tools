@@ -27,6 +27,17 @@ class SaveGarageTests(unittest.TestCase):
                 found = find_installations()
             self.assertIn(launcher.resolve(), found)
 
+    def test_discovery_finds_cmd_launcher(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            install = root / "Save Garage"
+            install.mkdir()
+            launcher = install / "Start Save Garage.cmd"
+            launcher.write_text("@echo off", encoding="utf-8")
+            with patch.dict(os.environ, {"LOCALAPPDATA": tmp, "APPDATA": "", "PROGRAMFILES": "", "PROGRAMFILES(X86)": ""}):
+                found = find_installations()
+            self.assertIn(launcher.resolve(), found)
+
     def test_rejects_unexpected_launcher_type(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "not-a-launcher.txt"
