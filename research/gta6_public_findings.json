@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "reviewed_utc": "2026-12-13",
+  "note": "External public research leads; not independently reproduced by STUMF and not a guarantee of Xbox compatibility.",
+  "findings": [
+    {
+      "id": "phone-app-grid",
+      "category": "phone_apps",
+      "status": "DOCUMENTED_EXTERNAL",
+      "confidence": "run",
+      "observation": "A community research handbook documents a 14-item phone home grid and phone pages including WhatUp, taxi, contacts, camera, payments, fitness, gallery, social media/Snapmatic, news, weather, property and settings. One grid entry remains unidentified.",
+      "source": "https://kerosene.gg/research/handbook/phone/",
+      "build": "Xbox Series 1.0.2.1 in a compatibility-layer test environment",
+      "next_test": "Cross-reference app IDs and text IDs against local save tables and accessible game data; verify which apps are player-accessible in normal Xbox Story Mode."
+    },
+    {
+      "id": "stock-crypto-market",
+      "category": "market_economy",
+      "status": "UNKNOWN",
+      "confidence": "none",
+      "observation": "No confirmed stock-trading or cryptocurrency market was found in the public research sources reviewed on 2026-12-13. The phone payments app is not evidence of a securities market.",
+      "source": "https://kerosene.gg/research/handbook/phone/",
+      "build": "Not established",
+      "next_test": "Search game_data, text_ids, json_keys, stat_bases, stat_qualifiers and accessible game files for market/exchange/ticker/share/portfolio/investment terms; corroborate any lead with in-game UI and controlled save diffs."
+    },
+    {
+      "id": "phone-social-and-messages",
+      "category": "phone_apps",
+      "status": "DOCUMENTED_EXTERNAL",
+      "confidence": "run",
+      "observation": "The phone handbook documents message threads, reminders, social-feed pages, wallpapers and phone UI state; some persistence behavior remains listed as unresolved.",
+      "source": "https://kerosene.gg/research/handbook/phone/",
+      "build": "Xbox Series 1.0.2.1 in a compatibility-layer test environment",
+      "next_test": "Inspect save JSON keys and text IDs for message read state, reminders, feed items and social accounts; compare manual saves before and after one controlled action."
+    },
+    {
+      "id": "character-stats-abilities",
+      "category": "abilities",
+      "status": "DOCUMENTED_EXTERNAL",
+      "confidence": "save-database",
+      "observation": "Public save databases and editor projects map character stats and progression fields, including strength, cardio, focus, health, armour and other stats. Exact field support varies by save layout and tool.",
+      "source": "https://github.com/NotHGM/gta6-hash-database",
+      "build": "Public PS5 Story Mode save-derived tables; not Xbox validation",
+      "next_test": "Search stat_bases/stat_qualifiers/stat_owners and compare user-owned saves around one known in-game stat change."
+    },
+    {
+      "id": "hidden-unlocks-and-activities",
+      "category": "world_flags",
+      "status": "DOCUMENTED_EXTERNAL",
+      "confidence": "save-database",
+      "observation": "The public hash database includes identifiers for races, race challenges, drone-race payments, arcade games, cheats, collectibles, missions, tasks, gang operations and robbery locations.",
+      "source": "https://github.com/NotHGM/gta6-hash-database",
+      "build": "Public game-file and PS5 Story Mode save-derived data; not Xbox validation",
+      "next_test": "Cross-reference names and text IDs with the matching save section; verify unlock triggers in-game and record build."
+    },
+    {
+      "id": "player-model-swap",
+      "category": "character_customization",
+      "status": "EXPERIMENTAL_EXTERNAL",
+      "confidence": "archive",
+      "observation": "A public handbook describes an underlying model-data swap sourced only from a community archive; its author explicitly says controls, cutscenes and save behavior were not checked.",
+      "source": "https://kerosene.gg/research/handbook/boot-and-saves/",
+      "build": "Xbox Series 1.0.2.1 research notes; archive-only result",
+      "next_test": "Do not write this into a retail save. Treat as an unverified runtime research lead, not a supported save edit."
+    }
+  ]
+}
