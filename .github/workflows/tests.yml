@@ -19,7 +19,10 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           python -m pip install --upgrade pip pyinstaller
-          pyinstaller --noconfirm --onefile --windowed --name STUMFs-MODS-FOR-XBOX xboxlab/__main__.py
+          pyinstaller --noconfirm --onefile --windowed --name STUMFs-MODS-FOR-XBOX run_stumf.py
+      - name: Smoke-test packaged executable imports
+        if: github.event_name != 'pull_request'
+        run: .\\dist\\STUMFs-MODS-FOR-XBOX.exe --self-test
       - name: Upload executable
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
