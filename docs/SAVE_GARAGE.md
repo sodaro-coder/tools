@@ -1,21 +1,55 @@
-# GTA VI Save Center
+# GTA VI Studio — Save Garage integration
 
-Xbox Research Lab includes a lightweight launcher and guided workflow for the official Save Garage project.
+STUMF’s MODS FOR XBOX provides an Xbox-first workflow and launcher for the official Save Garage editor. Save Garage remains the actual save parser and editor.
 
 - Official project: https://github.com/NotHGM/save-garage
 - Official releases: https://github.com/NotHGM/save-garage/releases/latest
-- This repository does not bundle, fork, or rebrand the Save Garage editor. The actual save parsing and Xbox cloud-save implementation remain maintained by NotHGM.
-- Xbox Series X|S support is experimental and Windows-only. It applies to GTA VI Story Mode cloud saves, not GTA Online.
-- Save Garage is GPL-3.0 with additional terms in its NOTICE. Any future decision to incorporate or distribute its source must preserve those terms and comply with GPL-3.0. This launcher currently contains no copied Save Garage code.
+- Features and test status: https://savegarage.dev/features
+- Vicki / character looks: https://savegarage.dev/play-as-characters
+- Xbox cloud-save guide: https://savegarage.dev/guide
+- Changelog: https://savegarage.dev/changelog
 
-## Recommended workflow
+## Capabilities exposed by the current upstream editor
 
-1. Install the official Windows x64 release from the official Releases page.
-2. Sign in to the Xbox app on the same Windows PC with the Microsoft account used by the Xbox console.
-3. Save GTA VI Story Mode on the console, close the game, and let cloud sync finish.
-4. Open Save Garage from this app and choose its Xbox cloud-save workflow.
-5. Keep the untouched backup. Make one change at a time.
-6. Use Save Garage's own send-back process and wait for its verification to finish.
-7. Start GTA VI and verify the edited Story Mode save.
+The upstream editor's documented feature set includes:
 
-Do not interrupt cloud save replacement. Never test with the only copy of an irreplaceable save. Save Garage's own documentation and release page are authoritative for current supported versions and troubleshooting.
+- Story-mode money, ammo, weapons, consumables and character stats.
+- Cars, garages, vehicle parts, plates, paint and Car Editor Studio.
+- Lucia and Jason clothing, outfits, hair, tattoos and accessories.
+- Character appearance / NPC-look swaps, including Vicki on Lucia.
+- Completion checklist, selected world/map features and story-fix options.
+- Xbox Series X|S cloud-save download and send-back on Windows.
+
+Feature availability and test status vary by option. The editor marks features that are experimental or not tested on a console. Read those labels before applying an edit.
+
+## Vicki: what the edit actually does
+
+Vicki is applied as Lucia's appearance: face, hair, body/look records, outfit and related render-cache data. The save still identifies the player as Lucia. It does not grant Vicki's own missions, voice, dialogue, abilities or story identity.
+
+The upstream project reports Vicki's look among the community appearance swaps reported working on PS5 and Xbox. Its broader NPC-look catalogue contains many looks that are not proven on a console. Do not assume every selectable NPC look works just because it appears in the catalogue.
+
+After sending the save back, follow the upstream guide's load/switch/reload steps if the appearance does not display immediately. Confirm the result in-game, save again, reload, and confirm it persists. If the result is broken, restore the untouched original.
+
+## Xbox workflow
+
+1. Install the official Windows release from the official GitHub Releases page.
+2. Sign in to the Xbox app on the Windows PC with the same Microsoft account used on the console.
+3. On Xbox, save GTA VI Story Mode, fully quit GTA VI (including Quick Resume), and wait for cloud sync.
+4. In Save Garage, choose Xbox Series X|S, acknowledge the experimental workflow, check the account and download the cloud saves.
+5. Keep the untouched original download and backup. Make one edit at a time.
+6. Save the changes to the downloaded save and use Save Garage's Send to Xbox action.
+7. Wait for the cloud transfer and read-back verification to complete. Do not interrupt the process.
+8. Load GTA VI on Xbox and verify the result in Story Mode. If anything is wrong, use the editor's restore-backup function or put back the original save.
+
+## Limitations and safety
+
+- Xbox Series X|S cloud save support is experimental and Windows-only.
+- It uses Xbox app sign-in components and an undocumented cloud-save replacement path; Microsoft may change or block it.
+- It is for GTA VI Story Mode, not GTA Online.
+- Save Garage is not affiliated with Rockstar Games, Take-Two Interactive or Microsoft.
+- Never test on your only copy of an important save.
+- This repository currently launches and documents the upstream editor; it does not independently implement the proprietary-to-upstream save-editing workflow.
+
+## Licensing
+
+Save Garage is GPL-3.0 with additional terms in its NOTICE. This project does not currently bundle or copy Save Garage source code. Any future source integration or redistribution must preserve the required attribution, modified-version notices, naming/logo separation, and all applicable GPL-3.0 obligations.
