@@ -4,11 +4,11 @@ A free, lightweight Windows desktop workstation for Xbox game-customization rese
 
 ## Product status
 
-**Current release line: 0.4.0 — Windows x64 build and test verification required before calling it production-ready.**
+**Current release line: 0.5.0 — Windows CI verification is required for each change; physical 4 GB laptop smoke-testing remains the final hardware check.**
 
 The application is designed for a Windows 11 laptop with an Intel Celeron N5095 and 4 GB RAM:
 - Python standard-library runtime; no Electron, Docker, GPU, local LLM or cloud account.
-- Tkinter desktop interface, no background polling or always-on service.
+- Tkinter desktop interface; background workers run only when the user starts a scan or dataset download; no always-on service.
 - Bounded-memory file hashing and binary comparison.
 - Local-only save backup library with SHA-256 manifests.
 - Standalone Windows executable produced by GitHub Actions.
