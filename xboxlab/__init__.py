@@ -1,2 +1,2 @@
-"""Xbox Research & Save Lab."""
-__version__ = "0.3.0"
+"""STUMF's MODS FOR XBOX desktop workstation."""
+__version__ = "0.4.0"
