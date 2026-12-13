@@ -55,19 +55,40 @@ def create_backup(source: Path, backup_root: Path) -> Path:
     return target
 
 
-def compare_files(left: Path, right: Path) -> dict[str, Any]:
-    a, b = left.read_bytes(), right.read_bytes()
-    limit = min(len(a), len(b))
-    differences = [i for i in range(limit) if a[i] != b[i]]
+def compare_files(left: Path, right: Path, chunk_size: int = 1024 * 1024) -> dict[str, Any]:
+    """Compare files in bounded memory; safe for large console save containers."""
+    left = left.expanduser().resolve(strict=True)
+    right = right.expanduser().resolve(strict=True)
+    if not left.is_file() or not right.is_file():
+        raise ValueError("Both comparison inputs must be regular files.")
+    if chunk_size < 1:
+        raise ValueError("chunk_size must be positive.")
+
+    left_size, right_size = left.stat().st_size, right.stat().st_size
+    first_offsets: list[int] = []
+    different_count = 0
+    offset = 0
+    with left.open("rb") as a, right.open("rb") as b:
+        while True:
+            a_chunk, b_chunk = a.read(chunk_size), b.read(chunk_size)
+            if not a_chunk and not b_chunk:
+                break
+            overlap = min(len(a_chunk), len(b_chunk))
+            for index in range(overlap):
+                if a_chunk[index] != b_chunk[index]:
+                    different_count += 1
+                    if len(first_offsets) < 100:
+                        first_offsets.append(offset + index)
+            offset += overlap
     return {
-        "left": str(left.resolve()),
-        "right": str(right.resolve()),
-        "left_size": len(a),
-        "right_size": len(b),
-        "same": a == b,
-        "different_byte_count_in_overlap": len(differences),
-        "first_different_offsets": differences[:100],
-        "length_difference": len(a) - len(b),
+        "left": str(left),
+        "right": str(right),
+        "left_size": left_size,
+        "right_size": right_size,
+        "same": left_size == right_size and different_count == 0,
+        "different_byte_count_in_overlap": different_count,
+        "first_different_offsets": first_offsets,
+        "length_difference": left_size - right_size,
     }
 
 
