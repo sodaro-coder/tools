@@ -87,3 +87,21 @@ def download_dataset(label: str, destination_root: Path | None = None) -> dict[s
     manifest_path = destination.with_suffix(destination.suffix + ".manifest.json")
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return {"path": str(destination.resolve()), **manifest}
+
+
+def download_all_datasets(destination_root: Path | None = None) -> dict[str, Any]:
+    """Download the complete curated TSV catalog; continue and report per-file errors."""
+    results = []
+    errors = []
+    for label in DATASETS:
+        try:
+            results.append(download_dataset(label, destination_root))
+        except Exception as exc:
+            errors.append({"dataset": label, "error": str(exc)})
+    return {
+        "downloaded": results,
+        "errors": errors,
+        "downloaded_count": len(results),
+        "error_count": len(errors),
+        "cache_dir": str((destination_root or research_cache_dir()).expanduser()),
+    }
