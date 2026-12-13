@@ -21,6 +21,7 @@ The **GTA VI Forensics** tab performs a bounded, read-only scan of an explicitly
 4. Tags candidate strings against research categories.
 5. Records file path, byte offset, encoding and the matching text.
 6. Exports a JSON report without overwriting an existing file.
+7. Searches a user-selected local TSV hash database line-by-line, returning identifiers and confidence/provenance columns without loading a million-row corpus into RAM.
 
 Default safety limits: 20,000 files, 128 MiB per file, 512 MiB total input. The scan does not modify source files.
 
@@ -142,6 +143,6 @@ This is a concrete lead for further inspection of phone-app save state. It does 
 
 ## Corpus acquisition and licensing
 
-Do not copy a third-party database wholesale into this repository without checking its current license, attribution and data provenance. The hash database is MIT-licensed, but individual upstream datasets may retain separate terms. Prefer allowing users to select a local downloaded TSV and indexing it locally. Keep attribution and source URL in any generated report.
+Do not copy a third-party database wholesale into this repository without checking its current license, attribution and data provenance. The hash database is MIT-licensed, but individual upstream datasets may retain separate terms. The app's streaming lookup already allows users to select a local downloaded TSV and search it without importing or copying the database. Keep attribution and source URL in any generated report.
 
 The Kerosene handbook contains build-specific reverse-engineering details. STUMF should record the exact game build and evidence tag (run, image, log, code, archive, guess) rather than transplanting addresses or runtime hooks into a save editor. Runtime-memory hooks are not part of this local save-forensics feature.
