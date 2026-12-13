@@ -3,10 +3,14 @@ from __future__ import annotations
 
 import json
 import tkinter as tk
+import webbrowser
+import subprocess
+import os
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from pathlib import Path
 
 from .core import create_backup, inspect_file, compare_files, parse_json_file, list_files, write_experiment
+from .savegarage import OFFICIAL_RELEASE_URL, OFFICIAL_PROJECT_URL, find_installations, launch_save_garage
 
 
 class XboxLabApp(tk.Tk):
@@ -55,15 +59,101 @@ class XboxLabApp(tk.Tk):
         self.file_tab = ttk.Frame(self.tabs, padding=16)
         self.games_tab = ttk.Frame(self.tabs, padding=16)
         self.research_tab = ttk.Frame(self.tabs, padding=16)
+        self.savegarage_tab = ttk.Frame(self.tabs, padding=20)
+        self.tabs.add(self.savegarage_tab, text="GTA VI Save Center")
         self.tabs.add(self.file_tab, text="File inspector")
         self.tabs.add(self.games_tab, text="Game modules")
         self.tabs.add(self.research_tab, text="Research ledger")
+        self._savegarage_view()
         self._file_view()
         self._games_view()
         self._research_view()
 
         self.status = tk.StringVar(value="Ready · local-only mode · no console connection or credentials used")
         ttk.Label(self, textvariable=self.status, padding=(22, 8), foreground="#91a4ba").pack(fill="x")
+
+    def _savegarage_view(self) -> None:
+        ttk.Label(self.savegarage_tab, text="GTA VI STORY MODE", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(self.savegarage_tab, text="A clean, guided front door to the official Save Garage editor.",
+                  style="Muted.TLabel").pack(anchor="w", pady=(4, 16))
+
+        panel = ttk.Frame(self.savegarage_tab, style="Panel.TFrame", padding=16)
+        panel.pack(fill="x", pady=(0, 14))
+        ttk.Label(panel, text="Save Garage companion", font=("Segoe UI Semibold", 15),
+                  background="#171e29", foreground="#f3f6fb").pack(anchor="w")
+        ttk.Label(panel, text="Official editor · free and open source · Xbox cloud-save support is experimental",
+                  style="Muted.TLabel").pack(anchor="w", pady=(4, 12))
+        actions = ttk.Frame(panel, style="Panel.TFrame")
+        actions.pack(fill="x")
+        ttk.Button(actions, text="Open Save Garage", command=self.launch_savegarage).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Find installation", command=self.locate_savegarage).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Get official download", command=lambda: webbrowser.open(OFFICIAL_RELEASE_URL)).pack(side="left")
+        self.sg_status = tk.StringVar(value="Checking for an existing installation…")
+        ttk.Label(panel, textvariable=self.sg_status, style="Muted.TLabel").pack(anchor="w", pady=(12, 0))
+
+        steps = ttk.Frame(self.savegarage_tab, style="Panel.TFrame", padding=16)
+        steps.pack(fill="both", expand=True)
+        ttk.Label(steps, text="Simple Xbox workflow", font=("Segoe UI Semibold", 14),
+                  background="#171e29", foreground="#f3f6fb").pack(anchor="w", pady=(0, 10))
+        workflow = [
+            ("1", "Prepare the Xbox", "Connect the Xbox app on this Windows laptop using the same Microsoft account as your console."),
+            ("2", "Sync your story save", "On Xbox, save GTA VI Story Mode, close the game fully, and allow cloud sync to finish."),
+            ("3", "Download and back up", "In Save Garage, choose the Xbox cloud-save option. Keep the untouched original backup."),
+            ("4", "Edit carefully", "Make one change at a time. Leave Experimental options off unless you understand the risk."),
+            ("5", "Send back and verify", "Use Save Garage's send-back flow. Let it finish its verification before starting the game."),
+        ]
+        for number, heading, detail in workflow:
+            line = ttk.Frame(steps, style="Panel.TFrame")
+            line.pack(fill="x", pady=6)
+            bubble = tk.Label(line, text=number, bg="#26374d", fg="#ffffff",
+                              font=("Segoe UI Semibold", 10), width=3, height=2)
+            bubble.pack(side="left", padx=(0, 12))
+            words = ttk.Frame(line, style="Panel.TFrame")
+            words.pack(side="left", fill="x", expand=True)
+            ttk.Label(words, text=heading, font=("Segoe UI Semibold", 10),
+                      background="#171e29", foreground="#f3f6fb").pack(anchor="w")
+            ttk.Label(words, text=detail, style="Muted.TLabel", wraplength=760).pack(anchor="w", pady=(2, 0))
+
+        warning = tk.Label(self.savegarage_tab,
+            text="IMPORTANT  ·  Xbox support is experimental. This edits GTA VI STORY MODE saves, not GTA Online. "
+                 "Never interrupt cloud write-back or edit your only copy.",
+            bg="#382b1b", fg="#ffdca6", padx=12, pady=10, justify="left", wraplength=900)
+        warning.pack(fill="x", pady=(14, 0))
+        self.refresh_savegarage_status()
+
+    def refresh_savegarage_status(self) -> None:
+        found = find_installations()
+        if found:
+            self.sg_status.set("Detected: " + str(found[0]))
+        else:
+            self.sg_status.set("Not detected. Install from the official release, then choose Find installation.")
+
+    def locate_savegarage(self) -> None:
+        chosen = filedialog.askopenfilename(
+            title="Select the official Save Garage launcher",
+            filetypes=[("Save Garage launcher", "*.exe;*.bat"), ("All files", "*.*")]
+        )
+        if not chosen:
+            return
+        try:
+            launch_save_garage(Path(chosen))
+            self.sg_status.set("Launched: " + chosen)
+        except Exception as exc:
+            messagebox.showerror("Could not launch Save Garage", str(exc))
+
+    def launch_savegarage(self) -> None:
+        found = find_installations()
+        if found:
+            try:
+                launch_save_garage(found[0])
+                self.sg_status.set("Launched: " + str(found[0]))
+                return
+            except Exception as exc:
+                messagebox.showerror("Launch failed", str(exc))
+                return
+        if messagebox.askyesno("Save Garage not found",
+            "Save Garage is not installed or was not detected. Open the official releases page?"):
+            webbrowser.open(OFFICIAL_RELEASE_URL)
 
     def _file_view(self) -> None:
         self.file_info = tk.Text(self.file_tab, bg="#0c1118", fg="#dce7f5",
