@@ -10,6 +10,7 @@ from pathlib import Path
 from .core import create_backup, inspect_file, compare_files, parse_json_file, list_files, write_experiment, verify_backup, restore_backup
 from .vault import discover_backups
 from .forensics import scan_research_files, write_scan_report
+from .hashdb import search_tsv_database
 from .savegarage import (OFFICIAL_RELEASE_URL, OFFICIAL_PROJECT_URL, OFFICIAL_FEATURES_URL, VICKI_GUIDE_URL, XBOX_GUIDE_URL, CHANGELOG_URL, find_installations, launch_save_garage)
 
 
@@ -238,6 +239,15 @@ class XboxLabApp(tk.Tk):
             ttk.Button(refs, text=label, command=lambda target=url: webbrowser.open(target)).pack(side="left", padx=(0, 6))
         self.forensics_root = None
         self.forensics_report = None
+        self.hashdb_path = None
+        lookup = ttk.Frame(self.forensics_tab, style="Panel.TFrame", padding=8)
+        lookup.pack(fill="x", pady=(0, 8))
+        ttk.Button(lookup, text="Choose local hash TSV", command=self.choose_hash_database).pack(side="left", padx=(0, 8))
+        self.hash_query = tk.StringVar()
+        ttk.Entry(lookup, textvariable=self.hash_query, width=34).pack(side="left", padx=(0, 8))
+        ttk.Button(lookup, text="Search hash database", command=self.search_hash_database).pack(side="left")
+        self.hash_status = tk.StringVar(value="Optional: download the public MIT-licensed hash database and choose a data/save/*.tsv file.")
+        ttk.Label(self.forensics_tab, textvariable=self.hash_status, style="Muted.TLabel").pack(anchor="w", pady=(0, 6))
         columns = ("category", "file", "offset", "encoding", "evidence")
         self.forensics_tree = ttk.Treeview(self.forensics_tab, columns=columns, show="headings", height=15)
         for col, heading, width in (
@@ -251,6 +261,39 @@ class XboxLabApp(tk.Tk):
         self.forensics_note = tk.StringVar(value="No scan yet. Select a folder containing files you are authorized to inspect. No files are modified.")
         ttk.Label(self.forensics_tab, textvariable=self.forensics_note, style="Muted.TLabel",
                   wraplength=900).pack(anchor="w", pady=(8, 0))
+
+
+    def choose_hash_database(self) -> None:
+        filename = filedialog.askopenfilename(
+            title="Choose a local GTA VI hash database TSV",
+            filetypes=[("TSV / text database", "*.tsv *.txt"), ("All files", "*.*")]
+        )
+        if filename:
+            self.hashdb_path = Path(filename)
+            self.hash_status.set(f"Hash database selected: {self.hashdb_path.name}")
+
+    def search_hash_database(self) -> None:
+        if self.hashdb_path is None:
+            self.choose_hash_database()
+            if self.hashdb_path is None:
+                return
+        try:
+            result = search_tsv_database(self.hashdb_path, self.hash_query.get(), limit=100)
+            for item in self.forensics_tree.get_children():
+                self.forensics_tree.delete(item)
+            for match in result["matches"]:
+                fields = match["fields"]
+                self.forensics_tree.insert("", "end", values=(
+                    "HASH DB", self.hashdb_path.name, match["line"], "TSV",
+                    " | ".join(fields)[:240],
+                ))
+            suffix = " (result limit reached)" if result["truncated"] else ""
+            self.hash_status.set(
+                f"{len(result['matches'])} match(es) · {result['lines_scanned']} lines scanned{suffix}. "
+                "Search is streamed; the full database is not loaded into RAM."
+            )
+        except Exception as exc:
+            messagebox.showerror("Hash database search failed", str(exc))
 
     def choose_forensics_folder(self) -> None:
         folder = filedialog.askdirectory(title="Choose an accessible GTA VI research folder")
