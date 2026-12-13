@@ -34,11 +34,15 @@ Write-Host "Running test suite..."
 if ($LASTEXITCODE -ne 0) { throw "Unit tests failed. Build cancelled." }
 
 Write-Host "Building portable executable..."
-& $VenvPython -m PyInstaller --noconfirm --clean --onefile --windowed --name "STUMFs-MODS-FOR-XBOX" xboxlab/__main__.py
+& $VenvPython -m PyInstaller --noconfirm --clean --onefile --windowed --name "STUMFs-MODS-FOR-XBOX" run_stumf.py
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed." }
 
 $Artifact = Join-Path $Root "dist\STUMFs-MODS-FOR-XBOX.exe"
 if (-not (Test-Path $Artifact)) { throw "Build reported success but executable is missing." }
+
+Write-Host "Running packaged application self-test..."
+& $Artifact --self-test
+if ($LASTEXITCODE -ne 0) { throw "Packaged executable self-test failed." }
 
 $Info = Get-Item $Artifact
 $Hash = (Get-FileHash $Artifact -Algorithm SHA256).Hash
