@@ -34,10 +34,10 @@
       "name": "Ready or Not",
       "platform": "Xbox console",
       "status": "DOCUMENTED",
-      "method": "Official in-game Mission Editor",
-      "write_support": "In-game mission and AI customization; console arbitrary mod support explicitly absent.",
-      "source": "https://voidinteractive.net/ron-v1-5-update-mission-editor-changelog-v1-5-2/",
-      "lab_action": "Build mission configuration guide and experiment worksheet; no asset injection."
+      "method": "Official in-game Mission Editor only",
+      "write_support": "Developer FAQ explicitly states the console version does not support mods.",
+      "source": "https://voidinteractive.net/vol-85-ready-or-not-development-briefing/",
+      "lab_action": "Provide official mission-editor guidance only; no console mod injection."
     },
     {
       "id": "minecraft-bedrock-xbox",
