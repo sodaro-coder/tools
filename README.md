@@ -1,110 +1,144 @@
 # STUMF’s MODS FOR XBOX
 
-A free, lightweight, Windows-first Xbox modding and save research workstation, designed around Xbox Series X|S workflows, practical game customization and save safety.
+A free, lightweight Windows desktop workstation for Xbox game-customization research, save inspection, backup management and supported modding workflows. The app is branded STUMF’s MODS FOR XBOX only; it is an independent product with no STUMF AI integration, shared backend or account dependency.
 
-> **Scope:** GTA VI save editing is Story Mode only. Save Garage’s Xbox cloud-save transfer is experimental and Windows-only. This project does not jailbreak retail Xbox consoles, modify GTA Online profiles, bypass anti-cheat or grant online entitlements.
+## Product status
 
-## Current project capabilities
+**Current release line: 0.4.0 — Windows x64 build and test verification required before calling it production-ready.**
 
-- STUMF-branded desktop hub designed for low-spec Windows PCs.
-- GTA VI Studio with launch/discovery for the official Save Garage editor, Xbox-focused guidance and feature status.
-- Local file inspection, SHA-256 hashing, metadata, hex preview, binary comparison, JSON validation and verified backups.
-- Research ledger for reproducible experiments.
-- Privacy-safe device profile recording the Xbox OS/shell baseline and the target laptop specifications.
-- Large-file comparison using bounded memory, avoiding whole-save reads on the 4 GB laptop target.
-- Direct links to upstream feature docs, character swap instructions, Xbox guide and changelog.
+The application is designed for a Windows 11 laptop with an Intel Celeron N5095 and 4 GB RAM:
+- Python standard-library runtime; no Electron, Docker, GPU, local LLM or cloud account.
+- Tkinter desktop interface, no background polling or always-on service.
+- Bounded-memory file hashing and binary comparison.
+- Local-only save backup library with SHA-256 manifests.
+- Standalone Windows executable produced by GitHub Actions.
 
-## GTA VI / Save Garage
+## Included tools
 
-Save Garage is the actual save parser and editor. STUMF currently organizes and launches the upstream app; it does not yet contain Save Garage's save-editing engine.
+### GTA VI Studio
+- Detects and launches the official Save Garage application.
+- Xbox-focused workflow, feature guide, compatibility status and release links.
+- Distinguishes the documented Vicki full-body appearance preset from the separate, unverified underlying Player model swap.
+- Save Garage remains the actual save parser/editor; this app does not pretend to independently implement its engine.
 
-The latest upstream site reports Save Garage **1.58.0 (11 December 2026)**. Check the official release page for newer builds.
+### Save Vault
+- Create timestamped backups with SHA-256 verification and JSON manifests.
+- Index a local backup folder and identify valid or tampered backups.
+- Verify a selected backup again before export.
+- Export a verified copy to a new path; existing files are never overwritten.
+- Backups remain on the user's local storage. No upload or account sign-in.
 
-### Vicki: two different levels of replacement
+### File Inspector
+- File size, UTC modified timestamp, SHA-256 and first-byte hex preview.
+- Folder inventory.
+- Bounded-memory binary comparison with differing byte offsets.
+- JSON validation with a size safety limit.
 
-**Documented full-body Vicki look:** Save Garage's Play as another character applies Vicki's face, hair, skin, body shape and tattoo to Lucia, along with the outfit and render-cache data. The project says it writes the same kind of records as community Vicki saves reported working on Xbox and PS5. It can persist in the save and can be reverted. This is still Lucia's story character: her voice, missions, abilities and identity remain Lucia's. The feature is experimental.
+### Game Modules and Research Ledger
+- Xbox-focused capability/evidence overview for GTA VI Story Mode, GTA Online, Ready or Not, Minecraft Bedrock and Xbox Developer Mode.
+- Reproducible experiment records with evidence labels: VERIFIED, DOCUMENTED, EXPERIMENTAL, DISPROVED and UNKNOWN.
+- Evidence standards intentionally distinguish documented claims from tests actually reproduced by this project.
 
-**Underlying Player model swap:** Save Garage separately exposes an experimental Player model swap under Advanced / Tools & hair. This changes the model the save loads as, rather than only the look records. The upstream documentation says nobody has demonstrated it working reliably and it may prevent the save from loading. It is not a verified Vicki replacement and must not be presented as a working feature.
+### Device Profile
+- Records only the supplied Xbox OS/shell baseline and target laptop specs.
+- Does not collect console serial, console ID, network device ID or global device ID.
 
-Official links:
-- [Latest Save Garage release](https://github.com/NotHGM/save-garage/releases/latest)
-- [Play as Vicki / full-body character look guide](https://savegarage.dev/play-as-characters)
-- [Features and compatibility status](https://savegarage.dev/features)
+## GTA VI / Save Garage: exact scope
+
+Save Garage is a separate upstream project. The STUMF app currently provides a focused launcher and companion workflow; it does not bundle or rebrand the upstream editor source.
+
+The upstream site reported Save Garage **1.58.0 (11 December 2026)** when this research note was prepared. Check the official release page for current builds.
+
+**Vicki appearance preset:** Save Garage's Play as another character feature applies Vicki's face, hair, skin, body shape and tattoo to Lucia, with outfit and render-cache data. The result is intended to persist in the save and can be reverted. Lucia remains the story character: voice, missions, phone, stats and abilities remain Lucia's. The feature is experimental.
+
+**Underlying Player model swap:** This is a separate experimental option. Upstream documentation says it has not been demonstrated working reliably and may prevent the save from loading. It is not a verified literal Vicki player-model replacement.
+
+Official resources:
+- [Save Garage releases](https://github.com/NotHGM/save-garage/releases/latest)
+- [Vicki / character look guide](https://savegarage.dev/play-as-characters)
+- [Feature list and test status](https://savegarage.dev/features)
 - [Xbox cloud-save guide](https://savegarage.dev/guide)
 - [Changelog](https://savegarage.dev/changelog)
 
-### Other documented editor areas
+**Xbox cloud transfer is experimental and Windows-only.** It is for GTA VI Story Mode, not GTA Online. It relies on Xbox app sign-in components and an undocumented cloud-save replacement path; it is not a Microsoft-supported save-editing API. Always retain an untouched backup and never experiment on your only copy.
 
-- Cars, garages, vehicle parts, plates, paint and Car Editor Studio.
-- Wardrobe, outfits, hair, tattoos, accessories and 3D previews.
-- Story-mode money, weapons, ammo, stats and progression.
-- Completion checklist and selected world/map features.
-- Xbox cloud-save download and write-back on Windows.
+## What this app does not claim
 
-Save Garage is a separate GPL-3.0 project by NotHGM, with additional terms in its NOTICE. This repository does not copy or rebrand its editing engine. Any future source integration must comply with the full upstream licence and NOTICE.
+- No retail Xbox jailbreak or firmware exploit.
+- No GTA Online mod menu, money injection, anti-cheat bypass or online profile manipulation.
+- No universal console-side arbitrary mod loader.
+- No claim that a PC mod, save editor or Dev Mode app can be installed directly into Retail Mode.
+- No claim that experimental or community-reported techniques are independently verified here.
 
-## Recorded device baseline
+The app focuses on local file safety and documented workflows. A game feature is only marked VERIFIED after direct reproduction on the stated hardware/game/tool versions with evidence.
 
-The supplied Xbox System Console info photo records OS version `10.0.26100.9691` and shell version `2610.0.2612.1001`. The exact console model is not established by that screen. Console serial number, console ID, Xbox network device ID and global device ID are deliberately not stored.
+## Install and run from source
 
-The target Windows laptop is Windows 11 with an Intel Celeron N5095 and 4 GB RAM. The app therefore uses Python's built-in Tkinter, has no runtime third-party dependencies, does not require a GPU, Docker, Electron or a local AI model, and compares large files in bounded memory. This is a design target, not a claim that every upstream tool is compatible with this machine. See [Device profile](docs/DEVICE_PROFILE.md).
-
-## Windows setup
-
-Requires Python 3.11 or newer.
+Windows 11, Python 3.11 or newer:
 
 ```powershell
 py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\\.venv\\Scripts\\Activate.ps1
 python -m xboxlab
 ```
 
-Tests:
+Run tests:
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
-Build:
+Build the standalone executable:
 
 ```powershell
-pip install pyinstaller
-pyinstaller --noconfirm --onefile --windowed --name "STUMFs-MODS-FOR-XBOX" xboxlab/__main__.py
+.\\scripts\\build_windows.ps1
 ```
+
+The executable is written to `dist\\STUMFs-MODS-FOR-XBOX.exe`. No installation of Python is required to run that packaged executable.
+
+## GitHub Actions build
+
+Every push runs compilation and unit tests. Push builds also create a downloadable Windows x64 executable artifact in the Actions run. The artifact is a CI build; it is not a signed Microsoft Store package.
+
+## Target hardware and performance
+
+| Component | Target |
+|---|---|
+| OS | Windows 11 |
+| CPU | Intel Celeron N5095 |
+| RAM | 4 GB |
+| GPU | Integrated graphics; no GPU acceleration required |
+| Runtime | Python standard library + Tkinter |
+| Network | Not required for local file tools; internet only for opening upstream resources |
+| Storage | Save files and backups stored locally |
+
+The application is intentionally conservative with memory. The actual packaged build still needs a launch and responsiveness check on the physical 4 GB laptop before hardware compatibility can be marked VERIFIED.
 
 ## Xbox Story Mode safety workflow
 
-1. Sign in to the Xbox app on the Windows PC with the same Microsoft account used on the console.
-2. Save GTA VI Story Mode, fully quit the game (including Quick Resume) and wait for cloud sync.
-3. Download the Xbox save in Save Garage and preserve the untouched original.
-4. Apply one edit at a time. For Vicki, use the documented full-body look preset first; do not assume the underlying Player model swap works.
-5. Send the save back and wait for the upstream read-back verification.
-6. Load the save on Xbox. If needed, load as Jason and switch to Lucia; if the look does not appear, reload the save. Save in-game, reload and verify persistence.
-7. If the save is broken, restore the untouched original. Do not stack further edits on a failed save.
+1. Save GTA VI Story Mode on Xbox, fully quit the game (including Quick Resume), and wait for cloud sync.
+2. Use Save Garage on Windows with the same Xbox app account. Do not share credentials or session files.
+3. Preserve the untouched original in Save Vault or another offline location.
+4. Apply one edit at a time. Start with the documented Vicki appearance preset; do not assume the underlying Player model swap works.
+5. Use Save Garage's send-back and read-back verification. Do not interrupt the transfer.
+6. Load the save on Xbox and verify the change in Story Mode. Save in-game, reload and check persistence.
+7. If the save fails, restore the untouched original. Do not layer additional edits onto a failed save.
 
-Xbox cloud save replacement is experimental, Windows-only and relies on Xbox app sign-in components and an undocumented cloud-save path. It is not a Microsoft-supported save-editing API. Never test on your only copy of an important save.
+## Security and privacy
 
-## Other Xbox research
+- No Microsoft credentials, access tokens, cookies or session files are requested or stored.
+- Local file tools operate on files the user explicitly selects.
+- Backup integrity is checked by SHA-256; a valid hash proves file/manifest consistency, not that the save itself is valid or compatible.
+- Export refuses to overwrite an existing file.
+- Avoid running unknown binaries; use official release sources.
+- Never use an irreplaceable save as an experiment target.
+
+## Research sources
 
 - [Microsoft Xbox UWP FAQ](https://learn.microsoft.com/en-us/windows/uwp/xbox-apps/frequently-asked-questions): Developer Mode and Retail Mode are separate environments.
-- [VOID Interactive console FAQ](https://voidinteractive.net/vol-85-ready-or-not-development-briefing/) and [Mission Editor changelog](https://voidinteractive.net/ron-v1-5-update-mission-editor-changelog-v1-5-2/): Ready or Not console limitations and official in-game editor.
-- [XBsync](https://github.com/D3FEKT/XBsync): Xbox cloud-save download and inspection; downloading does not imply write-back support.
-
-## Evidence standard
-
-- **VERIFIED:** independently reproduced with environment and evidence recorded.
-- **DOCUMENTED:** supported by primary documentation or source, not independently reproduced here.
-- **EXPERIMENTAL:** reported or plausible, with incomplete reproduction.
-- **DISPROVED:** tested under stated conditions and failed the criterion.
-- **UNKNOWN:** insufficient evidence.
-
-## Security and data handling
-
-- Never ask users to paste Microsoft passwords, access tokens, cookies or session files.
-- Default to read-only. Any future write operation must back up first and require explicit confirmation.
-- Never experiment on an irreplaceable save or primary online character.
-- Do not publish exploit chains for attacking third-party systems.
+- [VOID Interactive Ready or Not console FAQ](https://voidinteractive.net/vol-85-ready-or-not-development-briefing/) and [Mission Editor changelog](https://voidinteractive.net/ron-v1-5-update-mission-editor-changelog-v1-5-2/): console limitations and supported in-game editor.
+- [XBsync](https://github.com/D3FEKT/XBsync): Xbox cloud-save download/inspection project; download capability does not imply verified write-back support.
 
 ## License
 
-Original STUMF project code is MIT; see [LICENSE](LICENSE). Save Garage remains a separate GPL-3.0 project under its own licence and NOTICE.
+Original STUMF app code is MIT; see [LICENSE](LICENSE). Save Garage is a separate GPL-3.0 project with additional terms in its NOTICE. This repository does not copy or redistribute its source. Any future integration must comply with the complete upstream license and notice requirements.
