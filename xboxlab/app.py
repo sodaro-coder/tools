@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import json
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 from pathlib import Path
 
-from .core import create_backup, inspect_file, compare_files, parse_json_file, list_files
+from .core import create_backup, inspect_file, compare_files, parse_json_file, list_files, write_experiment
 
 
 class XboxLabApp(tk.Tk):
@@ -94,6 +94,7 @@ class XboxLabApp(tk.Tk):
     def _research_view(self) -> None:
         text = tk.Text(self.research_tab, bg="#0c1118", fg="#dce7f5", relief="flat", wrap="word")
         text.pack(fill="both", expand=True)
+        ttk.Button(self.research_tab, text="Create experiment record", command=self.new_experiment).pack(anchor="e", pady=(10, 0))
         text.insert("end", "EXPERIMENT STANDARD\n\n"
                            "VERIFIED — independently reproduced with environment and evidence.\n"
                            "DOCUMENTED — supported by primary documentation/source but not reproduced here.\n"
@@ -105,6 +106,44 @@ class XboxLabApp(tk.Tk):
                            "This release does not perform firmware exploitation or retail-game process injection. "
                            "It provides a safe foundation for repeatable local file research and evidence collection.")
         text.configure(state="disabled")
+
+    def new_experiment(self) -> None:
+        title = simpledialog.askstring("New experiment", "Experiment title:", parent=self)
+        if not title:
+            return
+        hypothesis = simpledialog.askstring("New experiment", "Falsifiable hypothesis:", parent=self)
+        if not hypothesis:
+            return
+        environment = simpledialog.askstring("Environment", "Record console, OS build, game/version, and tool revision:", parent=self)
+        steps = simpledialog.askstring("Steps", "Enter test steps separated by semicolons:", parent=self)
+        expected = simpledialog.askstring("Expected result", "Predefined success criterion:", parent=self)
+        observed = simpledialog.askstring("Observed result", "What happened? Use 'Not run' if not yet tested:", parent=self)
+        status = simpledialog.askstring("Evidence status", "VERIFIED / DOCUMENTED / EXPERIMENTAL / DISPROVED / UNKNOWN:", initialvalue="EXPERIMENTAL", parent=self)
+        if not all((environment, steps, expected, observed, status)):
+            messagebox.showwarning("Incomplete record", "All experiment fields are required.")
+            return
+        record = {
+            "title": title,
+            "hypothesis": hypothesis,
+            "environment": environment,
+            "steps": [step.strip() for step in steps.split(";") if step.strip()],
+            "expected": expected,
+            "observed": observed,
+            "status": status.strip().upper(),
+            "repeat_count": 0,
+            "evidence": [],
+        }
+        folder = filedialog.askdirectory(title="Choose experiment records folder")
+        if not folder:
+            return
+        safe_name = "".join(ch.lower() if ch.isalnum() else "-" for ch in title).strip("-")[:60] or "experiment"
+        target = Path(folder) / f"{safe_name}.json"
+        try:
+            write_experiment(target, record)
+            messagebox.showinfo("Experiment saved", f"Record saved to:\\n{target}")
+            self.status.set(f"Saved experiment: {target.name}")
+        except Exception as exc:
+            messagebox.showerror("Could not save experiment", str(exc))
 
     def open_file(self) -> None:
         name = filedialog.askopenfilename()
