@@ -1,55 +1,73 @@
 # GTA VI Studio — Save Garage integration
 
-STUMF’s MODS FOR XBOX provides an Xbox-first workflow and launcher for the official Save Garage editor. Save Garage remains the actual save parser and editor.
+STUMF’s MODS FOR XBOX provides an Xbox-first workflow and launcher for the official Save Garage editor. Save Garage remains the actual save parser and editor. The upstream website currently reports version 1.58.0 (11 December 2026); check the official release feed for newer builds.
 
-- Official project: https://github.com/NotHGM/save-garage
-- Official releases: https://github.com/NotHGM/save-garage/releases/latest
+- Project: https://github.com/NotHGM/save-garage
+- Releases: https://github.com/NotHGM/save-garage/releases/latest
 - Features and test status: https://savegarage.dev/features
-- Vicki / character looks: https://savegarage.dev/play-as-characters
+- Vicki / character swap guide: https://savegarage.dev/play-as-characters
 - Xbox cloud-save guide: https://savegarage.dev/guide
 - Changelog: https://savegarage.dev/changelog
 
-## Capabilities exposed by the current upstream editor
+## Vicki: appearance swap versus player-model swap
 
-The upstream editor's documented feature set includes:
+These are distinct features and must not be conflated.
+
+### 1. Full-body Vicki look — documented route
+
+From Save Garage 1.57.0, Wardrobe → Play as another character includes Vicki under Looks for Lucia. It applies Vicki's face, hair, skin, body shape and tattoo to Lucia, together with the matching outfit and render-cache data. The upstream guide says this writes the same records as community Vicki saves reported working on Xbox and PS5.
+
+This is a persistent save-based appearance replacement, not merely an outfit change. The save still identifies the player as Lucia, so Lucia's story, voice, missions, phone calls, stats and abilities remain. The feature is marked Experimental. The upstream project has not independently tested every console configuration.
+
+### 2. Underlying Player model swap — unverified
+
+Save Garage also exposes a separate Player model swap under Advanced / Tools & hair (the latest release notes group NPC swap and Player model swap in the character-editing area). This is intended to change the underlying model the save loads rather than only the face/hair/body appearance records.
+
+The upstream documentation explicitly says nobody has demonstrated this underlying model swap working reliably and it may stop the save from loading. It is not established that Vicki is a valid target for it. Do not promise a literal Vicki player-model replacement or treat this option as safe/reliable. Test only on a disposable duplicate with a known-good original preserved.
+
+### How to apply the documented Vicki look
+
+1. Use Save Garage 1.57.0 or newer.
+2. Download the Xbox save through Save Garage on Windows, then open a manual save rather than Autosave.
+3. Open Wardrobe and gear; enable Experimental options.
+4. Choose Play as another character → Looks for Lucia → Vicki → Use this look.
+5. Use Character looks to review which parts will be changed.
+6. Save edits, then use Send to Xbox.
+7. In GTA VI, load as Jason and switch to Lucia. If it does not appear, load the save a second time.
+8. Check face, hair and body, save in-game, reload and verify that it persists.
+9. To revert, use Put Lucia's own look back and save/send the result, or restore the untouched original save.
+
+The 3D preview may continue to show Lucia's original appearance; verify in-game.
+
+## Other upstream features
 
 - Story-mode money, ammo, weapons, consumables and character stats.
 - Cars, garages, vehicle parts, plates, paint and Car Editor Studio.
-- Lucia and Jason clothing, outfits, hair, tattoos and accessories.
-- Character appearance / NPC-look swaps, including Vicki on Lucia.
-- Completion checklist, selected world/map features and story-fix options.
+- Clothing, outfits, hair, tattoos and accessories.
+- Completion checklist and selected world/map tools.
 - Xbox Series X|S cloud-save download and send-back on Windows.
 
-Feature availability and test status vary by option. The editor marks features that are experimental or not tested on a console. Read those labels before applying an edit.
+Feature availability varies by version and test status. Read upstream feature labels and changelog before editing.
 
-## Vicki: what the edit actually does
+## Xbox cloud-save workflow
 
-Vicki is applied as Lucia's appearance: face, hair, body/look records, outfit and related render-cache data. The save still identifies the player as Lucia. It does not grant Vicki's own missions, voice, dialogue, abilities or story identity.
-
-The upstream project reports Vicki's look among the community appearance swaps reported working on PS5 and Xbox. Its broader NPC-look catalogue contains many looks that are not proven on a console. Do not assume every selectable NPC look works just because it appears in the catalogue.
-
-After sending the save back, follow the upstream guide's load/switch/reload steps if the appearance does not display immediately. Confirm the result in-game, save again, reload, and confirm it persists. If the result is broken, restore the untouched original.
-
-## Xbox workflow
-
-1. Install the official Windows release from the official GitHub Releases page.
-2. Sign in to the Xbox app on the Windows PC with the same Microsoft account used on the console.
-3. On Xbox, save GTA VI Story Mode, fully quit GTA VI (including Quick Resume), and wait for cloud sync.
-4. In Save Garage, choose Xbox Series X|S, acknowledge the experimental workflow, check the account and download the cloud saves.
-5. Keep the untouched original download and backup. Make one edit at a time.
-6. Save the changes to the downloaded save and use Save Garage's Send to Xbox action.
-7. Wait for the cloud transfer and read-back verification to complete. Do not interrupt the process.
-8. Load GTA VI on Xbox and verify the result in Story Mode. If anything is wrong, use the editor's restore-backup function or put back the original save.
+1. Install the official Windows release.
+2. Sign in to the Xbox app on Windows with the same Microsoft account used on Xbox.
+3. On Xbox, save GTA VI Story Mode, fully quit GTA VI (including Quick Resume) and wait for cloud sync.
+4. In Save Garage, select Xbox Series X|S and download the cloud saves.
+5. Preserve the untouched original backup. Use a duplicate/manual save for experiments.
+6. Make one edit and save it.
+7. Use Send to Xbox and wait for transfer/read-back verification. Do not interrupt.
+8. Load GTA VI on Xbox and verify the change in Story Mode. Restore the original if it fails.
 
 ## Limitations and safety
 
-- Xbox Series X|S cloud save support is experimental and Windows-only.
-- It uses Xbox app sign-in components and an undocumented cloud-save replacement path; Microsoft may change or block it.
+- Xbox cloud-save support is experimental and Windows-only.
+- It relies on Xbox app sign-in components and an undocumented cloud-save replacement path.
 - It is for GTA VI Story Mode, not GTA Online.
-- Save Garage is not affiliated with Rockstar Games, Take-Two Interactive or Microsoft.
 - Never test on your only copy of an important save.
-- This repository currently launches and documents the upstream editor; it does not independently implement the proprietary-to-upstream save-editing workflow.
+- This repository currently launches and documents the upstream editor; it does not independently implement its save-editing engine or cloud transfer.
 
 ## Licensing
 
-Save Garage is GPL-3.0 with additional terms in its NOTICE. This project does not currently bundle or copy Save Garage source code. Any future source integration or redistribution must preserve the required attribution, modified-version notices, naming/logo separation, and all applicable GPL-3.0 obligations.
+Save Garage is GPL-3.0 with additional terms in its NOTICE. This repository does not currently bundle or copy Save Garage source. Any future integration or redistribution must preserve all required attribution, notices, naming/logo separation and GPL-3.0 obligations.
