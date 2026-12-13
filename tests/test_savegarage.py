@@ -4,12 +4,17 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from xboxlab.savegarage import OFFICIAL_RELEASE_URL, find_installations, launch_save_garage
+from xboxlab.savegarage import (OFFICIAL_RELEASE_URL, OFFICIAL_FEATURES_URL, VICKI_GUIDE_URL, XBOX_GUIDE_URL, find_installations, launch_save_garage)
 
 
 class SaveGarageTests(unittest.TestCase):
     def test_official_release_link_is_pinned_to_upstream(self):
         self.assertEqual(OFFICIAL_RELEASE_URL, "https://github.com/NotHGM/save-garage/releases/latest")
+
+    def test_official_guides_are_first_party(self):
+        self.assertEqual(OFFICIAL_FEATURES_URL, "https://savegarage.dev/features")
+        self.assertEqual(VICKI_GUIDE_URL, "https://savegarage.dev/play-as-characters")
+        self.assertEqual(XBOX_GUIDE_URL, "https://savegarage.dev/guide")
 
     def test_discovery_checks_conventional_install_folder(self):
         with tempfile.TemporaryDirectory() as tmp:
