@@ -176,7 +176,7 @@ class XboxLabApp(tk.Tk):
     def locate_savegarage(self) -> None:
         chosen = filedialog.askopenfilename(
             title="Select the official Save Garage launcher",
-            filetypes=[("Save Garage launcher", "*.exe;*.bat;*.cmd"), ("All files", "*.*")]
+            filetypes=[("Save Garage launchers", "*.exe *.bat *.cmd"), ("All files", "*.*")]
         )
         if not chosen:
             return
