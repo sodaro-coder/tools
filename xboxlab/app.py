@@ -239,6 +239,7 @@ class XboxLabApp(tk.Tk):
             ("RPF9 file-format notes", "https://kerosene.gg/research/formats/"),
             ("Open research questions", "https://kerosene.gg/research/handbook/open-questions/"),
             ("STUMF sourced findings", "https://github.com/sodaro-coder/tools/blob/main/research/gta6_public_findings.json"),
+            ("SparkIV archive viewer (experimental)", "https://reditec.github.io/"),
         ):
             ttk.Button(refs, text=label, command=lambda target=url: webbrowser.open(target)).pack(side="left", padx=(0, 6))
         self.forensics_root = None
