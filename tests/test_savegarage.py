@@ -1,0 +1,34 @@
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from xboxlab.savegarage import OFFICIAL_RELEASE_URL, find_installations, launch_save_garage
+
+
+class SaveGarageTests(unittest.TestCase):
+    def test_official_release_link_is_pinned_to_upstream(self):
+        self.assertEqual(OFFICIAL_RELEASE_URL, "https://github.com/NotHGM/save-garage/releases/latest")
+
+    def test_discovery_checks_conventional_install_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            install = root / "SaveGarage"
+            install.mkdir()
+            launcher = install / "SaveGarage.exe"
+            launcher.write_bytes(b"placeholder")
+            with patch.dict(os.environ, {"LOCALAPPDATA": tmp, "APPDATA": "", "PROGRAMFILES": "", "PROGRAMFILES(X86)": ""}):
+                found = find_installations()
+            self.assertIn(launcher.resolve(), found)
+
+    def test_rejects_unexpected_launcher_type(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "not-a-launcher.txt"
+            path.write_text("no", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                launch_save_garage(path)
+
+
+if __name__ == "__main__":
+    unittest.main()
