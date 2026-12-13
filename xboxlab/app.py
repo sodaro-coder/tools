@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import queue
+import threading
 import tkinter as tk
 import webbrowser
 from tkinter import filedialog, messagebox, simpledialog, ttk
@@ -306,27 +308,45 @@ class XboxLabApp(tk.Tk):
             self.choose_forensics_folder()
             if self.forensics_root is None:
                 return
-        self.forensics_note.set("Scanning accessible files read-only. Large folders may take a little while…")
-        self.update_idletasks()
+        self.forensics_note.set("Scanning in the background. The app remains responsive; source files are read-only.")
+        self.status.set("GTA VI file scan running…")
+        result_queue: queue.Queue = queue.Queue(maxsize=1)
+
+        def worker() -> None:
+            try:
+                result_queue.put(("ok", scan_research_files(self.forensics_root)))
+            except Exception as exc:
+                result_queue.put(("error", str(exc)))
+
+        threading.Thread(target=worker, daemon=True, name="GTA-VI-Forensics").start()
+        self.after(100, self._poll_forensics_scan, result_queue)
+
+    def _poll_forensics_scan(self, result_queue: queue.Queue) -> None:
         try:
-            self.forensics_report = scan_research_files(self.forensics_root)
-            for item in self.forensics_tree.get_children():
-                self.forensics_tree.delete(item)
-            for finding in self.forensics_report["findings"][:5000]:
-                self.forensics_tree.insert("", "end", values=(
-                    finding["category"], finding["file"], finding["offset"],
-                    finding["encoding"], finding["evidence"],
-                ))
-            self.forensics_note.set(
-                f"Scanned {self.forensics_report['files_scanned']} files · "
-                f"{self.forensics_report['findings_count']} keyword leads · "
-                f"{self.forensics_report['skipped_count']} skipped. "
-                "Matches are research leads, not proof of a usable in-game feature."
-            )
-            self.status.set("GTA VI read-only file scan complete")
-        except Exception as exc:
-            messagebox.showerror("Forensics scan failed", str(exc))
+            status, payload = result_queue.get_nowait()
+        except queue.Empty:
+            self.after(100, self._poll_forensics_scan, result_queue)
+            return
+        if status != "ok":
+            messagebox.showerror("Forensics scan failed", payload)
             self.forensics_note.set("Scan failed. No source files were modified.")
+            self.status.set("Forensics scan failed")
+            return
+        self.forensics_report = payload
+        for item in self.forensics_tree.get_children():
+            self.forensics_tree.delete(item)
+        for finding in self.forensics_report["findings"][:5000]:
+            self.forensics_tree.insert("", "end", values=(
+                finding["category"], finding["file"], finding["offset"],
+                finding["encoding"], finding["evidence"],
+            ))
+        self.forensics_note.set(
+            f"Scanned {self.forensics_report['files_scanned']} files · "
+            f"{self.forensics_report['findings_count']} keyword leads · "
+            f"{self.forensics_report['skipped_count']} skipped. "
+            "Matches are research leads, not proof of a usable in-game feature."
+        )
+        self.status.set("GTA VI read-only file scan complete")
 
     def export_forensics_report(self) -> None:
         if not self.forensics_report:
