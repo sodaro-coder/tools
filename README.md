@@ -21,6 +21,13 @@ The application is designed for a Windows 11 laptop with an Intel Celeron N5095 
 - Distinguishes the documented Vicki full-body appearance preset from the separate, unverified underlying Player model swap.
 - Save Garage remains the actual save parser/editor; this app does not pretend to independently implement its engine.
 
+### GTA VI Forensics
+- Read-only, bounded scan of user-provided accessible files and Story Mode save copies.
+- ASCII/UTF-16LE string extraction with keyword categories for markets, phone apps, abilities, economy, unlocks and world flags.
+- Per-file SHA-256, byte offsets and exportable JSON evidence report.
+- Links to public GTA VI hash database, phone-system research, RPF9 format notes and open questions.
+- Does not decrypt protected archives, patch game files or claim keyword hits prove an in-game feature.
+
 ### Save Vault
 - Create timestamped backups with SHA-256 verification and JSON manifests.
 - Index a local backup folder and identify valid or tampered backups.
@@ -132,6 +139,10 @@ The application is intentionally conservative with memory. The actual packaged b
 - Export refuses to overwrite an existing file.
 - Avoid running unknown binaries; use official release sources.
 - Never use an irreplaceable save as an experiment target.
+
+## GTA VI hidden-system research
+
+See [GTA VI Save & File Forensics](docs/GTA_VI_FORENSICS.md) for the read-only scanner, evidence protocol, and public research sources. Current public research identifies a broad phone app ecosystem (including WhatUp, payments, fitness, gallery, Snapmatic/social, news, weather, property and settings) and a large save/hash database. A working stock/crypto market is not yet confirmed; it remains an explicit research hypothesis.
 
 ## Research sources
 
