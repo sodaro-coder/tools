@@ -8,7 +8,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 from pathlib import Path
 
 from .core import create_backup, inspect_file, compare_files, parse_json_file, list_files, write_experiment
-from .savegarage import (OFFICIAL_RELEASE_URL, OFFICIAL_PROJECT_URL, OFFICIAL_FEATURES_URL, VICKI_GUIDE_URL, XBOX_GUIDE_URL, find_installations, launch_save_garage)
+from .savegarage import (OFFICIAL_RELEASE_URL, OFFICIAL_PROJECT_URL, OFFICIAL_FEATURES_URL, VICKI_GUIDE_URL, XBOX_GUIDE_URL, CHANGELOG_URL, find_installations, launch_save_garage)
 
 
 class XboxLabApp(tk.Tk):
