@@ -1,0 +1,691 @@
+"""Local-only HTTP backend for the STUMF app window.
+
+Binds to 127.0.0.1 on a random port. Every API call must carry the per-launch token, and the Host header must be the
+loopback address, so other websites in the user's browser cannot talk to it.
+"""
+from __future__ import annotations
+
+import io
+import json
+import mimetypes
+import secrets
+import sys
+import threading
+import time
+import traceback
+import urllib.request
+import uuid
+import zipfile
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any, Callable
+from urllib.parse import parse_qs, urlsplit
+
+from . import __version__
+from .core import backup_bytes, compare_files, inspect_file, parse_json_file, verify_backup, restore_backup, write_experiment
+from .forensics import scan_research_files, write_scan_report
+from .hashdb import search_tsv_database
+from .research_data import DATASETS, download_all_datasets, download_dataset, research_cache_dir
+from .save import container, crypto, names
+from .save.container import SaveFormatError
+from .save.jsav import EditError
+from .save.session import KeyStore, SaveSession, data_dir
+from .vault import discover_backups
+from .xbox.cloud import BrokerTransport, CloudError, XboxCloud
+
+WEB = Path(__file__).resolve().parent / "web"
+RESEARCH = Path(__file__).resolve().parents[1] / "research"
+MAX_UPLOAD = 64 * 1024 * 1024
+# Explicit types: the Windows registry can map .js to text/plain, which nosniff would then block.
+STATIC_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+                ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png",
+                ".ico": "image/x-icon", ".woff2": "font/woff2", ".json": "application/json"}
+
+
+class ApiError(Exception):
+    def __init__(self, code: str, message: str, status: int = 400) -> None:
+        super().__init__(message)
+        self.code, self.status = code, status
+
+
+class Job:
+    def __init__(self, title: str) -> None:
+        self.id = uuid.uuid4().hex
+        self.title = title
+        self.stage = "Starting"
+        self.done = False
+        self.error: dict | None = None
+        self.result: Any = None
+        self.started = time.time()
+
+    def to_dict(self) -> dict:
+        return {"id": self.id, "title": self.title, "stage": self.stage, "done": self.done, "error": self.error,
+                "result": self.result, "seconds": round(time.time() - self.started, 1)}
+
+
+class AppState:
+    def __init__(self) -> None:
+        self.token = secrets.token_urlsafe(24)
+        self.lock = threading.RLock()
+        self.keys = KeyStore()
+        self.session: SaveSession | None = None
+        self.cloud: XboxCloud | None = None
+        self.transport: BrokerTransport | None = None
+        self.cloud_download = None
+        self.jobs: dict[str, Job] = {}
+        self.compare_slots: dict[str, Path] = {}
+        self.last_ping = time.time()
+        self.vault_root = data_dir() / "vault"
+        self.vault_root.mkdir(parents=True, exist_ok=True)
+        self.forensics_report: dict | None = None
+        self.dialog_lock = threading.Lock()
+
+    def run_job(self, title: str, work: Callable[[Job], Any]) -> dict:
+        job = Job(title)
+        self.jobs[job.id] = job
+
+        def runner() -> None:
+            try:
+                job.result = work(job)
+            except (ApiError, CloudError, SaveFormatError, EditError) as exc:
+                job.error = {"code": getattr(exc, "code", "error"), "message": str(exc)}
+            except Exception as exc:  # pragma: no cover - surfaced to the UI
+                traceback.print_exc()
+                job.error = {"code": "internal", "message": f"{type(exc).__name__}: {exc}"}
+            finally:
+                job.done = True
+                job.stage = "Finished" if not job.error else "Failed"
+
+        threading.Thread(target=runner, daemon=True, name="stumf-job").start()
+        return job.to_dict()
+
+    def require_session(self) -> SaveSession:
+        if self.session is None:
+            raise ApiError("no_save", "Open a save first.")
+        return self.session
+
+
+STATE = AppState()
+
+
+# ------------------------------------------------------------------------------------------------ native dialogs
+def pick(kind: str, title: str = "") -> str:
+    """Native file/folder dialog (Tk, created on demand in a worker thread)."""
+    with STATE.dialog_lock:
+        try:
+            import tkinter as tk
+            from tkinter import filedialog
+        except ImportError:
+            raise ApiError("no_dialog", "Native dialogs are unavailable here; use the upload buttons instead.")
+        root = tk.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        try:
+            if kind == "folder":
+                return filedialog.askdirectory(parent=root, title=title or "Choose a folder") or ""
+            if kind == "save":
+                return filedialog.asksaveasfilename(parent=root, title=title or "Save as") or ""
+            return filedialog.askopenfilename(parent=root, title=title or "Choose a file") or ""
+        finally:
+            root.destroy()
+
+
+# ------------------------------------------------------------------------------------------------ API
+def status() -> dict:
+    keys = STATE.keys.load()
+    return {"version": __version__, "platform": sys.platform, "crypto": crypto.backend_name(),
+            "keys": keys is not None, "keysSource": container.KEYS_SOURCE_URL, "names": names.stats(),
+            "save": STATE.session.summary() if STATE.session else None,
+            "xbox": {"connected": STATE.transport is not None,
+                     "gamertag": STATE.transport.gamertag if STATE.transport else "",
+                     "available": sys.platform == "win32"},
+            "dataDir": str(data_dir()), "vault": str(STATE.vault_root)}
+
+
+def open_save(raw: bytes, name: str, source: str = "file") -> dict:
+    if not raw:
+        raise ApiError("empty", "That file is empty.")
+    session = SaveSession(raw, name, STATE.keys.load(), source)
+    backup = backup_bytes(raw, name, STATE.vault_root, note=f"auto-backup on open ({source})")
+    with STATE.lock:
+        STATE.session = session
+        if source != "xbox":
+            STATE.cloud_download = None
+    summary = session.summary()
+    summary["backup"] = str(backup)
+    return summary
+
+
+def export_zip(platform: str) -> tuple[bytes, str]:
+    session = STATE.require_session()
+    stem = (session.header.slot if session.header else Path(session.name).stem) or "save"
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        if platform == "jsav":
+            archive.writestr(f"{stem}.jsav", session.edited_jsav())
+        else:
+            version = {"xbox": container.XBOX, "ps5": container.PS5}.get(platform)
+            for filename, data in session.export_files(version).items():
+                archive.writestr(f"{stem}/{filename}", data)
+        archive.writestr(f"{stem}/STUMF-changes.json", session.manifest())
+        archive.writestr(f"{stem}/README.txt",
+                         "Edited with STUMF's Mods for Xbox. Keep the original backup (Save Vault) until the edited "
+                         "save has loaded and re-saved in Story Mode.\n")
+    return buffer.getvalue(), f"{stem}-{platform}-edited.zip"
+
+
+def xbox_connect(job: Job) -> dict:
+    job.stage = "Starting the Xbox app sign-in"
+    transport = BrokerTransport()
+    job.stage = f"Signed in as {transport.gamertag or transport.xuid}"
+    cloud_client = XboxCloud(transport, progress=lambda stage: setattr(job, "stage", stage))
+    with STATE.lock:
+        if STATE.transport:
+            STATE.transport.close()
+        STATE.transport, STATE.cloud = transport, cloud_client
+    job.stage = "Listing GTA VI saves"
+    return {"gamertag": transport.gamertag, "saves": [s.to_dict() for s in cloud_client.list_saves()]}
+
+
+def require_cloud() -> XboxCloud:
+    if STATE.cloud is None:
+        raise ApiError("xbox_offline", "Connect to the Xbox app first.")
+    return STATE.cloud
+
+
+def xbox_download(job: Job, name: str) -> dict:
+    cloud_client = require_cloud()
+    cloud_client.progress = lambda stage: setattr(job, "stage", stage)
+    save = next((s for s in cloud_client.list_saves() if s.name == name), None)
+    if save is None:
+        raise ApiError("not_found", "That save is no longer in your Xbox cloud storage.")
+    download = cloud_client.download(save)
+    for filename, data in download.files.items():
+        backup_bytes(data, f"{save.slot} {filename}", STATE.vault_root, note=f"Xbox cloud download {save.slot}")
+    job.stage = "Opening in the editor"
+    summary = open_save(download.files["Save Game Data"], f"{save.slot} (Xbox cloud)", "xbox")
+    STATE.cloud_download = download
+    return summary
+
+
+def xbox_upload(job: Job) -> dict:
+    cloud_client = require_cloud()
+    session = STATE.require_session()
+    if STATE.cloud_download is None or session.source != "xbox":
+        raise ApiError("not_from_xbox", "Download the save from Xbox cloud first, then edit and send it back.")
+    if not session.history:
+        raise ApiError("no_changes", "There are no edits to send.")
+    cloud_client.progress = lambda stage: setattr(job, "stage", stage)
+    job.stage = "Building the edited save"
+    files = session.export_files(container.XBOX)
+    if "Save Game Header" not in STATE.cloud_download.files:
+        files.pop("Save Game Header", None)
+    result = cloud_client.upload(STATE.cloud_download, files)
+    job.stage = "Refreshing"
+    STATE.cloud_download = cloud_client.download(STATE.cloud_download.save)
+    return result
+
+
+def fetch_keys() -> dict:
+    request = urllib.request.Request(container.KEYS_SOURCE_URL, headers={"User-Agent": f"STUMF/{__version__}"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        raw = response.read(container.MAX_KEY_FILE + 1)
+    STATE.keys.save(raw)
+    return status()
+
+
+def research_capabilities() -> dict:
+    try:
+        return json.loads((RESEARCH / "capabilities.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"games": []}
+
+
+def research_findings() -> dict:
+    try:
+        return json.loads((RESEARCH / "gta6_public_findings.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"findings": []}
+
+
+ROUTES: dict[tuple[str, str], Callable[..., Any]] = {}
+
+
+def route(method: str, path: str):
+    def register(fn):
+        ROUTES[(method, path)] = fn
+        return fn
+    return register
+
+
+@route("GET", "/api/status")
+def _status(q, body):
+    return status()
+
+
+@route("POST", "/api/ping")
+def _ping(q, body):
+    STATE.last_ping = time.time()
+    return {"ok": True}
+
+
+@route("POST", "/api/pick")
+def _pick(q, body):
+    data = json.loads(body or b"{}")
+    return {"path": pick(data.get("kind", "file"), data.get("title", ""))}
+
+
+@route("POST", "/api/keys")
+def _keys(q, body):
+    STATE.keys.save(body)
+    return status()
+
+
+@route("POST", "/api/keys/fetch")
+def _keys_fetch(q, body):
+    return fetch_keys()
+
+
+@route("DELETE", "/api/keys")
+def _keys_forget(q, body):
+    STATE.keys.forget()
+    return status()
+
+
+@route("POST", "/api/save/open")
+def _open(q, body):
+    return open_save(body, q.get("name", ["save"])[0])
+
+
+@route("POST", "/api/save/open-path")
+def _open_path(q, body):
+    path = Path(json.loads(body)["path"])
+    if not path.is_file() or path.stat().st_size > MAX_UPLOAD:
+        raise ApiError("bad_file", "Choose a GTA VI save file.")
+    return open_save(path.read_bytes(), path.name)
+
+
+@route("POST", "/api/save/close")
+def _close(q, body):
+    STATE.session = None
+    STATE.cloud_download = None
+    return status()
+
+
+@route("GET", "/api/save/summary")
+def _summary(q, body):
+    return STATE.require_session().summary()
+
+
+@route("GET", "/api/save/stats")
+def _stats(q, body):
+    return {"rows": STATE.require_session().stats()}
+
+
+@route("GET", "/api/save/inventory")
+def _inventory(q, body):
+    return {"rows": STATE.require_session().inventory()}
+
+
+@route("POST", "/api/save/stat")
+def _set_stat(q, body):
+    d = json.loads(body)
+    with STATE.lock:
+        result = STATE.require_session().edit_stat(d["group"], int(d["row"]), d["value"], d.get("expect"))
+    return {**result, "summary": STATE.session.summary()}
+
+
+@route("POST", "/api/save/quantity")
+def _set_quantity(q, body):
+    d = json.loads(body)
+    with STATE.lock:
+        result = STATE.require_session().edit_quantity(int(d["character"]), int(d["row"]), int(d["quantity"]),
+                                                       d.get("expect"))
+    return {**result, "summary": STATE.session.summary()}
+
+
+@route("POST", "/api/save/cash")
+def _set_cash(q, body):
+    d = json.loads(body)
+    with STATE.lock:
+        result = STATE.require_session().edit_cash(int(d["character"]), int(d["amount"]))
+    return {**result, "summary": STATE.session.summary()}
+
+
+@route("POST", "/api/save/raw")
+def _set_raw(q, body):
+    d = json.loads(body)
+    with STATE.lock:
+        result = STATE.require_session().edit_raw(int(d["section"]), list(d["path"]), d["value"], d.get("expect"))
+    return {**result, "summary": STATE.session.summary()}
+
+
+@route("POST", "/api/save/undo")
+def _undo(q, body):
+    with STATE.lock:
+        STATE.require_session().undo()
+    return STATE.session.summary()
+
+
+@route("POST", "/api/save/revert")
+def _revert(q, body):
+    with STATE.lock:
+        STATE.require_session().revert_all()
+    return STATE.session.summary()
+
+
+@route("GET", "/api/save/sections")
+def _sections(q, body):
+    return {"sections": STATE.require_session().doc.overview()}
+
+
+@route("POST", "/api/save/tree")
+def _tree(q, body):
+    d = json.loads(body)
+    return STATE.require_session().browse(int(d["section"]), list(d.get("path") or []))
+
+
+@route("GET", "/api/save/search")
+def _search(q, body):
+    return {"hits": STATE.require_session().search(q.get("q", [""])[0])}
+
+
+@route("POST", "/api/xbox/connect")
+def _xbox_connect(q, body):
+    return STATE.run_job("Connect to Xbox", xbox_connect)
+
+
+@route("GET", "/api/xbox/saves")
+def _xbox_saves(q, body):
+    return {"saves": [s.to_dict() for s in require_cloud().list_saves()]}
+
+
+@route("POST", "/api/xbox/download")
+def _xbox_download(q, body):
+    name = json.loads(body)["name"]
+    return STATE.run_job("Download from Xbox", lambda job: xbox_download(job, name))
+
+
+@route("POST", "/api/xbox/upload")
+def _xbox_upload(q, body):
+    return STATE.run_job("Send to Xbox", xbox_upload)
+
+
+@route("POST", "/api/xbox/disconnect")
+def _xbox_disconnect(q, body):
+    if STATE.transport:
+        STATE.transport.close()
+    STATE.transport = STATE.cloud = None
+    return status()
+
+
+@route("GET", "/api/job")
+def _job(q, body):
+    job = STATE.jobs.get(q.get("id", [""])[0])
+    if job is None:
+        raise ApiError("no_job", "Unknown task.", 404)
+    return job.to_dict()
+
+
+@route("GET", "/api/vault")
+def _vault(q, body):
+    root = Path(q.get("root", [str(STATE.vault_root)])[0])
+    return {"root": str(root), "backups": discover_backups(root)}
+
+
+@route("POST", "/api/vault/root")
+def _vault_root(q, body):
+    root = Path(json.loads(body)["root"])
+    root.mkdir(parents=True, exist_ok=True)
+    STATE.vault_root = root
+    return {"root": str(root), "backups": discover_backups(root)}
+
+
+@route("POST", "/api/vault/verify")
+def _vault_verify(q, body):
+    return verify_backup(Path(json.loads(body)["path"]))
+
+
+@route("POST", "/api/vault/export")
+def _vault_export(q, body):
+    d = json.loads(body)
+    return {"path": str(restore_backup(Path(d["path"]), Path(d["destination"])))}
+
+
+@route("POST", "/api/vault/open")
+def _vault_open(q, body):
+    path = Path(json.loads(body)["path"])
+    if not verify_backup(path)["valid"]:
+        raise ApiError("tampered", "This backup failed its integrity check; it will not be opened.")
+    return open_save(path.read_bytes(), path.name, "vault")
+
+
+@route("POST", "/api/tools/inspect")
+def _inspect(q, body):
+    import hashlib
+    info: dict[str, Any] = {"name": q.get("name", ["file"])[0], "size": len(body),
+                            "sha256": hashlib.sha256(body).hexdigest(), "head": body[:256].hex(" ")}
+    try:
+        info["save"] = container.describe(body)
+    except SaveFormatError as exc:
+        info["save"] = {"kind": "other", "problem": str(exc)}
+    return info
+
+
+@route("POST", "/api/tools/compare")
+def _compare(q, body):
+    d = json.loads(body)
+    return compare_files(Path(d["a"]), Path(d["b"]))
+
+
+@route("POST", "/api/tools/json")
+def _json(q, body):
+    data = parse_json_file(Path(json.loads(body)["path"]))
+    text = json.dumps(data, indent=2, ensure_ascii=False)
+    return {"ok": True, "preview": text[:200000], "truncated": len(text) > 200000}
+
+
+@route("POST", "/api/tools/inspect-path")
+def _inspect_path(q, body):
+    report = inspect_file(Path(json.loads(body)["path"]))
+    return report.__dict__
+
+
+@route("POST", "/api/research/scan")
+def _scan(q, body):
+    root = Path(json.loads(body)["root"])
+
+    def work(job: Job) -> dict:
+        job.stage = f"Scanning {root.name}"
+        report = scan_research_files(root)
+        STATE.forensics_report = report
+        return {**{k: v for k, v in report.items() if k != "findings"}, "findings": report["findings"][:3000]}
+
+    return STATE.run_job("Forensics scan", work)
+
+
+@route("POST", "/api/research/export")
+def _scan_export(q, body):
+    if not STATE.forensics_report:
+        raise ApiError("no_report", "Run a scan first.")
+    return {"path": str(write_scan_report(STATE.forensics_report, Path(json.loads(body)["path"])))}
+
+
+@route("GET", "/api/research/datasets")
+def _datasets(q, body):
+    cache = research_cache_dir()
+    out = []
+    for label, rel in DATASETS.items():
+        local = cache / Path(rel).name
+        out.append({"label": label, "file": Path(rel).name, "downloaded": local.is_file(),
+                    "size": local.stat().st_size if local.is_file() else 0})
+    return {"cache": str(cache), "datasets": out}
+
+
+@route("POST", "/api/research/download")
+def _download(q, body):
+    label = json.loads(body).get("label")
+    if label == "*":
+        return STATE.run_job("Download all datasets", lambda job: download_all_datasets())
+    return STATE.run_job(f"Download {label}", lambda job: download_dataset(label))
+
+
+@route("GET", "/api/research/lookup")
+def _lookup(q, body):
+    query = q.get("q", [""])[0]
+    dataset = q.get("file", [""])[0]
+    hits: list[dict] = []
+    text = query.strip()
+    if text:
+        normalized = text.lower().removeprefix("$0x").removeprefix("0x")
+        if len(normalized) == 8 and all(c in "0123456789abcdef" for c in normalized):
+            found = names.lookup(normalized)
+            if found:
+                hits.append({"source": "built-in", "fields": [normalized, found[0], found[1]]})
+        else:
+            h = f"{names.joaat(text):08x}"
+            found = names.lookup(h)
+            hits.append({"source": "joaat", "fields": [h, text, found[1] if found else ""]})
+    if dataset:
+        path = research_cache_dir() / Path(dataset).name
+        if path.is_file():
+            for match in search_tsv_database(path, query, limit=200)["matches"]:
+                hits.append({"source": path.name, "fields": match["fields"][:6]})
+    return {"hits": hits}
+
+
+@route("GET", "/api/research/capabilities")
+def _capabilities(q, body):
+    return research_capabilities()
+
+
+@route("GET", "/api/research/findings")
+def _findings(q, body):
+    return research_findings()
+
+
+@route("POST", "/api/research/experiment")
+def _experiment(q, body):
+    record = json.loads(body)
+    record["steps"] = [s.strip() for s in str(record.get("steps", "")).split("\n") if s.strip()]
+    folder = data_dir() / "experiments"
+    safe = "".join(c.lower() if c.isalnum() else "-" for c in record.get("title", "")).strip("-")[:60] or "experiment"
+    target = folder / f"{time.strftime('%Y%m%d-%H%M%S')}-{safe}.json"
+    write_experiment(target, record)
+    return {"path": str(target)}
+
+
+@route("GET", "/api/research/experiments")
+def _experiments(q, body):
+    folder = data_dir() / "experiments"
+    items = []
+    if folder.is_dir():
+        for path in sorted(folder.glob("*.json"), reverse=True)[:200]:
+            try:
+                items.append({**json.loads(path.read_text(encoding="utf-8")), "path": str(path)})
+            except (OSError, ValueError):
+                continue
+    return {"experiments": items}
+
+
+# ------------------------------------------------------------------------------------------------ HTTP plumbing
+class Handler(BaseHTTPRequestHandler):
+    server_version = "STUMF"
+    sys_version = ""
+
+    def log_message(self, fmt: str, *args) -> None:  # quiet
+        pass
+
+    def _send(self, status: int, payload: bytes, content_type: str, extra: dict[str, str] | None = None) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def _json(self, status: int, data: Any) -> None:
+        self._send(status, json.dumps(data, default=str).encode(), "application/json; charset=utf-8")
+
+    def _host_ok(self) -> bool:
+        host = (self.headers.get("Host") or "").split(":")[0]
+        return host in ("127.0.0.1", "localhost")
+
+    def do_GET(self) -> None:
+        self._dispatch("GET")
+
+    def do_POST(self) -> None:
+        self._dispatch("POST")
+
+    def do_DELETE(self) -> None:
+        self._dispatch("DELETE")
+
+    def _dispatch(self, method: str) -> None:
+        if not self._host_ok():
+            self._send(403, b"Forbidden", "text/plain")
+            return
+        parts = urlsplit(self.path)
+        if not parts.path.startswith("/api/"):
+            if method != "GET":
+                self._send(405, b"", "text/plain")
+                return
+            self._static(parts.path)
+            return
+        if not secrets.compare_digest(self.headers.get("X-STUMF-Token", ""), STATE.token):
+            self._json(403, {"error": "forbidden", "message": "Missing app token."})
+            return
+        query = parse_qs(parts.query)
+        length = int(self.headers.get("Content-Length") or 0)
+        if length > MAX_UPLOAD:
+            self._json(413, {"error": "too_big", "message": "That file is too large."})
+            return
+        body = self.rfile.read(length) if length else b""
+        if parts.path == "/api/save/export" and method == "GET":
+            try:
+                data, filename = export_zip(query.get("platform", ["xbox"])[0])
+                self._send(200, data, "application/zip", {"Content-Disposition": f'attachment; filename="{filename}"'})
+            except (ApiError, SaveFormatError, EditError) as exc:
+                self._json(400, {"error": getattr(exc, "code", "error"), "message": str(exc)})
+            return
+        handler = ROUTES.get((method, parts.path))
+        if handler is None:
+            self._json(404, {"error": "not_found", "message": "Unknown endpoint."})
+            return
+        try:
+            self._json(200, handler(query, body))
+        except ApiError as exc:
+            self._json(exc.status, {"error": exc.code, "message": str(exc)})
+        except (SaveFormatError, EditError, CloudError) as exc:
+            self._json(400, {"error": exc.code, "message": str(exc)})
+        except FileExistsError:
+            self._json(409, {"error": "exists", "message": "A file with that name already exists; choose a new name."})
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            self._json(400, {"error": "bad_request", "message": str(exc) or type(exc).__name__})
+        except Exception as exc:  # pragma: no cover
+            traceback.print_exc()
+            self._json(500, {"error": "internal", "message": f"{type(exc).__name__}: {exc}"})
+
+    def _static(self, path: str) -> None:
+        rel = path.lstrip("/") or "index.html"
+        target = (WEB / rel).resolve()
+        if WEB.resolve() not in target.parents and target != WEB.resolve() or not target.is_file():
+            target = WEB / "index.html"
+        data = target.read_bytes()
+        if target.name == "index.html":
+            data = data.replace(b"__STUMF_TOKEN__", STATE.token.encode())
+        ctype = STATIC_TYPES.get(target.suffix.lower()) or mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+        csp = ("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; "
+               "connect-src 'self'; frame-ancestors 'none'")
+        self._send(200, data, ctype, {"Content-Security-Policy": csp})
+
+
+def serve(port: int = 0) -> ThreadingHTTPServer:
+    httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    httpd.daemon_threads = True
+    threading.Thread(target=httpd.serve_forever, daemon=True, name="stumf-http").start()
+    return httpd

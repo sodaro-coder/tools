@@ -6,20 +6,16 @@ Reviewed 13 December 2026. This matrix separates documented platform features fr
 
 **Status: EXPERIMENTAL on Xbox Series X|S.**
 
-Save Garage 1.60.1 supports opening Xbox Series story saves and, on Windows, downloading and sending edited saves through Xbox cloud storage. The upstream project labels Xbox support experimental and says it has been tested by players, not independently by the project author. It is not a Microsoft-supported save-editing API.
+STUMF opens Xbox Series story saves (the ASAV container, version 2), edits them in place and, on Windows, downloads and sends them back through Xbox cloud storage using the Xbox app's own sign-in. Uploads are only made when the cloud copy is unchanged since download, and every file is read back and compared afterwards. It is not a Microsoft-supported save-editing API.
 
-Available save-editing areas include money, weapons/ammo, consumables, vehicles/garages, wardrobe, character looks, stats, completion and world/map tools. Individual edits carry their own test labels. Do not assume every option is verified on Xbox because it appears in the editor.
+Editing areas in 1.0: cash (with balance-stat mirroring), ammo and stackable items, every stat in the stats table, and an advanced raw-value editor. Bank and Family Savings are shown read-only until verified on real saves.
 
-- Vicki full-body appearance: experimental look preset on Lucia; Lucia remains the story character.
-- Underlying Player model swap: separate, unverified, and may break the save.
-- Online mode: not supported.
+- Online mode: not supported and never will be.
 
-Sources:
-- https://github.com/NotHGM/save-garage/releases
-- https://github.com/NotHGM/save-garage
-- https://savegarage.dev/features
-- https://savegarage.dev/play-as-characters
-- https://savegarage.dev/guide
+Sources and format research:
+- docs/SAVE_FORMAT.md and docs/XBOX_CLOUD.md in this repository
+- https://github.com/Noamb15/gta6-ps5-to-victory (container format notes, MIT)
+- https://github.com/NotHGM/gta6-hash-database (save names, MIT)
 
 ## Grand Theft Auto V — Story Mode and Online
 

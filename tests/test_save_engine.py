@@ -1,0 +1,226 @@
+import hashlib
+import os
+import struct
+import unittest
+
+from synthetic_save import asav, jsav, test_keys
+
+from xboxlab.save import container
+from xboxlab.save.container import SaveFormatError
+from xboxlab.save.crypto import aes_ctr
+from xboxlab.save.editors import Inventory, Stats
+from xboxlab.save.jsav import EditError, JsavDocument, locate
+from xboxlab.save.names import joaat, label, name
+from xboxlab.save.session import SaveSession
+
+
+class Lz4Tests(unittest.TestCase):
+    def test_roundtrip_varied_inputs(self):
+        samples = [b"", b"a", b"abc" * 1000, os.urandom(5000), (b'{"$0x12345678":[1,2,3],' * 4000) + b"}",
+                   bytes(70000), b"xy" * 40000 + os.urandom(300)]
+        for sample in samples:
+            packed = container.lz4_compress(sample)
+            self.assertEqual(container.lz4_decompress(packed, len(sample)), sample)
+
+    def test_json_like_data_compresses(self):
+        sample = (b'{"$0xb4bfeab1":[1,2,3,4],"$0xc5730137":[0,0,1,2]},' * 5000)
+        self.assertLess(len(container.lz4_compress(sample)), len(sample) // 10)
+
+    def test_rejects_bad_offset(self):
+        with self.assertRaises(SaveFormatError):
+            container.lz4_decompress(bytes([0x10, 0x41, 0x05, 0x00]), 100)
+
+    def test_rejects_output_bomb(self):
+        packed = container.lz4_compress(bytes(10000))
+        with self.assertRaises(SaveFormatError):
+            container.lz4_decompress(packed, 100)
+
+
+class CryptoTests(unittest.TestCase):
+    def test_ctr_matches_reference_and_is_symmetric(self):
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+        key, counter = bytes(range(32)), bytes([0xFF] * 15 + [0xFE])  # exercises counter wrap-around
+        data = os.urandom(1000)
+        reference = Cipher(algorithms.AES(key), modes.CTR(counter)).encryptor().update(data)
+        self.assertEqual(aes_ctr(key, counter, data), reference)
+        self.assertEqual(aes_ctr(key, counter, reference), data)
+
+    def test_windows_counter_construction_matches_ctr(self):
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+        from xboxlab.save import crypto
+        key, counter = os.urandom(32), bytes([0xFF] * 16)
+        data = os.urandom(77)
+        blocks = crypto._counter_blocks(counter, 5)
+        ecb = Cipher(algorithms.AES(key), modes.ECB()).encryptor().update(blocks)
+        expected = Cipher(algorithms.AES(key), modes.CTR(counter)).encryptor().update(data)
+        self.assertEqual(crypto._xor(data, ecb), expected)
+
+    def test_trailer_equals_hmac_construction(self):
+        import hmac
+        secret = os.urandom(32)
+        inner_state = _state_after(bytes(b ^ 0x36 for b in secret.ljust(64, b"\0")))
+        outer_state = _state_after(bytes(b ^ 0x5C for b in secret.ljust(64, b"\0")))
+        keys = container.SaveKeys(bytes(32), bytes(16), inner_state, outer_state)
+        message = os.urandom(3000)
+        self.assertEqual(container.integrity_trailer(keys, message), hmac.new(secret, message, hashlib.sha256).digest())
+
+
+def _state_after(block: bytes) -> tuple:
+    return container._compress((0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A, 0x510E527F, 0x9B05688C, 0x1F83D9AB,
+                                0x5BE0CD19), block)
+
+
+class ContainerTests(unittest.TestCase):
+    def test_decode_synthetic_container(self):
+        data, header = container.decode(asav(), test_keys())
+        self.assertEqual(data, jsav())
+        self.assertEqual(header.platform, "Xbox Series X|S")
+        self.assertEqual(header.slot, "SARC0003")
+        self.assertEqual(header.title, "(Autosave) Test Run")
+        self.assertAlmostEqual(header.completion, 42.5)
+
+    def test_tampering_is_detected(self):
+        raw = bytearray(asav())
+        raw[0x200] ^= 1
+        with self.assertRaises(SaveFormatError) as caught:
+            container.decode(bytes(raw), test_keys())
+        self.assertEqual(caught.exception.code, "bad_trailer")
+        raw = bytearray(asav())
+        raw[0x30] ^= 1
+        with self.assertRaises(SaveFormatError) as caught:
+            container.decode(bytes(raw), test_keys())
+        self.assertEqual(caught.exception.code, "bad_checksum")
+
+    def test_encode_roundtrip_and_platform_convert(self):
+        raw = asav()
+        rebuilt = container.encode(jsav(), raw, test_keys())
+        self.assertEqual(container.decode(rebuilt, test_keys())[0], jsav())
+        ps5 = container.convert(raw, test_keys(), container.PS5)
+        self.assertEqual(container.parse_header(ps5).version, container.PS5)
+        self.assertEqual(ps5[container.HEADER_SIZE:-32], raw[container.HEADER_SIZE:-32])
+
+    def test_xbox_header_blob(self):
+        blob = container.xbox_header_blob(asav())
+        self.assertEqual(len(blob), 0x128)
+        version, size = struct.unpack_from("<II", blob, 0)
+        self.assertEqual((version, size), (6, len(asav())))
+        self.assertEqual(container._header_blob_chain(blob), struct.unpack_from("<I", blob, 0x0C)[0])
+
+    def test_keys_file_parsing(self):
+        keys = test_keys()
+        script = ('SAVE_KEY = bytes.fromhex("%s")\nINITIAL_COUNTER = bytes.fromhex("%s")\n'
+                  'INNER_STATE = (%s)\nOUTER_STATE = (%s)\n') % (
+            keys.key.hex(), keys.counter.hex(), ", ".join(hex(w) for w in keys.inner),
+            ", ".join(hex(w) for w in keys.outer))
+        self.assertEqual(container.parse_keys(script, verify=False), keys)
+        self.assertEqual(container.parse_keys(keys.to_json(), verify=False), keys)
+        with self.assertRaises(SaveFormatError) as caught:
+            container.parse_keys(script)
+        self.assertEqual(caught.exception.code, "keys_wrong")
+
+    def test_describe_without_keys(self):
+        info = container.describe(asav())
+        self.assertEqual(info["slot"], "SARC0003")
+        self.assertTrue(info["headerOk"])
+        with self.assertRaises(SaveFormatError):
+            container.describe(b"PK\x03\x04 not a save")
+
+
+class JsavTests(unittest.TestCase):
+    def test_parse_and_rebuild_is_identical(self):
+        self.assertEqual(JsavDocument.parse(jsav()).to_bytes(), jsav())
+
+    def test_locate_nested(self):
+        text = '{"a":{"b":[10,{"c":true},30]},"d":"x"}'
+        start, end = locate(text, ["a", "b", 1, "c"])
+        self.assertEqual(text[start:end], "true")
+        with self.assertRaises(EditError):
+            locate(text, ["a", "b", 7])
+
+    def test_in_place_edit_preserves_everything_else(self):
+        doc = JsavDocument.parse(jsav())
+        idx = doc.index_of(0x12345678)
+        doc.set_value(idx, ["$0x12345678", "$0x0bad0bad", 1], 99, expect=2)
+        out = doc.to_bytes()
+        again = JsavDocument.parse(out)
+        self.assertEqual(again.read(idx, ["$0x12345678", "$0x0bad0bad"]), [1, 99, 3])
+        self.assertEqual(again.sections[0].text, JsavDocument.parse(jsav()).sections[0].text)
+        self.assertEqual(len(out) % 16, 0)
+
+    def test_stale_and_type_guards(self):
+        doc = JsavDocument.parse(jsav())
+        idx = doc.index_of(0x12345678)
+        with self.assertRaises(EditError):
+            doc.set_value(idx, ["$0x12345678", "$0x0bad0bad", 1], 5, expect=7)
+        with self.assertRaises(EditError):
+            doc.set_value(idx, ["$0x12345678", "$0x9abcdef0"], 3)
+        doc.set_value(idx, ["$0x12345678", "$0x9abcdef0"], False)
+
+
+class EditorTests(unittest.TestCase):
+    def test_names(self):
+        self.assertEqual(joaat("currency_cash"), 0x7C407083)
+        self.assertEqual(name(0x7C407083, "items"), "currency_cash")
+        self.assertEqual(label(0x7C407083, "items"), "Cash")
+
+    def test_stats_rows_and_float_format(self):
+        doc = JsavDocument.parse(jsav())
+        stats = Stats(doc)
+        rows = stats.rows()
+        accuracy = next(r for r in rows if r.base == "accuracy")
+        self.assertAlmostEqual(accuracy.value, 32.670002)
+        stats.set(accuracy.group, accuracy.row, 99.5)
+        self.assertIn(b"99.500000", doc.sections[doc.index_of(0x0635CBD9)].text)
+        pocket = next(r for r in rows if r.base == "moneyownednowpocket")
+        with self.assertRaises(EditError):
+            stats.set(pocket.group, pocket.row, 5)
+
+    def test_inventory_and_cash_mirroring(self):
+        session = SaveSession(asav(), "test", test_keys())
+        summary = session.summary()
+        self.assertEqual(summary["balances"]["Lucia"]["cash"], 1500)
+        session.edit_cash(0, 20000)
+        stats = {(r["name"], r["ownerIndex"]): r["value"] for r in session.stats()}
+        self.assertEqual(stats[("moneyownednowpocket", 1)], 20000)
+        self.assertEqual(stats[("moneyownednow", 1)], 6500 + 18500)
+        self.assertEqual(stats[("moneyownednowpocket", 2)], 300)
+        with self.assertRaises(EditError):
+            session.edit_cash(0, 20001)
+
+    def test_ammo_edit_limits_and_undo(self):
+        session = SaveSession(asav(), "test", test_keys())
+        ammo = next(r for r in session.inventory() if r["category"] == "ammo" and r["characterIndex"] == 1)
+        session.edit_quantity(1, ammo["row"], 9999, ammo["quantity"])
+        with self.assertRaises(EditError):
+            session.edit_quantity(1, ammo["row"], 10000, 9999)
+        cash = next(r for r in session.inventory() if r["category"] == "money")
+        with self.assertRaises(EditError):
+            session.edit_quantity(cash["characterIndex"], cash["row"], 5, cash["quantity"])
+        self.assertTrue(session.undo())
+        again = next(r for r in session.inventory() if r["id"] == ammo["id"])
+        self.assertEqual(again["quantity"], 120)
+
+    def test_export_roundtrip_and_xbox_blobs(self):
+        session = SaveSession(asav(), "test", test_keys())
+        self.assertEqual(session.build_container(), asav())  # unchanged save comes back byte-identical
+        session.edit_cash(1, 999)
+        files = session.export_files()
+        self.assertEqual(set(files), {"Save Game Data", "Save Game Header"})
+        reopened = SaveSession(files["Save Game Data"], "edited", test_keys())
+        self.assertEqual(reopened.summary()["balances"]["Jason"]["cash"], 999)
+        self.assertEqual(container.xbox_header_blob(files["Save Game Data"]), files["Save Game Header"])
+
+    def test_encrypted_save_needs_keys(self):
+        with self.assertRaises(SaveFormatError) as caught:
+            SaveSession(asav(), "test", None)
+        self.assertEqual(caught.exception.code, "keys_missing")
+
+    def test_search_and_browse(self):
+        session = SaveSession(jsav(), "plain", None)
+        self.assertTrue(session.search("currency"))
+        tree = session.browse(0, [])
+        self.assertEqual(tree["kind"], "object")
+
+
+if __name__ == "__main__":
+    unittest.main()

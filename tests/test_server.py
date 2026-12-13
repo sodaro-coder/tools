@@ -1,0 +1,85 @@
+import io
+import json
+import os
+import tempfile
+import unittest
+import urllib.error
+import urllib.request
+import zipfile
+
+_TMP = tempfile.mkdtemp()
+os.environ["XDG_DATA_HOME"] = _TMP
+os.environ.pop("LOCALAPPDATA", None)
+
+from synthetic_save import asav, test_keys  # noqa: E402
+
+from xboxlab import server  # noqa: E402
+from xboxlab.save import container  # noqa: E402
+
+
+class ServerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.httpd = server.serve(0)
+        cls.base = f"http://127.0.0.1:{cls.httpd.server_address[1]}"
+        server.STATE.keys.load = lambda: test_keys()  # synthetic keys stand in for the user's
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+
+    def call(self, method, path, body=None, token=True, raw=False, host=None):
+        headers = {}
+        if token:
+            headers["X-STUMF-Token"] = server.STATE.token
+        if host:
+            headers["Host"] = host
+        data = body if isinstance(body, bytes) or body is None else json.dumps(body).encode()
+        request = urllib.request.Request(self.base + path, data=data, method=method, headers=headers)
+        try:
+            with urllib.request.urlopen(request) as response:
+                payload = response.read()
+                return response.status, payload if raw else json.loads(payload)
+        except urllib.error.HTTPError as err:
+            text = err.read()
+            try:
+                return err.code, json.loads(text or b"{}")
+            except ValueError:
+                return err.code, {"raw": text.decode(errors="replace")}
+
+    def test_token_and_host_are_required(self):
+        self.assertEqual(self.call("GET", "/api/status", token=False)[0], 403)
+        self.assertEqual(self.call("GET", "/api/status", host="evil.example")[0], 403)
+        status, body = self.call("GET", "/api/status")
+        self.assertEqual(status, 200)
+        self.assertGreater(body["names"], 1000)
+
+    def test_index_carries_token_and_csp(self):
+        with urllib.request.urlopen(self.base + "/") as response:
+            html = response.read().decode()
+            self.assertIn(server.STATE.token, html)
+            self.assertIn("script-src 'self'", response.headers["Content-Security-Policy"])
+
+    def test_open_edit_export_flow(self):
+        status, summary = self.call("POST", "/api/save/open?name=SARC0003", asav())
+        self.assertEqual(status, 200, summary)
+        self.assertTrue(os.path.isfile(summary["backup"]))
+        status, result = self.call("POST", "/api/save/cash", {"character": 0, "amount": 15000})
+        self.assertEqual(status, 200, result)
+        self.assertEqual(len(result["summary"]["changes"]), 1)
+        status, bad = self.call("POST", "/api/save/cash", {"character": 0, "amount": 999999})
+        self.assertEqual((status, bad["error"]), (400, "out_of_range"))
+        status, payload = self.call("GET", "/api/save/export?platform=xbox", raw=True)
+        self.assertEqual(status, 200)
+        names = zipfile.ZipFile(io.BytesIO(payload)).namelist()
+        self.assertIn("SARC0003/Save Game Data", names)
+        data = zipfile.ZipFile(io.BytesIO(payload)).read("SARC0003/Save Game Data")
+        jsav, _ = container.decode(data, test_keys())
+        self.assertIn(b"15000", jsav)
+        status, vault = self.call("GET", "/api/vault")
+        self.assertTrue(any(b["valid"] for b in vault["backups"]))
+        self.call("POST", "/api/save/close")
+
+
+if __name__ == "__main__":
+    unittest.main()

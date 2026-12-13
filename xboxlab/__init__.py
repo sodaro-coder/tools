@@ -1,2 +1,2 @@
-"""STUMF's MODS FOR XBOX desktop workstation."""
-__version__ = "0.5.0"
+"""STUMF's Mods for Xbox: GTA VI Story Mode save workbench."""
+__version__ = "1.0.0"

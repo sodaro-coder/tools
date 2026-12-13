@@ -13,7 +13,7 @@ Find save-backed and file-backed evidence for systems that may be undocumented, 
 
 ## Current capability in STUMF's MODS FOR XBOX
 
-The **GTA VI Forensics** tab performs a bounded, read-only scan of an explicitly selected folder. It:
+The **Research → File scan** panel performs a bounded, read-only scan of an explicitly selected folder. It:
 
 1. Enumerates accessible regular files.
 2. Records relative path, size, extension and SHA-256.
@@ -28,7 +28,7 @@ Default safety limits: 20,000 files, 128 MiB per file, 512 MiB total input. The 
 
 ## Important limitations
 
-This is a triage scanner, not a complete reverse-engineering suite. It does not decrypt or unpack protected Rockstar archives, bypass DRM, defeat console security, patch game executables or edit saves. It only scans data already accessible in ordinary files and folders.
+This is a triage scanner, not a complete reverse-engineering suite. It does not decrypt or unpack Rockstar archives, defeat console security or patch game executables (save editing is a separate, explicit feature). It only scans data already accessible in ordinary files and folders.
 
 A keyword match is not proof of a real feature. A string such as 'stock_market' might be unused, debug-only, legacy, a localization string, or unrelated. A missing match does not prove absence: data may be compressed, encrypted, hashed, generated at runtime or stored in a different file.
 

@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.0 — STUMF's own save editor and a new app window
+
+- **New save engine, written from scratch.** It reads and writes the GTA VI story-save container: header checksum, AES-256-CTR, LZ4 and the SHA-256 integrity trailer. It also rebuilds the Xbox "Save Game Header" blob. AES uses Windows' built-in CNG, so the app needs no extra packages.
+- **Byte-preserving edits.** Each edit replaces exactly one value in the game's own JSON text. Every changed section is re-parsed, the JSAV index is rebuilt, and each export is decrypted again and compared before it's written.
+- **Editors:** cash with balance-stat mirroring, ammo and stackable items, every stat in the save, and an advanced tree editor with search across the whole save. Every edit can be undone.
+- **Xbox cloud sync (experimental).** A new broker signs requests inside the Xbox app's package. Sends are guarded by the account lock and an unchanged-since-download check, and every file is read back afterwards.
+- **Offline name library:** 10,000+ save names from the MIT gta6-hash-database.
+- **New UI:** a local app window (Edge app mode) replaces the Tkinter interface. It has sidebar navigation, a save "plate" header, drag-and-drop, toasts, a command palette (Ctrl K) and keyboard shortcuts.
+- **Auto-backup:** every save that is opened or pulled goes to the Save Vault first.
+- Removed the bundled Save Garage component and its submodule. STUMF no longer ships or launches any third-party editor.
+- File compare is roughly 50× faster on large files (big-integer XOR instead of a per-byte Python loop).
+- The forensics scan no longer holds two copies of each file in memory. It stops walking once its file limit is reached and caps findings at 50,000.
+- Fixed mismatched version numbers (README 0.5.0, package 0.6.0, User-Agent 0.4).
+- Windows CI now runs the full test suite on Windows too and smoke-tests the packaged app with a crypto round trip.
+
 ## 0.6.0 — Full Save Garage workspace bundle
 
 - Added the complete Save Garage upstream source as a pinned Git submodule at `vendor/save-garage`.

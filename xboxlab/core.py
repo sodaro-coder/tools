@@ -137,6 +137,35 @@ def restore_backup(backup_path: Path, destination: Path) -> Path:
         raise
 
 
+def backup_bytes(data: bytes, name: str, backup_root: Path, note: str = "") -> Path:
+    """Store in-memory data (for example a cloud download) as a verified Save Vault backup."""
+    safe = "".join(ch if ch.isalnum() or ch in "._- " else "_" for ch in name).strip(" .") or "save.bin"
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
+    target_dir = backup_root.expanduser().resolve() / stamp
+    target_dir.mkdir(parents=True, exist_ok=False)
+    target = target_dir / safe
+    try:
+        with target.open("xb") as stream:
+            stream.write(data)
+        digest = sha256_file(target)
+        if digest != hashlib.sha256(data).hexdigest():
+            raise IOError("Backup verification failed.")
+        manifest = {
+            "schema_version": 1,
+            "created_utc": datetime.now(timezone.utc).isoformat(),
+            "original_name": safe,
+            "original_path": note or "in-memory",
+            "size_bytes": len(data),
+            "sha256": digest,
+            "backup_file": target.name,
+        }
+        (target_dir / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+        return target
+    except Exception:
+        shutil.rmtree(target_dir, ignore_errors=True)
+        raise
+
+
 def compare_files(left: Path, right: Path, chunk_size: int = 1024 * 1024) -> dict[str, Any]:
     """Compare files in bounded memory; safe for large console save containers."""
     left = left.expanduser()
@@ -160,11 +189,18 @@ def compare_files(left: Path, right: Path, chunk_size: int = 1024 * 1024) -> dic
             if not a_chunk and not b_chunk:
                 break
             overlap = min(len(a_chunk), len(b_chunk))
-            for index in range(overlap):
-                if a_chunk[index] != b_chunk[index]:
-                    different_count += 1
-                    if len(first_offsets) < 100:
-                        first_offsets.append(offset + index)
+            if a_chunk[:overlap] != b_chunk[:overlap]:
+                # XOR the chunks as big integers: C-speed, then visit only the differing bytes.
+                diff = (int.from_bytes(a_chunk[:overlap], "little") ^ int.from_bytes(b_chunk[:overlap], "little"))
+                diff_bytes = diff.to_bytes(overlap, "little")
+                different_count += overlap - diff_bytes.count(0)
+                index = 0
+                while len(first_offsets) < 100:
+                    index = next((i for i in range(index, overlap) if diff_bytes[i]), -1)
+                    if index < 0:
+                        break
+                    first_offsets.append(offset + index)
+                    index += 1
             offset += overlap
     return {
         "left": str(left),

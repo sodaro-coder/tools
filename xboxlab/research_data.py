@@ -54,7 +54,7 @@ def download_dataset(label: str, destination_root: Path | None = None) -> dict[s
     root.mkdir(parents=True, exist_ok=True)
     filename = Path(relative).name
     destination = root / filename
-    request = urllib.request.Request(url, headers={"User-Agent": "STUMFs-MODS-FOR-XBOX/0.4"})
+    request = urllib.request.Request(url, headers={"User-Agent": "STUMFs-Mods-for-Xbox/1.0"})
     with urllib.request.urlopen(request, timeout=30) as response:
         content = response.read(MAX_DOWNLOAD_BYTES + 1)
     if len(content) > MAX_DOWNLOAD_BYTES:

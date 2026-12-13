@@ -16,6 +16,7 @@ MAX_FILE_BYTES = 128 * 1024 * 1024
 MAX_FILES = 20000
 MAX_TOTAL_BYTES = 512 * 1024 * 1024
 MIN_STRING_LENGTH = 5
+MAX_FINDINGS = 50000
 PATTERNS = {
     "market_economy": re.compile(r"\b(stock|shares?|equity|crypto|cryptocurrency|market|exchange|ticker|portfolio|broker|investment|dividend)\b", re.I),
     "phone_apps": re.compile(r"\b(phone|app|application|browser|internet|social|banking|email|messages?|contacts?|camera|maps?|navigation)\b", re.I),
@@ -60,10 +61,11 @@ def scan_research_files(root: Path, max_files: int = MAX_FILES,
     findings: list[dict[str, Any]] = []
     skipped = 0
     total_bytes = 0
+    truncated = False
     for path in root.rglob("*"):
         if len(files) >= max_files:
             skipped += 1
-            continue
+            break
         try:
             if path.is_symlink() or not path.is_file():
                 continue
@@ -72,16 +74,9 @@ def scan_research_files(root: Path, max_files: int = MAX_FILES,
                 skipped += 1
                 continue
             total_bytes += size
-            digest = hashlib.sha256()
-            chunks: list[bytes] = []
             with path.open("rb") as stream:
-                while True:
-                    chunk = stream.read(1024 * 1024)
-                    if not chunk:
-                        break
-                    digest.update(chunk)
-                    chunks.append(chunk)
-            data = b"".join(chunks)
+                data = stream.read(size + 1)  # one buffer, no second joined copy
+            digest = hashlib.sha256(data)
             files.append({
                 "path": str(path.relative_to(root)),
                 "size_bytes": size,
@@ -89,6 +84,9 @@ def scan_research_files(root: Path, max_files: int = MAX_FILES,
                 "extension": path.suffix.lower(),
             })
             for offset, value, encoding in _strings(data):
+                if len(findings) >= MAX_FINDINGS:
+                    truncated = True
+                    break
                 for category, pattern in PATTERNS.items():
                     if pattern.search(value):
                         findings.append({
@@ -108,6 +106,7 @@ def scan_research_files(root: Path, max_files: int = MAX_FILES,
         "findings_count": len(findings),
         "skipped_count": skipped,
         "bytes_scanned": total_bytes,
+        "findings_truncated": truncated,
         "limits": {"max_files": max_files, "max_file_bytes": max_file_bytes, "max_total_bytes": max_total_bytes},
         "files": files,
         "findings": findings,

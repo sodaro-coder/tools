@@ -1,30 +1,34 @@
-"""PyInstaller-safe entry point for STUMF's MODS FOR XBOX."""
+"""PyInstaller-safe entry point for STUMF's Mods for Xbox."""
 from __future__ import annotations
 
 import sys
 
-from xboxlab import __version__
-from xboxlab.app import main
-
 
 def self_test() -> int:
-    """Import the full desktop feature set and exit without opening a window."""
-    from xboxlab.core import inspect_file, create_backup, verify_backup, restore_backup
-    from xboxlab.forensics import scan_research_files
-    from xboxlab.hashdb import search_tsv_database
-    from xboxlab.research_data import DATASETS, download_dataset, download_all_datasets
-    from xboxlab.savegarage import find_installations
-    from xboxlab.vault import discover_backups
+    """Import every feature and run a full synthetic encrypt/decrypt round trip without opening a window."""
+    import os
+    import struct
 
-    _ = (
-        inspect_file, create_backup, verify_backup, restore_backup,
-        scan_research_files, search_tsv_database, DATASETS, download_dataset,
-        download_all_datasets, find_installations, discover_backups,
-    )
+    from xboxlab import __version__  # noqa: F401
+    from xboxlab import server  # noqa: F401
+    from xboxlab.save import container
+    from xboxlab.save.crypto import aes_ctr
+    from xboxlab.save.names import stats
+
+    keys = container.SaveKeys(os.urandom(32), os.urandom(16), tuple(range(1, 9)), tuple(range(9, 17)))
+    sample = b"JSAV" + struct.pack("<3I", 3, 1, 0) + struct.pack("<5I", 1, 1, 0, 36, 2) + b"{}" + bytes(12)
+    assert container.lz4_decompress(container.lz4_compress(sample * 50), len(sample) * 50) == sample * 50
+    assert aes_ctr(keys.key, keys.counter, aes_ctr(keys.key, keys.counter, sample)) == sample
+    assert stats() > 1000, "bundled name table missing"
+    for asset in ("web/index.html", "web/app.js", "web/app.css", "xbox/broker.ps1", "xbox/launch.ps1"):
+        from pathlib import Path
+        import xboxlab
+        assert (Path(xboxlab.__file__).parent / asset).is_file(), asset
     return 0
 
 
 if __name__ == "__main__":
     if "--self-test" in sys.argv:
         raise SystemExit(self_test())
+    from xboxlab.app import main
     main()

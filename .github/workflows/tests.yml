@@ -1,73 +1,49 @@
-name: tests-and-stumf-windows-build
+name: tests-and-windows-build
 on:
   push:
   pull_request:
   workflow_dispatch:
 jobs:
-  unit-tests:
-    runs-on: windows-latest
+  tests:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Compile application and tests
-        run: python -m compileall -q xboxlab tests run_stumf.py
-      - name: Run unit tests
-        run: python -m unittest discover -s tests -v
-      - name: Build bundled Save Garage editor
+      - name: Install test-only AES reference
+        run: python -m pip install cryptography
+      - name: Compile and test
+        run: |
+          python -m compileall -q xboxlab tests run_stumf.py
+          python -m unittest discover -s tests -v
+  windows-build:
+    runs-on: windows-latest
+    needs: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Test on Windows (Windows CNG AES path)
+        run: |
+          python -m pip install cryptography
+          python -m unittest discover -s tests -v
+      - name: Build portable executable
         if: github.event_name != 'pull_request'
         shell: pwsh
         run: |
-          python -m pip install --upgrade pip pyinstaller
-          python -m pip install -r vendor/save-garage/requirements.txt
-          Push-Location vendor/save-garage
-          try {
-            cmd /c scripts\build_windows.bat
-            if ($LASTEXITCODE -ne 0) { throw "Save Garage build failed." }
-          } finally {
-            Pop-Location
-          }
-          if (-not (Test-Path "vendor/save-garage/build_out/dist/SaveGarage/SaveGarage.exe")) {
-            throw "Bundled Save Garage executable was not produced."
-          }
-      - name: Build STUMF desktop executable
-        if: github.event_name != 'pull_request'
-        shell: pwsh
-        run: |
-          pyinstaller --noconfirm --onefile --windowed --name STUMFs-MODS-FOR-XBOX run_stumf.py
-          New-Item -ItemType Directory -Force -Path dist/SaveGarage | Out-Null
-          Copy-Item -Path "vendor/save-garage/build_out/dist/SaveGarage/*" -Destination "dist/SaveGarage" -Recurse -Force
-          Copy-Item -Path "vendor/save-garage/NOTICE" -Destination "dist/SaveGarage/NOTICE"
-          Copy-Item -Path "vendor/save-garage/LICENSE" -Destination "dist/SaveGarage/LICENSE"
-          Copy-Item -Path "vendor/save-garage/CREDITS.md" -Destination "dist/SaveGarage/CREDITS.md"
-          @'
-          STUMF's MODS FOR XBOX — Windows x64
-          1. Extract this complete folder.
-          2. Run STUMFs-MODS-FOR-XBOX.exe.
-          3. Open GTA VI Studio → OPEN FULL SAVE EDITOR.
-          4. Keep the SaveGarage folder beside the STUMF executable; do not move or delete it.
-          Save Garage is bundled as a separate, unmodified upstream component. Its full feature set and Xbox cloud workflow are provided by that component. Xbox cloud save editing is experimental and Windows-only. Back up saves first.
-          The STUMF companion and Save Garage may use significant memory together. On a 4 GB PC, close other applications before opening the editor.
-          Attribution: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
-          This independently built component is not an official Save Garage release and is not made, checked or supported by NotHGM.
-          See SaveGarage/NOTICE, SaveGarage/LICENSE and SaveGarage/CREDITS.md.
-          '@ | Set-Content -Encoding UTF8 dist/README_FIRST.txt
-      - name: Smoke-test packaged executable
-        if: github.event_name != 'pull_request'
-        run: .\dist\STUMFs-MODS-FOR-XBOX.exe --self-test
-      - name: Verify bundled editor and notices
-        if: github.event_name != 'pull_request'
-        shell: pwsh
-        run: |
-          $required = @("dist/SaveGarage/SaveGarage.exe", "dist/SaveGarage/NOTICE", "dist/SaveGarage/LICENSE", "dist/SaveGarage/CREDITS.md", "dist/README_FIRST.txt")
-          foreach ($item in $required) { if (-not (Test-Path $item)) { throw "Missing release component: $item" } }
-      - name: Upload complete portable workstation
+          python -m pip install pyinstaller
+          pyinstaller --noconfirm --onefile --windowed --name STUMFs-Mods-for-Xbox `
+            --add-data "xboxlab\web;xboxlab\web" --add-data "xboxlab\data;xboxlab\data" `
+            --add-data "xboxlab\xbox\broker.ps1;xboxlab\xbox" --add-data "xboxlab\xbox\launch.ps1;xboxlab\xbox" `
+            --add-data "research;research" run_stumf.py
+          .\dist\STUMFs-Mods-for-Xbox.exe --self-test
+          if ($LASTEXITCODE -ne 0) { throw "Packaged self-test failed." }
+      - name: Upload executable
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: STUMFs-MODS-FOR-XBOX-Windows-x64
-          path: dist/
+          name: STUMFs-Mods-for-Xbox-Windows-x64
+          path: dist/STUMFs-Mods-for-Xbox.exe
           if-no-files-found: error

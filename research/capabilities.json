@@ -14,10 +14,10 @@
       "name": "Grand Theft Auto VI Story Mode",
       "platform": "Xbox Series X|S",
       "status": "EXPERIMENTAL",
-      "method": "Windows Xbox cloud-save workflow via Save Garage",
-      "write_support": "Third-party project documents experimental download/edit/write-back; not yet reproduced by this lab.",
-      "source": "https://github.com/NotHGM/save-garage",
-      "lab_action": "Link to upstream workflow; do not duplicate its authentication implementation."
+      "method": "STUMF Xbox cloud sync through the Xbox app on Windows",
+      "write_support": "STUMF downloads, edits and writes back through the Xbox app's own sign-in with read-back verification. Synthetic-tested; awaiting a real console round trip before VERIFIED.",
+      "source": "docs/XBOX_CLOUD.md",
+      "lab_action": "Record each real console round trip in the experiment ledger."
     },
     {
       "id": "gta-online-xbox",

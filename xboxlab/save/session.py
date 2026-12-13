@@ -1,0 +1,199 @@
+"""An open save: load, edit with undo, and write back safely."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from . import container
+from .container import SaveFormatError, SaveKeys
+from .editors import Inventory, Stats, set_cash
+from .jsav import EditError, JsavDocument, browse, search
+
+
+def data_dir() -> Path:
+    if os.name == "nt" and os.environ.get("LOCALAPPDATA"):
+        base = Path(os.environ["LOCALAPPDATA"])
+    elif os.environ.get("XDG_DATA_HOME"):
+        base = Path(os.environ["XDG_DATA_HOME"])
+    else:
+        base = Path.home() / ".local" / "share"
+    path = base / "STUMF Mods for Xbox"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _write_private(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    try:
+        os.chmod(tmp, 0o600)
+    except OSError:
+        pass
+    os.replace(tmp, path)
+
+
+class KeyStore:
+    """The user's GTA VI save keys, kept only on this PC."""
+
+    def __init__(self, root: Path | None = None) -> None:
+        self.path = (root or data_dir()) / "keys.json"
+
+    def load(self) -> SaveKeys | None:
+        try:
+            return container.parse_keys(self.path.read_bytes())
+        except (OSError, SaveFormatError):
+            return None
+
+    def save(self, raw: bytes) -> SaveKeys:
+        keys = container.parse_keys(raw)
+        _write_private(self.path, keys.to_json())
+        return keys
+
+    def forget(self) -> None:
+        self.path.unlink(missing_ok=True)
+
+
+@dataclass
+class Change:
+    label: str
+    detail: str
+    at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
+class SaveSession:
+    def __init__(self, raw: bytes, name: str, keys: SaveKeys | None, source: str = "file") -> None:
+        self.name = name
+        self.source = source
+        self.original = bytes(raw)
+        self.original_sha256 = hashlib.sha256(raw).hexdigest()
+        self.info = container.describe(raw)
+        self.header_raw: bytes | None = None
+        if raw[:4] == b"ASAV":
+            if keys is None:
+                raise SaveFormatError("keys_missing", "This save is encrypted. Add your GTA VI save keys in Settings first.")
+            jsav, header = container.decode(raw, keys)
+            self.header_raw = raw[:container.HEADER_SIZE]
+            self.header = header
+        else:
+            jsav = raw
+            self.header = None
+        self.keys = keys
+        self.original_jsav = jsav
+        self.doc = JsavDocument.parse(jsav)
+        self.history: list[tuple[Change, list[bytes]]] = []
+
+    # -- editing with undo
+    def _snapshot(self) -> list[bytes]:
+        return [s.text for s in self.doc.sections]
+
+    def _record(self, label: str, detail: str, snapshot: list[bytes]) -> None:
+        self.history.append((Change(label, detail), snapshot))
+
+    def undo(self) -> bool:
+        if not self.history:
+            return False
+        _, snapshot = self.history.pop()
+        for section, text in zip(self.doc.sections, snapshot):
+            section.text = text
+        return True
+
+    def revert_all(self) -> None:
+        self.doc = JsavDocument.parse(self.original_jsav)
+        self.history.clear()
+
+    def edit_stat(self, group: str, row: int, value: Any, expect: Any) -> dict:
+        snapshot = self._snapshot()
+        stats = Stats(self.doc)
+        stat = next((r for r in stats.rows() if r.group == group and r.row == row), None)
+        if stat is None:
+            raise EditError("no_row", "That stat no longer exists.")
+        old, new = stats.set(group, row, value, expect=expect)
+        self._record("Stat", f"{stat.base} ({stat.owner}): {old} → {new}", snapshot)
+        return {"old": old, "new": new}
+
+    def edit_quantity(self, character: int, row: int, quantity: int, expect: int) -> dict:
+        snapshot = self._snapshot()
+        inventory = Inventory(self.doc)
+        item = inventory.items[character][row]
+        old, new = inventory.set_quantity(character, row, quantity, expect=expect)
+        self._record("Item", f"{inventory.items[character][row].to_dict(inventory)['label']}: {old} → {new}", snapshot)
+        del item
+        return {"old": old, "new": new}
+
+    def edit_cash(self, character: int, amount: int) -> dict:
+        snapshot = self._snapshot()
+        result = set_cash(self.doc, character, amount)
+        if result.get("changed"):
+            who = ("Lucia", "Jason")[character]
+            self._record("Cash", f"{who}: ${result['from']:,} → ${result['to']:,}", snapshot)
+        return result
+
+    def edit_raw(self, section: int, path: list, value: Any, expect: Any) -> dict:
+        snapshot = self._snapshot()
+        old, new = self.doc.set_value(section, path, value, expect=expect)
+        label = " / ".join(str(p) for p in path[-3:])
+        self._record("Advanced", f"{self.doc.sections[section].name}: {label}: {old} → {new}", snapshot)
+        return {"old": old, "new": new}
+
+    # -- views
+    def summary(self) -> dict:
+        inventory_ok = stats_ok = True
+        balances: dict = {}
+        try:
+            balances = Inventory(self.doc).balances()
+        except EditError:
+            inventory_ok = False
+        try:
+            Stats(self.doc)
+        except EditError:
+            stats_ok = False
+        return {"name": self.name, "source": self.source, "info": self.info, "sha256": self.original_sha256,
+                "sections": len(self.doc.sections), "jsavBytes": len(self.original_jsav), "balances": balances,
+                "features": {"inventory": inventory_ok, "stats": stats_ok,
+                             "export": self.header_raw is not None and self.keys is not None},
+                "changes": [{"label": c.label, "detail": c.detail, "at": c.at} for c, _ in self.history]}
+
+    def stats(self) -> list[dict]:
+        return [r.to_dict() for r in Stats(self.doc).rows()]
+
+    def inventory(self) -> list[dict]:
+        inv = Inventory(self.doc)
+        return [r.to_dict(inv) for r in inv.all_rows()]
+
+    def browse(self, section: int, path: list) -> dict:
+        return browse(self.doc, section, path)
+
+    def search(self, query: str) -> list[dict]:
+        return search(self.doc, query)
+
+    # -- output
+    def edited_jsav(self) -> bytes:
+        return self.doc.to_bytes()
+
+    def build_container(self, version: int | None = None) -> bytes:
+        if self.header_raw is None:
+            raise EditError("no_container", "This save was opened decrypted, so it can only be exported as JSAV.")
+        if self.keys is None:
+            raise EditError("keys_missing", "Add your GTA VI save keys to rebuild the encrypted save.")
+        jsav = self.edited_jsav()
+        if jsav == self.original_jsav and (version is None or version == self.header.version):
+            return self.original
+        return container.encode(jsav, self.original[:container.HEADER_SIZE], self.keys, version=version)
+
+    def export_files(self, version: int | None = None) -> dict[str, bytes]:
+        """Files to hand back: the container, plus the Xbox Save Game Header blob for Xbox saves."""
+        data = self.build_container(version)
+        files = {"Save Game Data": data}
+        if container.parse_header(data).version == container.XBOX:
+            files["Save Game Header"] = container.xbox_header_blob(data)
+        return files
+
+    def manifest(self) -> str:
+        return json.dumps({"tool": "STUMF's Mods for Xbox", "source": self.name, "originalSha256": self.original_sha256,
+                           "changes": [c.__dict__ for c, _ in self.history]}, indent=2)
