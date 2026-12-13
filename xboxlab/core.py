@@ -1,9 +1,8 @@
-"""Safe, local-only file inspection primitives."""
+"""Safe, local-only file inspection and save-vault primitives."""
 from __future__ import annotations
 
 import hashlib
 import json
-import os
 import shutil
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -21,6 +20,8 @@ class FileReport:
 
 
 def sha256_file(path: Path, chunk_size: int = 1024 * 1024) -> str:
+    if chunk_size < 1:
+        raise ValueError("chunk_size must be positive.")
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(chunk_size), b""):
@@ -30,29 +31,91 @@ def sha256_file(path: Path, chunk_size: int = 1024 * 1024) -> str:
 
 def inspect_file(path: Path, preview_bytes: int = 256) -> FileReport:
     path = path.expanduser().resolve(strict=True)
-    if not path.is_file():
+    if not path.is_file() or path.is_symlink():
         raise ValueError(f"Not a regular file: {path}")
     stat = path.stat()
     with path.open("rb") as stream:
-        preview = stream.read(preview_bytes)
+        preview = stream.read(max(0, preview_bytes))
     modified = datetime.fromtimestamp(stat.st_mtime, timezone.utc).isoformat()
     return FileReport(str(path), stat.st_size, modified, sha256_file(path), preview.hex(" "))
 
 
 def create_backup(source: Path, backup_root: Path) -> Path:
-    """Copy a file into a timestamped backup folder; never alters the source."""
+    """Create a timestamped, hash-verified backup plus a portable JSON manifest."""
     source = source.expanduser().resolve(strict=True)
-    if not source.is_file():
+    if not source.is_file() or source.is_symlink():
         raise ValueError(f"Not a regular file: {source}")
+    before_hash = sha256_file(source)
+    before_stat = source.stat()
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
     target_dir = backup_root.expanduser().resolve() / stamp
     target_dir.mkdir(parents=True, exist_ok=False)
     target = target_dir / source.name
-    shutil.copy2(source, target)
-    if sha256_file(source) != sha256_file(target):
-        target.unlink(missing_ok=True)
-        raise IOError("Backup verification failed; copied file hash differs")
-    return target
+    try:
+        shutil.copy2(source, target)
+        after_hash = sha256_file(source)
+        backup_hash = sha256_file(target)
+        if before_hash != after_hash or before_hash != backup_hash:
+            raise IOError("Backup verification failed: source changed during copy or copied hash differs.")
+        manifest = {
+            "schema_version": 1,
+            "created_utc": datetime.now(timezone.utc).isoformat(),
+            "original_name": source.name,
+            "original_path": str(source),
+            "size_bytes": target.stat().st_size,
+            "sha256": backup_hash,
+            "backup_file": target.name,
+        }
+        (target_dir / "manifest.json").write_text(
+            json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        return target
+    except Exception:
+        shutil.rmtree(target_dir, ignore_errors=True)
+        raise
+
+
+def verify_backup(backup_path: Path) -> dict[str, Any]:
+    """Verify a backup against its adjacent manifest and return the evidence."""
+    backup_path = backup_path.expanduser().resolve(strict=True)
+    if not backup_path.is_file() or backup_path.is_symlink():
+        raise ValueError("Backup must be a regular file.")
+    manifest_path = backup_path.parent / "manifest.json"
+    if not manifest_path.is_file():
+        raise ValueError("No manifest found beside this backup; it cannot be verified by the Save Vault.")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("backup_file") != backup_path.name:
+        raise ValueError("Manifest does not identify this backup file.")
+    actual_hash = sha256_file(backup_path)
+    expected_hash = manifest.get("sha256")
+    actual_size = backup_path.stat().st_size
+    valid = actual_hash == expected_hash and actual_size == manifest.get("size_bytes")
+    return {
+        "valid": valid,
+        "path": str(backup_path),
+        "expected_sha256": expected_hash,
+        "actual_sha256": actual_hash,
+        "expected_size": manifest.get("size_bytes"),
+        "actual_size": actual_size,
+        "created_utc": manifest.get("created_utc"),
+        "original_name": manifest.get("original_name"),
+    }
+
+
+def restore_backup(backup_path: Path, destination: Path) -> Path:
+    """Export a verified backup to a new path; never overwrite an existing file."""
+    evidence = verify_backup(backup_path)
+    if not evidence["valid"]:
+        raise IOError("Backup failed integrity verification; refusing to export it.")
+    destination = destination.expanduser()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if destination.exists():
+        raise FileExistsError(f"Destination already exists; refusing to overwrite: {destination}")
+    shutil.copy2(backup_path, destination)
+    if sha256_file(backup_path) != sha256_file(destination):
+        destination.unlink(missing_ok=True)
+        raise IOError("Export verification failed; incomplete copy was removed.")
+    return destination.resolve()
 
 
 def compare_files(left: Path, right: Path, chunk_size: int = 1024 * 1024) -> dict[str, Any]:
@@ -92,7 +155,12 @@ def compare_files(left: Path, right: Path, chunk_size: int = 1024 * 1024) -> dic
     }
 
 
-def parse_json_file(path: Path) -> Any:
+def parse_json_file(path: Path, max_bytes: int = 64 * 1024 * 1024) -> Any:
+    path = path.expanduser().resolve(strict=True)
+    if not path.is_file():
+        raise ValueError("JSON input must be a regular file.")
+    if path.stat().st_size > max_bytes:
+        raise ValueError(f"JSON file exceeds the {max_bytes // (1024 * 1024)} MiB safety limit.")
     with path.open("r", encoding="utf-8-sig") as stream:
         return json.load(stream)
 
