@@ -91,6 +91,7 @@ The app focuses on local file safety and documented workflows. Save Garage is a 
 Windows 11, Python 3.11 or newer:
 
 ```powershell
+git submodule update --init --recursive
 py -3.11 -m venv .venv
 .\\.venv\\Scripts\\Activate.ps1
 python -m xboxlab
@@ -108,7 +109,7 @@ Build the standalone executable:
 .\\scripts\\build_windows.ps1
 ```
 
-The executable is written to `dist\\STUMFs-MODS-FOR-XBOX.exe`. No installation of Python is required to run that packaged executable.
+The complete portable release is written to `dist\\STUMFs-MODS-FOR-XBOX-Windows-x64.zip` and includes the STUMF executable plus the full `SaveGarage` application folder. Keep both together when extracting. No Python installation is required to run either app.
 
 ## GitHub Actions build
 
