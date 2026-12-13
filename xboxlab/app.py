@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .core import create_backup, inspect_file, compare_files, parse_json_file, list_files, write_experiment, verify_backup, restore_backup
 from .vault import discover_backups
+from .forensics import scan_research_files, write_scan_report
 from .savegarage import (OFFICIAL_RELEASE_URL, OFFICIAL_PROJECT_URL, OFFICIAL_FEATURES_URL, VICKI_GUIDE_URL, XBOX_GUIDE_URL, CHANGELOG_URL, find_installations, launch_save_garage)
 
 
@@ -61,14 +62,17 @@ class XboxLabApp(tk.Tk):
         self.device_tab = ttk.Frame(self.tabs, padding=16)
         self.savegarage_tab = ttk.Frame(self.tabs, padding=20)
         self.vault_tab = ttk.Frame(self.tabs, padding=16)
+        self.forensics_tab = ttk.Frame(self.tabs, padding=16)
         self.tabs.add(self.savegarage_tab, text="GTA VI Studio")
         self.tabs.add(self.vault_tab, text="Save Vault")
+        self.tabs.add(self.forensics_tab, text="GTA VI Forensics")
         self.tabs.add(self.file_tab, text="File inspector")
         self.tabs.add(self.games_tab, text="Game modules")
         self.tabs.add(self.device_tab, text="Device profile")
         self.tabs.add(self.research_tab, text="Research ledger")
         self._savegarage_view()
         self._vault_view()
+        self._forensics_view()
         self._file_view()
         self._games_view()
         self._device_view()
@@ -204,6 +208,91 @@ class XboxLabApp(tk.Tk):
             "Save Garage is not installed or was not detected. Open the official releases page?"):
             webbrowser.open(OFFICIAL_RELEASE_URL)
 
+
+
+    def _forensics_view(self) -> None:
+        ttk.Label(self.forensics_tab, text="GTA VI SAVE & FILE FORENSICS", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(self.forensics_tab,
+                  text="Read-only triage of accessible game files, extracted data and user-owned Story Mode saves.",
+                  style="Muted.TLabel").pack(anchor="w", pady=(4, 10))
+        notice = ttk.Frame(self.forensics_tab, style="Panel.TFrame", padding=12)
+        notice.pack(fill="x", pady=(0, 10))
+        ttk.Label(notice, text="DISCOVERY TARGETS", font=("Segoe UI Semibold", 11),
+                  background="#171e29", foreground="#f3f6fb").pack(anchor="w")
+        ttk.Label(notice,
+                  text="Markets / stocks / crypto • phone apps and services • character abilities and skills • economy variables • unlocks, missions, world flags and hidden activities",
+                  style="Muted.TLabel", wraplength=900).pack(anchor="w", pady=(5, 0))
+        actions = ttk.Frame(self.forensics_tab)
+        actions.pack(fill="x", pady=(0, 10))
+        ttk.Button(actions, text="Choose GTA VI research folder", command=self.choose_forensics_folder).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Scan selected folder", command=self.run_forensics_scan).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Export JSON report", command=self.export_forensics_report).pack(side="left")
+        self.forensics_root = None
+        self.forensics_report = None
+        columns = ("category", "file", "offset", "encoding", "evidence")
+        self.forensics_tree = ttk.Treeview(self.forensics_tab, columns=columns, show="headings", height=15)
+        for col, heading, width in (
+            ("category", "Research lead", 150), ("file", "File", 240),
+            ("offset", "Byte offset", 100), ("encoding", "Encoding", 90),
+            ("evidence", "Extracted string", 430)
+        ):
+            self.forensics_tree.heading(col, text=heading)
+            self.forensics_tree.column(col, width=width, anchor="w")
+        self.forensics_tree.pack(fill="both", expand=True)
+        self.forensics_note = tk.StringVar(value="No scan yet. Select a folder containing files you are authorized to inspect. No files are modified.")
+        ttk.Label(self.forensics_tab, textvariable=self.forensics_note, style="Muted.TLabel",
+                  wraplength=900).pack(anchor="w", pady=(8, 0))
+
+    def choose_forensics_folder(self) -> None:
+        folder = filedialog.askdirectory(title="Choose an accessible GTA VI research folder")
+        if folder:
+            self.forensics_root = Path(folder)
+            self.forensics_note.set(f"Selected: {self.forensics_root}")
+
+    def run_forensics_scan(self) -> None:
+        if self.forensics_root is None:
+            self.choose_forensics_folder()
+            if self.forensics_root is None:
+                return
+        self.forensics_note.set("Scanning accessible files read-only. Large folders may take a little while…")
+        self.update_idletasks()
+        try:
+            self.forensics_report = scan_research_files(self.forensics_root)
+            for item in self.forensics_tree.get_children():
+                self.forensics_tree.delete(item)
+            for finding in self.forensics_report["findings"][:5000]:
+                self.forensics_tree.insert("", "end", values=(
+                    finding["category"], finding["file"], finding["offset"],
+                    finding["encoding"], finding["evidence"],
+                ))
+            self.forensics_note.set(
+                f"Scanned {self.forensics_report['files_scanned']} files · "
+                f"{self.forensics_report['findings_count']} keyword leads · "
+                f"{self.forensics_report['skipped_count']} skipped. "
+                "Matches are research leads, not proof of a usable in-game feature."
+            )
+            self.status.set("GTA VI read-only file scan complete")
+        except Exception as exc:
+            messagebox.showerror("Forensics scan failed", str(exc))
+            self.forensics_note.set("Scan failed. No source files were modified.")
+
+    def export_forensics_report(self) -> None:
+        if not self.forensics_report:
+            messagebox.showinfo("No scan report", "Run a scan before exporting a report.")
+            return
+        destination = filedialog.asksaveasfilename(
+            title="Save GTA VI forensic report", defaultextension=".json",
+            filetypes=[("JSON report", "*.json")], initialfile="gta-vi-forensics-report.json"
+        )
+        if not destination:
+            return
+        try:
+            output = write_scan_report(self.forensics_report, Path(destination))
+            messagebox.showinfo("Report exported", f"Saved read-only scan report to:\n{output}")
+        except FileExistsError:
+            messagebox.showerror("File already exists", "Choose a new filename. Existing reports are never overwritten.")
+        except Exception as exc:
+            messagebox.showerror("Export failed", str(exc))
 
     def _vault_view(self) -> None:
         ttk.Label(self.vault_tab, text="SAVE VAULT", style="Title.TLabel").pack(anchor="w")
