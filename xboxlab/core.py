@@ -30,8 +30,11 @@ def sha256_file(path: Path, chunk_size: int = 1024 * 1024) -> str:
 
 
 def inspect_file(path: Path, preview_bytes: int = 256) -> FileReport:
-    path = path.expanduser().resolve(strict=True)
-    if not path.is_file() or path.is_symlink():
+    path = path.expanduser()
+    if path.is_symlink():
+        raise ValueError("Symbolic links are not accepted as file inputs.")
+    path = path.resolve(strict=True)
+    if not path.is_file():
         raise ValueError(f"Not a regular file: {path}")
     stat = path.stat()
     with path.open("rb") as stream:
@@ -42,8 +45,11 @@ def inspect_file(path: Path, preview_bytes: int = 256) -> FileReport:
 
 def create_backup(source: Path, backup_root: Path) -> Path:
     """Create a timestamped, hash-verified backup plus a portable JSON manifest."""
-    source = source.expanduser().resolve(strict=True)
-    if not source.is_file() or source.is_symlink():
+    source = source.expanduser()
+    if source.is_symlink():
+        raise ValueError("Symbolic links are not accepted as backup sources.")
+    source = source.resolve(strict=True)
+    if not source.is_file():
         raise ValueError(f"Not a regular file: {source}")
     before_hash = sha256_file(source)
     before_stat = source.stat()
@@ -77,8 +83,11 @@ def create_backup(source: Path, backup_root: Path) -> Path:
 
 def verify_backup(backup_path: Path) -> dict[str, Any]:
     """Verify a backup against its adjacent manifest and return the evidence."""
-    backup_path = backup_path.expanduser().resolve(strict=True)
-    if not backup_path.is_file() or backup_path.is_symlink():
+    backup_path = backup_path.expanduser()
+    if backup_path.is_symlink():
+        raise ValueError("Backup must not be a symbolic link.")
+    backup_path = backup_path.resolve(strict=True)
+    if not backup_path.is_file():
         raise ValueError("Backup must be a regular file.")
     manifest_path = backup_path.parent / "manifest.json"
     if not manifest_path.is_file():
@@ -111,17 +120,26 @@ def restore_backup(backup_path: Path, destination: Path) -> Path:
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists():
         raise FileExistsError(f"Destination already exists; refusing to overwrite: {destination}")
-    shutil.copy2(backup_path, destination)
-    if sha256_file(backup_path) != sha256_file(destination):
+    try:
+        with backup_path.open("rb") as source_stream, destination.open("xb") as destination_stream:
+            shutil.copyfileobj(source_stream, destination_stream, length=1024 * 1024)
+            destination_stream.flush()
+        if sha256_file(backup_path) != sha256_file(destination):
+            raise IOError("Export verification failed; incomplete copy was removed.")
+        return destination.resolve()
+    except Exception:
         destination.unlink(missing_ok=True)
-        raise IOError("Export verification failed; incomplete copy was removed.")
-    return destination.resolve()
+        raise
 
 
 def compare_files(left: Path, right: Path, chunk_size: int = 1024 * 1024) -> dict[str, Any]:
     """Compare files in bounded memory; safe for large console save containers."""
-    left = left.expanduser().resolve(strict=True)
-    right = right.expanduser().resolve(strict=True)
+    left = left.expanduser()
+    right = right.expanduser()
+    if left.is_symlink() or right.is_symlink():
+        raise ValueError("Symbolic links are not accepted as comparison inputs.")
+    left = left.resolve(strict=True)
+    right = right.resolve(strict=True)
     if not left.is_file() or not right.is_file():
         raise ValueError("Both comparison inputs must be regular files.")
     if chunk_size < 1:
@@ -156,7 +174,10 @@ def compare_files(left: Path, right: Path, chunk_size: int = 1024 * 1024) -> dic
 
 
 def parse_json_file(path: Path, max_bytes: int = 64 * 1024 * 1024) -> Any:
-    path = path.expanduser().resolve(strict=True)
+    path = path.expanduser()
+    if path.is_symlink():
+        raise ValueError("Symbolic links are not accepted as JSON inputs.")
+    path = path.resolve(strict=True)
     if not path.is_file():
         raise ValueError("JSON input must be a regular file.")
     if path.stat().st_size > max_bytes:
@@ -176,7 +197,8 @@ def write_experiment(path: Path, record: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = dict(record)
     payload.setdefault("created_utc", datetime.now(timezone.utc).isoformat())
-    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    with path.open("x", encoding="utf-8") as stream:
+        json.dump(payload, stream, indent=2, ensure_ascii=False)
 
 
 def list_files(root: Path) -> list[Path]:
