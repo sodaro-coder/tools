@@ -83,6 +83,31 @@ class CoreTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 write_experiment(Path(tmp) / "e.json", {"title": "test"})
 
+    def test_experiment_does_not_overwrite_existing_record(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "record.json"
+            path.write_text("keep this", encoding="utf-8")
+            record = {
+                "title": "test", "hypothesis": "x", "environment": {},
+                "steps": ["step"], "expected": "yes", "observed": "not run",
+                "status": "EXPERIMENTAL",
+            }
+            with self.assertRaises(FileExistsError):
+                write_experiment(path, record)
+            self.assertEqual(path.read_text(encoding="utf-8"), "keep this")
+
+    def test_restore_never_overwrites_existing_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "save.bin"
+            source.write_bytes(b"original")
+            backup = create_backup(source, root / "vault")
+            destination = root / "existing.bin"
+            destination.write_bytes(b"important")
+            with self.assertRaises(FileExistsError):
+                restore_backup(backup, destination)
+            self.assertEqual(destination.read_bytes(), b"important")
+
 
 if __name__ == "__main__":
     unittest.main()
