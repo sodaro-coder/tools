@@ -4,19 +4,17 @@ from __future__ import annotations
 import json
 import tkinter as tk
 import webbrowser
-import subprocess
-import os
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from pathlib import Path
 
 from .core import create_backup, inspect_file, compare_files, parse_json_file, list_files, write_experiment
-from .savegarage import OFFICIAL_RELEASE_URL, OFFICIAL_PROJECT_URL, find_installations, launch_save_garage
+from .savegarage import (OFFICIAL_RELEASE_URL, OFFICIAL_PROJECT_URL, OFFICIAL_FEATURES_URL, VICKI_GUIDE_URL, XBOX_GUIDE_URL, find_installations, launch_save_garage)
 
 
 class XboxLabApp(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
-        self.title("Xbox Research & Save Lab")
+        self.title("STUMF's MODS FOR XBOX")
         self.geometry("1120x760")
         self.minsize(900, 620)
         self.configure(bg="#10141c")
@@ -41,8 +39,8 @@ class XboxLabApp(tk.Tk):
     def _layout(self) -> None:
         header = ttk.Frame(self, padding=(22, 18))
         header.pack(fill="x")
-        ttk.Label(header, text="XBOX RESEARCH LAB", style="Title.TLabel").pack(anchor="w")
-        ttk.Label(header, text="Save analysis  /  reproducible experiments  /  game capability research",
+        ttk.Label(header, text="STUMF'S MODS FOR XBOX", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(header, text="XBOX MODDING  /  SAVE TOOLS  /  GAME CUSTOMIZATION  /  RESEARCH",
                   foreground="#8fa4bd").pack(anchor="w", pady=(4, 0))
 
         bar = ttk.Frame(self, padding=(22, 0, 22, 12))
@@ -60,7 +58,7 @@ class XboxLabApp(tk.Tk):
         self.games_tab = ttk.Frame(self.tabs, padding=16)
         self.research_tab = ttk.Frame(self.tabs, padding=16)
         self.savegarage_tab = ttk.Frame(self.tabs, padding=20)
-        self.tabs.add(self.savegarage_tab, text="GTA VI Save Center")
+        self.tabs.add(self.savegarage_tab, text="GTA VI Studio")
         self.tabs.add(self.file_tab, text="File inspector")
         self.tabs.add(self.games_tab, text="Game modules")
         self.tabs.add(self.research_tab, text="Research ledger")
@@ -73,9 +71,68 @@ class XboxLabApp(tk.Tk):
         ttk.Label(self, textvariable=self.status, padding=(22, 8), foreground="#91a4ba").pack(fill="x")
 
     def _savegarage_view(self) -> None:
-        ttk.Label(self.savegarage_tab, text="GTA VI STORY MODE", style="Title.TLabel").pack(anchor="w")
-        ttk.Label(self.savegarage_tab, text="A clean, guided front door to the official Save Garage editor.",
-                  style="Muted.TLabel").pack(anchor="w", pady=(4, 16))
+        ttk.Label(self.savegarage_tab, text="GTA VI  /  STORY MODE", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(self.savegarage_tab, text="Your Xbox-focused command center for saves, character looks, vehicles and progression.",
+                  style="Muted.TLabel").pack(anchor="w", pady=(4, 14))
+
+        hero = ttk.Frame(self.savegarage_tab, style="Panel.TFrame", padding=16)
+        hero.pack(fill="x", pady=(0, 12))
+        ttk.Label(hero, text="SAVE GARAGE  •  OFFICIAL EDITING ENGINE",
+                  font=("Segoe UI Semibold", 15), background="#171e29",
+                  foreground="#f3f6fb").pack(anchor="w")
+        ttk.Label(hero, text="Free and open source. This app provides the STUMF Xbox workflow and launches the upstream editor for the actual save parsing and edits.",
+                  style="Muted.TLabel", wraplength=850).pack(anchor="w", pady=(5, 12))
+        actions = ttk.Frame(hero, style="Panel.TFrame")
+        actions.pack(fill="x")
+        ttk.Button(actions, text="LAUNCH SAVE GARAGE", command=self.launch_savegarage).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Find installation", command=self.locate_savegarage).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Official latest release", command=lambda: webbrowser.open(OFFICIAL_RELEASE_URL)).pack(side="left")
+        self.sg_status = tk.StringVar(value="Checking for an existing installation…")
+        ttk.Label(hero, textvariable=self.sg_status, style="Muted.TLabel").pack(anchor="w", pady=(10, 0))
+
+        ttk.Label(self.savegarage_tab, text="FEATURE CONTROL DECK",
+                  font=("Segoe UI Semibold", 12), foreground="#a9c9e8").pack(anchor="w", pady=(2, 8))
+        deck = ttk.Frame(self.savegarage_tab)
+        deck.pack(fill="x", pady=(0, 10))
+        cards = [
+            ("01  CHARACTER LOOKS", "Vicki, Mandy and other looks for Lucia. Only selected looks are console-tested; this changes appearance, not story identity.", "Vicki / character guide", VICKI_GUIDE_URL),
+            ("02  CARS & GARAGES", "Vehicle collection, garage edits, parts, plates, paint and the Car Editor Studio.", "Feature documentation", OFFICIAL_FEATURES_URL),
+            ("03  WARDROBE", "Clothing, outfits, hair, tattoos, accessories and 3D previews.", "Feature documentation", OFFICIAL_FEATURES_URL),
+            ("04  MONEY / WEAPONS / STATS", "Story-mode balances, ammo, weapons, character stats and progression values.", "Feature documentation", OFFICIAL_FEATURES_URL),
+            ("05  WORLD / COMPLETION", "Completion checklist, map and teleport tools, story fixes and collectibles. Some options are experimental.", "Feature documentation", OFFICIAL_FEATURES_URL),
+            ("06  XBOX CLOUD BRIDGE", "Windows-only cloud download and write-back through the Xbox app. Experimental; preserve the original save.", "Xbox workflow guide", XBOX_GUIDE_URL),
+        ]
+        for idx, (heading, detail, link_label, url) in enumerate(cards):
+            card = ttk.Frame(deck, style="Panel.TFrame", padding=12)
+            card.grid(row=idx // 2, column=idx % 2, sticky="nsew", padx=(0, 8), pady=(0, 8))
+            ttk.Label(card, text=heading, font=("Segoe UI Semibold", 10),
+                      background="#171e29", foreground="#f3f6fb").pack(anchor="w")
+            ttk.Label(card, text=detail, style="Muted.TLabel", wraplength=390).pack(anchor="w", pady=(5, 8))
+            ttk.Button(card, text=link_label, command=lambda target=url: webbrowser.open(target)).pack(anchor="w")
+        deck.columnconfigure(0, weight=1)
+        deck.columnconfigure(1, weight=1)
+
+        guide = ttk.Frame(self.savegarage_tab, style="Panel.TFrame", padding=14)
+        guide.pack(fill="x", pady=(0, 10))
+        ttk.Label(guide, text="THE SAFE XBOX ROUTE", font=("Segoe UI Semibold", 12),
+                  background="#171e29", foreground="#f3f6fb").pack(anchor="w")
+        for heading, detail in [
+            ("1  Sync", "Save GTA VI Story Mode on Xbox, fully quit the game (including Quick Resume), and wait for cloud sync."),
+            ("2  Download + protect", "Use Save Garage on this Windows PC with the same Xbox app account. Keep the untouched cloud-save backup."),
+            ("3  Edit one thing", "Make one edit, save it in the editor, and review its experimental/test status before sending."),
+            ("4  Write back + verify", "Use Save Garage's send-back and read-back verification. Then load the save on Xbox and check it in-game."),
+        ]:
+            row = ttk.Frame(guide, style="Panel.TFrame")
+            row.pack(fill="x", pady=3)
+            ttk.Label(row, text=heading, font=("Segoe UI Semibold", 9),
+                      background="#171e29", foreground="#e8edf5", width=22).pack(side="left", anchor="n")
+            ttk.Label(row, text=detail, style="Muted.TLabel", wraplength=700).pack(side="left", fill="x", expand=True)
+
+        warning = tk.Label(self.savegarage_tab,
+            text="EXPERIMENTAL XBOX SUPPORT  ·  Windows only. Story Mode saves only — never GTA Online. Vicki is an appearance swap on Lucia, not a new playable story character. Back up first; never interrupt cloud write-back.",
+            bg="#382b1b", fg="#ffdca6", padx=12, pady=10, justify="left", wraplength=900)
+        warning.pack(fill="x", pady=(2, 0))
+        self.refresh_savegarage_status()
 
         panel = ttk.Frame(self.savegarage_tab, style="Panel.TFrame", padding=16)
         panel.pack(fill="x", pady=(0, 14))
