@@ -13,6 +13,8 @@ The application is designed for a Windows 11 laptop with an Intel Celeron N5095 
 - Local-only save backup library with SHA-256 manifests.
 - Standalone Windows executable produced by GitHub Actions.
 
+See [CHANGELOG.md](CHANGELOG.md) for the 0.5.0 release notes and known limitations.
+
 ## Included tools
 
 ### GTA VI Studio
