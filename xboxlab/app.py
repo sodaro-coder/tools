@@ -13,6 +13,7 @@ from .core import create_backup, inspect_file, compare_files, parse_json_file, l
 from .vault import discover_backups
 from .forensics import scan_research_files, write_scan_report
 from .hashdb import search_tsv_database
+from .research_data import DATASETS, download_dataset
 from .savegarage import (OFFICIAL_RELEASE_URL, OFFICIAL_PROJECT_URL, OFFICIAL_FEATURES_URL, VICKI_GUIDE_URL, XBOX_GUIDE_URL, CHANGELOG_URL, find_installations, launch_save_garage)
 
 
@@ -248,8 +249,12 @@ class XboxLabApp(tk.Tk):
         ttk.Button(lookup, text="Choose local hash TSV", command=self.choose_hash_database).pack(side="left", padx=(0, 8))
         self.hash_query = tk.StringVar()
         ttk.Entry(lookup, textvariable=self.hash_query, width=34).pack(side="left", padx=(0, 8))
-        ttk.Button(lookup, text="Search hash database", command=self.search_hash_database).pack(side="left")
-        self.hash_status = tk.StringVar(value="Optional: download the public MIT-licensed hash database and choose a data/save/*.tsv file.")
+        ttk.Button(lookup, text="Search hash database", command=self.search_hash_database).pack(side="left", padx=(0, 10))
+        self.dataset_var = tk.StringVar(value="Save JSON keys")
+        ttk.Combobox(lookup, textvariable=self.dataset_var, values=list(DATASETS.keys()),
+                     state="readonly", width=25).pack(side="left", padx=(0, 6))
+        ttk.Button(lookup, text="Download dataset", command=self.download_research_dataset).pack(side="left")
+        self.hash_status = tk.StringVar(value="Download a curated public TSV dataset or choose one you already have. Searches stream without loading the full database into RAM.")
         ttk.Label(self.forensics_tab, textvariable=self.hash_status, style="Muted.TLabel").pack(anchor="w", pady=(0, 6))
         columns = ("category", "file", "offset", "encoding", "evidence")
         self.forensics_tree = ttk.Treeview(self.forensics_tab, columns=columns, show="headings", height=15)
@@ -265,6 +270,39 @@ class XboxLabApp(tk.Tk):
         ttk.Label(self.forensics_tab, textvariable=self.forensics_note, style="Muted.TLabel",
                   wraplength=900).pack(anchor="w", pady=(8, 0))
 
+
+
+    def download_research_dataset(self) -> None:
+        label = self.dataset_var.get()
+        self.hash_status.set(f"Downloading {label} from the public research repository…")
+        self.status.set("Downloading public GTA VI research dataset…")
+        result_queue: queue.Queue = queue.Queue(maxsize=1)
+
+        def worker() -> None:
+            try:
+                result_queue.put(("ok", download_dataset(label)))
+            except Exception as exc:
+                result_queue.put(("error", str(exc)))
+
+        threading.Thread(target=worker, daemon=True, name="GTA-VI-Research-Download").start()
+        self.after(100, self._poll_dataset_download, result_queue)
+
+    def _poll_dataset_download(self, result_queue: queue.Queue) -> None:
+        try:
+            status, payload = result_queue.get_nowait()
+        except queue.Empty:
+            self.after(100, self._poll_dataset_download, result_queue)
+            return
+        if status != "ok":
+            self.hash_status.set(f"Download failed: {payload}")
+            self.status.set("Research dataset download failed")
+            return
+        self.hashdb_path = Path(payload["path"])
+        self.hash_status.set(
+            f"Downloaded {payload['dataset']} · {payload['size_bytes']:,} bytes · "
+            f"SHA-256 {payload['sha256'][:16]}… · ready to search."
+        )
+        self.status.set("Research dataset downloaded and hashed")
 
     def choose_hash_database(self) -> None:
         filename = filedialog.askopenfilename(
