@@ -120,7 +120,7 @@ Every push runs compilation and unit tests. Push builds also create a downloadab
 | RAM | 4 GB |
 | GPU | Integrated graphics; no GPU acceleration required |
 | Runtime | Python standard library + Tkinter |
-| Network | Not required for local file tools; internet only for opening upstream resources |
+| Network | Not required for local file tools; internet only for optional research dataset downloads and opening upstream resources |
 | Storage | Save files and backups stored locally |
 
 The application is intentionally conservative with memory. The actual packaged build still needs a launch and responsiveness check on the physical 4 GB laptop before hardware compatibility can be marked VERIFIED.
