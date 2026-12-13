@@ -57,14 +57,17 @@ class XboxLabApp(tk.Tk):
         self.file_tab = ttk.Frame(self.tabs, padding=16)
         self.games_tab = ttk.Frame(self.tabs, padding=16)
         self.research_tab = ttk.Frame(self.tabs, padding=16)
+        self.device_tab = ttk.Frame(self.tabs, padding=16)
         self.savegarage_tab = ttk.Frame(self.tabs, padding=20)
         self.tabs.add(self.savegarage_tab, text="GTA VI Studio")
         self.tabs.add(self.file_tab, text="File inspector")
         self.tabs.add(self.games_tab, text="Game modules")
+        self.tabs.add(self.device_tab, text="Device profile")
         self.tabs.add(self.research_tab, text="Research ledger")
         self._savegarage_view()
         self._file_view()
         self._games_view()
+        self._device_view()
         self._research_view()
 
         self.status = tk.StringVar(value="Ready · local-only mode · no console connection or credentials used")
@@ -173,7 +176,7 @@ class XboxLabApp(tk.Tk):
     def locate_savegarage(self) -> None:
         chosen = filedialog.askopenfilename(
             title="Select the official Save Garage launcher",
-            filetypes=[("Save Garage launcher", "*.exe;*.bat"), ("All files", "*.*")]
+            filetypes=[("Save Garage launcher", "*.exe;*.bat;*.cmd"), ("All files", "*.*")]
         )
         if not chosen:
             return
@@ -222,6 +225,57 @@ class XboxLabApp(tk.Tk):
             tree.insert("", "end", values=row)
         ttk.Label(self.games_tab, text="Evidence status is intentionally conservative. Open the README for source links and scope notes.",
                   style="Muted.TLabel").pack(anchor="w", pady=(12, 0))
+
+    def _device_view(self) -> None:
+        ttk.Label(self.device_tab, text="TESTED DEVICE BASELINE", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(
+            self.device_tab,
+            text="Compatibility notes are tied to recorded versions. This app does not connect to the console or collect device identifiers.",
+            foreground="#9ba9bc", wraplength=820
+        ).pack(anchor="w", pady=(5, 16))
+
+        console = ttk.Frame(self.device_tab, style="Panel.TFrame", padding=16)
+        console.pack(fill="x", pady=(0, 12))
+        ttk.Label(console, text="XBOX CONSOLE", font=("Segoe UI Semibold", 13),
+                  background="#171e29", foreground="#f3f6fb").pack(anchor="w")
+        for label, value in (
+            ("Platform", "Xbox Series X|S family"),
+            ("Exact model", "Not confirmed by the supplied System Console info photo"),
+            ("OS version", "10.0.26100.9691"),
+            ("Shell version", "2610.0.2612.1001"),
+            ("Console identifiers", "Not stored or displayed"),
+        ):
+            row = ttk.Frame(console, style="Panel.TFrame")
+            row.pack(fill="x", pady=3)
+            ttk.Label(row, text=label, width=22, background="#171e29",
+                      foreground="#9ba9bc").pack(side="left", anchor="w")
+            ttk.Label(row, text=value, background="#171e29",
+                      foreground="#e8edf5").pack(side="left", anchor="w")
+
+        laptop = ttk.Frame(self.device_tab, style="Panel.TFrame", padding=16)
+        laptop.pack(fill="x", pady=(0, 12))
+        ttk.Label(laptop, text="TARGET WINDOWS LAPTOP", font=("Segoe UI Semibold", 13),
+                  background="#171e29", foreground="#f3f6fb").pack(anchor="w")
+        for label, value in (
+            ("Operating system", "Windows 11"),
+            ("Processor", "Intel Celeron N5095"),
+            ("Memory", "4 GB RAM"),
+            ("Design target", "Lightweight Tkinter UI; no Electron, Docker, GPU or local AI runtime"),
+            ("Build target", "Windows x64 standalone executable"),
+        ):
+            row = ttk.Frame(laptop, style="Panel.TFrame")
+            row.pack(fill="x", pady=3)
+            ttk.Label(row, text=label, width=22, background="#171e29",
+                      foreground="#9ba9bc").pack(side="left", anchor="w")
+            ttk.Label(row, text=value, background="#171e29",
+                      foreground="#e8edf5", wraplength=680).pack(side="left", anchor="w")
+
+        note = tk.Label(
+            self.device_tab,
+            text="BASELINE ONLY — these values are not a compatibility certification. The Xbox OS and shell versions were transcribed from the supplied photo. The console serial number, console ID, network device ID and global device ID are intentionally excluded.",
+            bg="#222d3d", fg="#cbd8e8", padx=12, pady=10, justify="left", wraplength=900
+        )
+        note.pack(fill="x", pady=(2, 0))
 
     def _research_view(self) -> None:
         text = tk.Text(self.research_tab, bg="#0c1118", fg="#dce7f5", relief="flat", wrap="word")
