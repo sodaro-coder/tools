@@ -10,6 +10,8 @@ A free, lightweight, Windows-first Xbox modding and save research workstation, d
 - GTA VI Studio with launch/discovery for the official Save Garage editor, Xbox-focused guidance and feature status.
 - Local file inspection, SHA-256 hashing, metadata, hex preview, binary comparison, JSON validation and verified backups.
 - Research ledger for reproducible experiments.
+- Privacy-safe device profile recording the Xbox OS/shell baseline and the target laptop specifications.
+- Large-file comparison using bounded memory, avoiding whole-save reads on the 4 GB laptop target.
 - Direct links to upstream feature docs, character swap instructions, Xbox guide and changelog.
 
 ## GTA VI / Save Garage
@@ -40,6 +42,12 @@ Official links:
 - Xbox cloud-save download and write-back on Windows.
 
 Save Garage is a separate GPL-3.0 project by NotHGM, with additional terms in its NOTICE. This repository does not copy or rebrand its editing engine. Any future source integration must comply with the full upstream licence and NOTICE.
+
+## Recorded device baseline
+
+The supplied Xbox System Console info photo records OS version `10.0.26100.9691` and shell version `2610.0.2612.1001`. The exact console model is not established by that screen. Console serial number, console ID, Xbox network device ID and global device ID are deliberately not stored.
+
+The target Windows laptop is Windows 11 with an Intel Celeron N5095 and 4 GB RAM. The app therefore uses Python's built-in Tkinter, has no runtime third-party dependencies, does not require a GPU, Docker, Electron or a local AI model, and compares large files in bounded memory. This is a design target, not a claim that every upstream tool is compatible with this machine. See [Device profile](docs/DEVICE_PROFILE.md).
 
 ## Windows setup
 
