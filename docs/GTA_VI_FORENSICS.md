@@ -94,3 +94,54 @@ Each candidate record should contain:
 ## Scope
 
 Research is limited to lawful access to user-owned files and documented formats. No retail Xbox exploit, unauthorized online manipulation, credential extraction, DRM bypass or anti-cheat evasion is part of this project. GTA Online is out of scope; this track concerns Story Mode saves and accessible game data.
+
+
+## Public research corpus discovered (13 December 2026)
+
+These are external research sources, not findings produced by STUMF. They should be tracked with source version and evidence grade before being used to label any feature.
+
+### Named hash and save database
+
+[NotHGM/gta6-hash-database](https://github.com/NotHGM/gta6-hash-database) is MIT-licensed and publishes searchable TSV indexes. Its 7 December 2026 update reports 1,731,544 merged hashes. The save-focused tables include:
+
+- stat bases, qualifiers and owners;
+- inventory items and slots;
+- save sections and JSON keys;
+- stat-screen labels;
+- on-screen text IDs, social posts and account handles;
+- collectibles, vehicle compendium entries, gang operations, missions/tasks and robbery locations.
+
+The database reports that 615 of 843 JSON keys have names, 65 of 82 save sections are named, and many stat/item identifiers retain explicit confidence/provenance labels. It also includes game-file-derived vehicle modification names and phone-app vehicle-name fields. The database is a lookup corpus, not proof that every listed feature is accessible or editable on Xbox.
+
+### Phone-system research
+
+[Kerosene's GTA VI Game Systems Handbook](https://kerosene.gg/research/handbook/phone/) documents a native cellphone UI and a phone home grid. Its build-specific run notes identify apps including WhatUp, taxi, contacts, camera, payments, fitness, gallery, social media/Snapmatic, news, weather, property and settings. One grid entry remains unidentified. The same research describes reminders, message threads, social-feed pages and app/page state.
+
+This is a concrete lead for further inspection of phone-app save state. It does **not** establish a stock-trading or cryptocurrency app. The current public notes do not confirm a functional stock/crypto market; keep that hypothesis UNKNOWN until an in-game market interface, save state or corroborated game-data record is found.
+
+### Save and game-file research
+
+- [Kerosene file-format notes](https://kerosene.gg/research/formats/) describe the RPF9 archive format and label the work by source/evidence.
+- [Kerosene open questions](https://kerosene.gg/research/handbook/open-questions/) explicitly lists unresolved phone behavior, save-state questions and other unknowns.
+- [Kerosene boot flow and saves](https://kerosene.gg/research/handbook/boot-and-saves/) describes save containers and a player-model-swap experiment sourced only from a community archive; its own page says the result's controls, cutscenes and save behavior were not checked.
+- [WerG0D/gta6-save-editor](https://github.com/WerG0D/gta6-save-editor) provides read-only inspect/diff and controlled candidate-integer research for local Story Mode saves. It emphasizes that a field candidate needs independent in-game observation.
+- [ViceHex](https://github.com/spk-c/ViceHex) publishes a separate feature/evidence matrix and offline analysis commands for already-decoded saves. Its own documentation distinguishes experimental paths from confirmed behavior.
+
+### Current leads versus unknowns
+
+| Research target | Public evidence found | STUMF status |
+|---|---|---|
+| Phone app ecosystem | Multiple app IDs/pages and a 14-item home grid documented | DOCUMENTED externally; independently reproduce |
+| Unidentified phone grid entry | One app ID still unnamed in the handbook | UNKNOWN |
+| Messages / reminders / social feed | Page and script-object structures documented | DOCUMENTED externally; persistence details partly unknown |
+| Phone payments app | App identifier appears in the documented grid | DOCUMENTED as an app label; does not prove stocks or trading |
+| Stock / crypto trading | No confirmed public evidence in the sources reviewed | UNKNOWN; active research target |
+| Character abilities / stats | Save stat tables and editor categories exist | DOCUMENTED externally; map fields and Xbox persistence separately |
+| Hidden unlocks / collectibles / missions | Hash database includes unlocks, collectibles, missions and task IDs | DOCUMENTED externally; verify actual in-game triggers |
+| Player model swap | Community-archive-only memory/data approach; controls/cutscenes/save not checked | EXPERIMENTAL / not a supported save-edit feature |
+
+## Corpus acquisition and licensing
+
+Do not copy a third-party database wholesale into this repository without checking its current license, attribution and data provenance. The hash database is MIT-licensed, but individual upstream datasets may retain separate terms. Prefer allowing users to select a local downloaded TSV and indexing it locally. Keep attribution and source URL in any generated report.
+
+The Kerosene handbook contains build-specific reverse-engineering details. STUMF should record the exact game build and evidence tag (run, image, log, code, archive, guess) rather than transplanting addresses or runtime hooks into a save editor. Runtime-memory hooks are not part of this local save-forensics feature.
