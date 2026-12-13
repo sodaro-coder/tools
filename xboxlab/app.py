@@ -241,6 +241,7 @@ class XboxLabApp(tk.Tk):
             ttk.Button(refs, text=label, command=lambda target=url: webbrowser.open(target)).pack(side="left", padx=(0, 6))
         self.forensics_root = None
         self.forensics_report = None
+        self.forensics_running = False
         self.hashdb_path = None
         lookup = ttk.Frame(self.forensics_tab, style="Panel.TFrame", padding=8)
         lookup.pack(fill="x", pady=(0, 8))
@@ -304,17 +305,21 @@ class XboxLabApp(tk.Tk):
             self.forensics_note.set(f"Selected: {self.forensics_root}")
 
     def run_forensics_scan(self) -> None:
+        if self.forensics_running:
+            return
         if self.forensics_root is None:
             self.choose_forensics_folder()
             if self.forensics_root is None:
                 return
+        self.forensics_running = True
+        root = self.forensics_root
         self.forensics_note.set("Scanning in the background. The app remains responsive; source files are read-only.")
         self.status.set("GTA VI file scan running…")
         result_queue: queue.Queue = queue.Queue(maxsize=1)
 
         def worker() -> None:
             try:
-                result_queue.put(("ok", scan_research_files(self.forensics_root)))
+                result_queue.put(("ok", scan_research_files(root)))
             except Exception as exc:
                 result_queue.put(("error", str(exc)))
 
@@ -327,6 +332,7 @@ class XboxLabApp(tk.Tk):
         except queue.Empty:
             self.after(100, self._poll_forensics_scan, result_queue)
             return
+        self.forensics_running = False
         if status != "ok":
             messagebox.showerror("Forensics scan failed", payload)
             self.forensics_note.set("Scan failed. No source files were modified.")
