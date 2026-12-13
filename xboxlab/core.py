@@ -120,15 +120,18 @@ def restore_backup(backup_path: Path, destination: Path) -> Path:
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists():
         raise FileExistsError(f"Destination already exists; refusing to overwrite: {destination}")
+    created = False
     try:
         with backup_path.open("rb") as source_stream, destination.open("xb") as destination_stream:
+            created = True
             shutil.copyfileobj(source_stream, destination_stream, length=1024 * 1024)
             destination_stream.flush()
         if sha256_file(backup_path) != sha256_file(destination):
             raise IOError("Export verification failed; incomplete copy was removed.")
         return destination.resolve()
     except Exception:
-        destination.unlink(missing_ok=True)
+        if created:
+            destination.unlink(missing_ok=True)
         raise
 
 
