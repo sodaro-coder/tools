@@ -3,16 +3,16 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "xbox-research-lab"
-version = "0.1.0"
-description = "Local Xbox save analysis and reproducible offline research workstation"
+name = "stumf-mods-for-xbox"
+version = "0.2.0"
+description = "Lightweight STUMF Xbox modding, save management and research workstation"
 requires-python = ">=3.11"
 license = {text = "MIT"}
-authors = [{name = "Xbox Research Lab contributors"}]
+authors = [{name = "STUMF contributors"}]
 dependencies = []
 
 [project.scripts]
-xbox-research-lab = "xboxlab.app:main"
+stumf-mods-for-xbox = "xboxlab.app:main"
 
 [tool.setuptools.packages.find]
 include = ["xboxlab*"]
