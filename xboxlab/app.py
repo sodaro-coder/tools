@@ -102,14 +102,14 @@ class XboxLabApp(tk.Tk):
 
         hero = ttk.Frame(content, style="Panel.TFrame", padding=16)
         hero.pack(fill="x", pady=(0, 12))
-        ttk.Label(hero, text="STUMF GTA VI STUDIO  •  SAVE GARAGE ENGINE",
+        ttk.Label(hero, text="STUMF GTA VI STUDIO  •  FULL SAVE GARAGE WORKSPACE",
                   font=("Segoe UI Semibold", 15), background="#171e29",
                   foreground="#f3f6fb").pack(anchor="w")
-        ttk.Label(hero, text="Save Garage is the actual save editor. STUMF organizes the Xbox workflow, feature guides, compatibility notes and safe testing process.",
+        ttk.Label(hero, text="The complete Save Garage editor is bundled with this STUMF build. Launch the full workspace for money, weapons, stats, vehicles, Car Editor Studio, wardrobe and 3D previews, character looks, completion, map tools, save management and the experimental Xbox cloud bridge. No separate Save Garage download is required.",
                   style="Muted.TLabel", wraplength=850).pack(anchor="w", pady=(5, 12))
         actions = ttk.Frame(hero, style="Panel.TFrame")
         actions.pack(fill="x")
-        ttk.Button(actions, text="LAUNCH SAVE GARAGE", command=self.launch_savegarage).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="OPEN FULL SAVE EDITOR", command=self.launch_savegarage).pack(side="left", padx=(0, 8))
         ttk.Button(actions, text="Find installation", command=self.locate_savegarage).pack(side="left", padx=(0, 8))
         ttk.Button(actions, text="Latest official release", command=lambda: webbrowser.open(OFFICIAL_RELEASE_URL)).pack(side="left")
         self.sg_status = tk.StringVar(value="Checking for an existing installation…")
@@ -176,6 +176,7 @@ class XboxLabApp(tk.Tk):
             text="EXPERIMENTAL XBOX CLOUD WRITE-BACK  ·  Windows only. GTA VI Story Mode only — not GTA Online. Back up first. The Vicki full-body look is the documented route; underlying Player model replacement remains unverified.",
             bg="#382b1b", fg="#ffdca6", padx=12, pady=10, justify="left", wraplength=900)
         warning.pack(fill="x", pady=(2, 0))
+        ttk.Label(content, text="Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage) · STUMF includes an independently built, unmodified upstream component; it is not the official Save Garage release and is not made or supported by NotHGM.", style="Muted.TLabel", wraplength=900).pack(anchor="w", pady=(10, 0))
         self.refresh_savegarage_status()
 
     def refresh_savegarage_status(self) -> None:
@@ -183,7 +184,7 @@ class XboxLabApp(tk.Tk):
         if found:
             self.sg_status.set("Detected: " + str(found[0]))
         else:
-            self.sg_status.set("Not detected. Install from the official release, then choose Find installation.")
+            self.sg_status.set("Bundled editor not found in this build. Use Find installation or download the official upstream release.")
 
     def locate_savegarage(self) -> None:
         chosen = filedialog.askopenfilename(

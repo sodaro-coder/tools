@@ -1,5 +1,7 @@
 # STUMF’s MODS FOR XBOX
 
+Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage).
+
 A free, lightweight Windows desktop workstation for Xbox game-customization research, save inspection, backup management and supported modding workflows. The app is branded STUMF’s MODS FOR XBOX only; it is an independent product with no STUMF AI integration, shared backend or account dependency.
 
 ## Product status
@@ -18,10 +20,11 @@ See [CHANGELOG.md](CHANGELOG.md) for the 0.5.0 release notes and known limitatio
 ## Included tools
 
 ### GTA VI Studio
-- Detects and launches the official Save Garage application.
-- Xbox-focused workflow, feature guide, compatibility status and release links.
+- Windows release builds bundle a separately built, unmodified copy of the complete Save Garage upstream application; no separate download is required.
+- Launches the full editor workspace, including money, weapons, stats, vehicles, Car Editor Studio, wardrobe and 3D previews, character looks, completion, map tools, save management and the experimental Xbox cloud bridge.
+- The full editor opens its own local browser-based UI; STUMF remains the lightweight desktop control center.
+- Includes upstream NOTICE, GPL-3.0 LICENSE and CREDITS with the bundled component.
 - Distinguishes the documented Vicki full-body appearance preset from the separate, unverified underlying Player model swap.
-- Save Garage remains the actual save parser/editor; this app does not pretend to independently implement its engine.
 
 ### GTA VI Forensics
 - Read-only, bounded scan of user-provided accessible files and Story Mode save copies.
@@ -56,9 +59,9 @@ See [CHANGELOG.md](CHANGELOG.md) for the 0.5.0 release notes and known limitatio
 
 ## GTA VI / Save Garage: exact scope
 
-Save Garage is a separate upstream project. The STUMF app currently provides a focused launcher and companion workflow; it does not bundle or rebrand the upstream editor source.
+Save Garage is a separate upstream project. Its source is pinned as a Git submodule at `vendor/save-garage`. Windows release builds compile that unchanged source into its own `SaveGarage` application folder and ship it beside the STUMF executable. The upstream editor remains a separate component; it is not rebranded as original STUMF code.
 
-The latest upstream release checked on 13 December 2026 is Save Garage **1.60.1**. Version 1.60.1 is a hotfix for save removal, settings recovery, slow downloads and tattoo-removal behavior; 1.60.0 also refreshed the Wardrobe preview, added built-in HD car models and expanded editor workflows. Check the official release page for current builds.
+The pinned upstream source is commit `4232e85db6fc4a2ecd35e8611f61f68902dd7c8b` (Save Garage 1.60.1 at integration time). Check the upstream changelog for subsequent changes.
 
 **Vicki appearance preset:** Save Garage's Play as another character feature applies Vicki's face, hair, skin, body shape and tattoo to Lucia, with outfit and render-cache data. The result is intended to persist in the save and can be reverted. Lucia remains the story character: voice, missions, phone, stats and abilities remain Lucia's. The feature is experimental.
 

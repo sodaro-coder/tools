@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.6.0 — Full Save Garage workspace bundle
+
+- Added the complete Save Garage upstream source as a pinned Git submodule at `vendor/save-garage`.
+- Windows builds now compile the upstream Save Garage application from its unchanged source and bundle its full onedir runtime beside the STUMF executable.
+- Replaced the separate-install launcher-first workflow with bundled-editor discovery and a one-click **OPEN FULL SAVE EDITOR** action.
+- Retained upstream NOTICE, GPL-3.0 LICENSE and CREDITS in the release package.
+- Updated the GTA VI Studio screen and documentation to identify the separate upstream editor, its full feature surface, its own browser UI and experimental Xbox cloud transfer.
+- Added tests for locating the bundled editor beside the STUMF executable.
+- Windows CI now checks out the submodule, builds both applications, verifies the required bundle files and uploads the complete portable workstation folder.
+
+### Known limits
+
+- The Save Garage editor runs as a separate local process and opens its own browser-based UI; it is bundled and launched from STUMF, not embedded into the Tkinter window.
+- Xbox Series X|S cloud-save transfer remains an experimental upstream Windows feature. It depends on Xbox app account access and cloud-save availability; STUMF cannot guarantee success for every account.
+- The 4 GB N5095 laptop is a constrained target. The upstream editor's 3D previews and data catalogs may require closing other applications.
+- GitHub-hosted Windows CI verifies compilation and packaging, not physical performance on the user's exact laptop or a live Xbox account.
+
 ## 0.5.0 — GTA VI research expansion
 
 - Added GTA VI Forensics workspace with read-only ASCII / UTF-16LE triage, per-file SHA-256 and exportable JSON evidence reports.
@@ -12,11 +29,3 @@
 - Hardened save export against overwrite and manifest-link issues.
 - Added a PyInstaller-safe root entry point and packaged executable self-test.
 - Updated Windows CI to compile, test, build, smoke-test and upload the portable executable.
-
-### Known limits
-
-- The user must provide accessible game files or save copies; the project does not include GTA VI proprietary game data.
-- The built-in scanner does not decrypt or parse RPF9 archives. Use a legally owned game copy and an independently verified archive viewer to export accessible files first.
-- Save Garage and SparkIV remain separate upstream tools; they are not bundled or represented as STUMF-authored engines.
-- Xbox cloud save write-back and individual save edits remain experimental upstream features.
-- The 4 GB physical laptop still needs a first-launch smoke test by the user; CI uses a Windows hosted runner, not the user's exact laptop.

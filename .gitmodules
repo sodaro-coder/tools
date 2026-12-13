@@ -1,0 +1,3 @@
+[submodule "vendor/save-garage"]
+	path = vendor/save-garage
+	url = https://github.com/NotHGM/save-garage.git
