@@ -5,7 +5,7 @@ from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
-from xboxlab.research_data import DATASETS, download_dataset
+from xboxlab.research_data import DATASETS, download_dataset, download_all_datasets
 
 
 class Response:
@@ -40,6 +40,14 @@ class ResearchDataTests(unittest.TestCase):
     def test_dataset_catalog_has_phone_and_stats(self):
         self.assertIn("Phone text and app labels", DATASETS)
         self.assertIn("Stat qualifiers", DATASETS)
+
+    def test_download_all_processes_catalog(self):
+        payload = b"hash\tname\n0x1234\tentry\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch("xboxlab.research_data.urllib.request.urlopen", return_value=Response(payload)):
+                result = download_all_datasets(destination_root=Path(tmp))
+            self.assertEqual(result["downloaded_count"], len(DATASETS))
+            self.assertEqual(result["error_count"], 0)
 
 
 if __name__ == "__main__":
