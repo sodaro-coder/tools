@@ -1,4 +1,4 @@
-name: tests-and-windows-build
+name: tests-and-stumf-windows-build
 on:
   push:
   pull_request:
@@ -17,11 +17,11 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           python -m pip install --upgrade pip pyinstaller
-          pyinstaller --noconfirm --onefile --windowed --name XboxResearchLab xboxlab/__main__.py
+          pyinstaller --noconfirm --onefile --windowed --name STUMFs-MODS-FOR-XBOX xboxlab/__main__.py
       - name: Upload executable
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: XboxResearchLab-Windows-x64
-          path: dist/XboxResearchLab.exe
+          name: STUMFs-MODS-FOR-XBOX-Windows-x64
+          path: dist/STUMFs-MODS-FOR-XBOX.exe
           if-no-files-found: error
