@@ -1,6 +1,6 @@
 # GTA VI Studio — Save Garage integration
 
-STUMF’s MODS FOR XBOX provides an Xbox-first workflow and launcher for the official Save Garage editor. Save Garage remains the actual save parser and editor. The upstream website currently reports version 1.58.0 (11 December 2026); check the official release feed for newer builds.
+STUMF’s MODS FOR XBOX provides an Xbox-first workflow and launcher for the official Save Garage editor. Save Garage remains the actual save parser and editor. The latest upstream release checked on 13 December 2026 is Save Garage 1.60.1. Version 1.60.1 is a hotfix for save removal, damaged settings/sign-in persistence, slow GarlicSaves downloads, tattoo removal and Windows access to opening local saves. Version 1.60.0 added a refreshed Wardrobe preview, NPC-look wardrobe support, built-in HD car models, display settings, shooting-range medal controls and other editor refinements. Check the official release feed before each session.
 
 - Project: https://github.com/NotHGM/save-garage
 - Releases: https://github.com/NotHGM/save-garage/releases/latest
@@ -15,7 +15,7 @@ These are distinct features and must not be conflated.
 
 ### 1. Full-body Vicki look — documented route
 
-From Save Garage 1.57.0, Wardrobe → Play as another character includes Vicki under Looks for Lucia. It applies Vicki's face, hair, skin, body shape and tattoo to Lucia, together with the matching outfit and render-cache data. The upstream guide says this writes the same records as community Vicki saves reported working on Xbox and PS5.
+From Save Garage 1.57.0, the Play as another character / NPC swap feature includes Vicki under Looks for Lucia. In the current 1.59+ interface, look for the consolidated NPC swap section; exact placement can move between releases. It applies Vicki's face, hair, skin, body shape and tattoo to Lucia, together with the matching outfit and render-cache data. The upstream guide says this writes the same records as community Vicki saves reported working on Xbox and PS5.
 
 This is a persistent save-based appearance replacement, not merely an outfit change. The save still identifies the player as Lucia, so Lucia's story, voice, missions, phone calls, stats and abilities remain. The feature is marked Experimental. The upstream project has not independently tested every console configuration.
 
@@ -27,9 +27,9 @@ The upstream documentation explicitly says nobody has demonstrated this underlyi
 
 ### How to apply the documented Vicki look
 
-1. Use Save Garage 1.57.0 or newer.
-2. Download the Xbox save through Save Garage on Windows, then open a manual save rather than Autosave.
-3. Open Wardrobe and gear; enable Experimental options.
+1. Use the current official Save Garage release (1.60.1 at the time of this review).
+2. Download the Xbox save through Save Garage on Windows, then open a manual save rather than Autosave. Keep your own separate copy as well as the upstream backup.
+3. Open the character / NPC swap section (in older builds this is under Wardrobe and gear); enable Experimental options.
 4. Choose Play as another character → Looks for Lucia → Vicki → Use this look.
 5. Use Character looks to review which parts will be changed.
 6. Save edits, then use Send to Xbox.
@@ -63,6 +63,7 @@ Feature availability varies by version and test status. Read upstream feature la
 ## Limitations and safety
 
 - Xbox cloud-save support is experimental and Windows-only.
+- Save Garage is a separate, substantially larger editor. On a 4 GB RAM laptop, close browsers and other heavy applications before launching it; STUMF itself remains lightweight.
 - It relies on Xbox app sign-in components and an undocumented cloud-save replacement path.
 - It is for GTA VI Story Mode, not GTA Online.
 - Never test on your only copy of an important save.
