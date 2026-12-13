@@ -26,7 +26,7 @@ def find_installations() -> list[Path]:
     home = Path.home()
     roots.extend([home / "Downloads", home / "Desktop", home / "Applications"])
     candidates: list[Path] = []
-    names = ("Save Garage.exe", "SaveGarage.exe", "Start Save Garage.bat", "Start Save Garage.cmd")
+    names = ("Save Garage.exe", "SaveGarage.exe", "Start Save Garage.bat", "Start Save Garage.cmd", "Save Garage.bat", "Save Garage.cmd")
     for root in roots:
         if not root.exists():
             continue
