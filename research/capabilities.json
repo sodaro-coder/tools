@@ -58,6 +58,16 @@
       "write_support": "Separate development environment; switching to Retail Mode is required for retail games.",
       "source": "https://learn.microsoft.com/en-us/windows/uwp/xbox-apps/frequently-asked-questions",
       "lab_action": "Build deployment helper only for documented developer workflows."
+    },
+    {
+      "id": "gtav-story-xbox",
+      "name": "Grand Theft Auto V Story Mode",
+      "platform": "Xbox Series X|S",
+      "status": "UNKNOWN",
+      "method": "Official Rockstar save migration only; public save editors found in research are PC-only",
+      "write_support": "No verified retail Xbox save-editing or arbitrary write-back route established.",
+      "source": "https://support.rockstargames.com/articles/4qpoUBQQGvZO3p1MXhHMA9/migrating-your-gtav-story-mode-save-game-from-playstation-4-or-xbox-one-to-playstation-5-or-xbox-series-x-s",
+      "lab_action": "Document official migration workflow; do not treat PC save editors as Xbox-compatible."
     }
   ]
-}\n
+}
