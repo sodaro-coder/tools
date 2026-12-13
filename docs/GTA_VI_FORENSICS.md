@@ -147,3 +147,12 @@ This is a concrete lead for further inspection of phone-app save state. It does 
 Do not copy a third-party database wholesale into this repository without checking its current license, attribution and data provenance. The hash database is MIT-licensed, but individual upstream datasets may retain separate terms. The app's streaming lookup already allows users to select a local downloaded TSV and search it without importing or copying the database. Keep attribution and source URL in any generated report.
 
 The Kerosene handbook contains build-specific reverse-engineering details. STUMF should record the exact game build and evidence tag (run, image, log, code, archive, guess) rather than transplanting addresses or runtime hooks into a save editor. Runtime-memory hooks are not part of this local save-forensics feature.
+
+
+### Archive-level inspection companion: SparkIV
+
+[SparkIV](https://reditec.github.io/) released version 0.9.0 Alpha 13 on 13 December 2026 and describes GTA VI support as highly experimental and read-only for most file types. Its feature list includes nested RPF9 archive browsing, file names, textures, audio, models/OBJ export, shader databases, script decompilation, XML/text and hex export. The same release notes a preliminary save editor that can create saves at selected story missions and display story progress, flags and save blocks; the last missions are not yet selectable.
+
+This is the closest public tool found in this review to a broad file-level scan of GTA VI assets. It may help identify source files for later STUMF analysis, but it is an external application and is not bundled, audited or endorsed by this project. Its GTA VI support is experimental, and its Windows installer is currently unsigned according to its own site. Verify the source, release and GPL-3.0 license before installing. Use only a legally owned local game copy and offline Story Mode data. Do not disable antivirus or run copied PowerShell commands to make it work.
+
+The STUMF scanner should consume exported, accessible files from a user-selected folder. It does not invoke SparkIV internals or attempt to extract/decrypt Rockstar archives itself.
