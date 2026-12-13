@@ -26,7 +26,7 @@ Write-Host "Installing isolated build dependency..."
 if ($LASTEXITCODE -ne 0) { throw "Could not install PyInstaller." }
 
 Write-Host "Compiling source and tests..."
-& $VenvPython -m compileall -q xboxlab tests
+& $VenvPython -m compileall -q xboxlab tests run_stumf.py
 if ($LASTEXITCODE -ne 0) { throw "Python compilation failed." }
 
 Write-Host "Running test suite..."
