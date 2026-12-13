@@ -27,6 +27,18 @@ class CoreTests(unittest.TestCase):
             self.assertFalse(result["same"])
             self.assertEqual(result["first_different_offsets"], [1])
 
+    def test_compare_large_files_with_small_chunks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            a, b = root / "large-a.bin", root / "large-b.bin"
+            a.write_bytes(b"abcdefgh")
+            b.write_bytes(b"abXdefgh!")
+            result = compare_files(a, b, chunk_size=3)
+            self.assertFalse(result["same"])
+            self.assertEqual(result["first_different_offsets"], [2])
+            self.assertEqual(result["different_byte_count_in_overlap"], 1)
+            self.assertEqual(result["length_difference"], -1)
+
     def test_json(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "data.json"
