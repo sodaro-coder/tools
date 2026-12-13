@@ -7,7 +7,8 @@ import webbrowser
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from pathlib import Path
 
-from .core import create_backup, inspect_file, compare_files, parse_json_file, list_files, write_experiment
+from .core import create_backup, inspect_file, compare_files, parse_json_file, list_files, write_experiment, verify_backup, restore_backup
+from .vault import discover_backups
 from .savegarage import (OFFICIAL_RELEASE_URL, OFFICIAL_PROJECT_URL, OFFICIAL_FEATURES_URL, VICKI_GUIDE_URL, XBOX_GUIDE_URL, CHANGELOG_URL, find_installations, launch_save_garage)
 
 
@@ -59,12 +60,15 @@ class XboxLabApp(tk.Tk):
         self.research_tab = ttk.Frame(self.tabs, padding=16)
         self.device_tab = ttk.Frame(self.tabs, padding=16)
         self.savegarage_tab = ttk.Frame(self.tabs, padding=20)
+        self.vault_tab = ttk.Frame(self.tabs, padding=16)
         self.tabs.add(self.savegarage_tab, text="GTA VI Studio")
+        self.tabs.add(self.vault_tab, text="Save Vault")
         self.tabs.add(self.file_tab, text="File inspector")
         self.tabs.add(self.games_tab, text="Game modules")
         self.tabs.add(self.device_tab, text="Device profile")
         self.tabs.add(self.research_tab, text="Research ledger")
         self._savegarage_view()
+        self._vault_view()
         self._file_view()
         self._games_view()
         self._device_view()
@@ -199,6 +203,104 @@ class XboxLabApp(tk.Tk):
         if messagebox.askyesno("Save Garage not found",
             "Save Garage is not installed or was not detected. Open the official releases page?"):
             webbrowser.open(OFFICIAL_RELEASE_URL)
+
+
+    def _vault_view(self) -> None:
+        ttk.Label(self.vault_tab, text="SAVE VAULT", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(self.vault_tab, text="Local backup library | integrity checks | safe export | no cloud upload",
+                  style="Muted.TLabel").pack(anchor="w", pady=(4, 12))
+        actions = ttk.Frame(self.vault_tab)
+        actions.pack(fill="x", pady=(0, 10))
+        ttk.Button(actions, text="Choose backup folder", command=self.choose_vault_folder).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Refresh", command=self.refresh_vault).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Back up selected file", command=self.backup).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Verify selected", command=self.vault_verify_selected).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Export verified copy", command=self.vault_restore_selected).pack(side="left")
+        self.vault_root = None
+        columns = ("created", "original", "size", "integrity", "path")
+        self.vault_tree = ttk.Treeview(self.vault_tab, columns=columns, show="headings", height=14)
+        for col, heading, width in (
+            ("created", "Created (UTC)", 170), ("original", "Original file", 190),
+            ("size", "Size", 100), ("integrity", "Integrity", 110), ("path", "Backup location", 420)
+        ):
+            self.vault_tree.heading(col, text=heading)
+            self.vault_tree.column(col, width=width, anchor="w")
+        self.vault_tree.pack(fill="both", expand=True)
+        self.vault_note = tk.StringVar(value="Choose the folder where you store backups. Only manifest-backed backups are indexed.")
+        ttk.Label(self.vault_tab, textvariable=self.vault_note, style="Muted.TLabel",
+                  wraplength=900).pack(anchor="w", pady=(10, 0))
+
+    def choose_vault_folder(self) -> None:
+        folder = filedialog.askdirectory(title="Choose your Save Vault backup folder")
+        if not folder:
+            return
+        self.vault_root = Path(folder)
+        self.refresh_vault()
+
+    def refresh_vault(self) -> None:
+        if self.vault_root is None:
+            self.choose_vault_folder()
+            return
+        try:
+            entries = discover_backups(self.vault_root)
+            for item in self.vault_tree.get_children():
+                self.vault_tree.delete(item)
+            for entry in entries:
+                size = entry["size_bytes"]
+                display_size = f"{size / 1024:.1f} KB" if size < 1024 * 1024 else f"{size / (1024 * 1024):.2f} MB"
+                self.vault_tree.insert("", "end", values=(
+                    entry["created_utc"].replace("T", " ")[:19],
+                    entry["original_name"], display_size,
+                    "VALID" if entry["valid"] else "FAILED", entry["path"],
+                ))
+            self.vault_note.set(f"{len(entries)} backup(s) indexed. VALID means SHA-256 matches the manifest. FAILED backups must not be restored.")
+            self.status.set(f"Save Vault refreshed | {len(entries)} backup(s)")
+        except Exception as exc:
+            messagebox.showerror("Save Vault error", str(exc))
+
+    def _vault_selected_path(self) -> Path | None:
+        selected = self.vault_tree.selection()
+        if not selected:
+            messagebox.showinfo("Select a backup", "Choose a backup entry first.")
+            return None
+        return Path(self.vault_tree.item(selected[0], "values")[4])
+
+    def vault_verify_selected(self) -> None:
+        path = self._vault_selected_path()
+        if path is None:
+            return
+        try:
+            evidence = verify_backup(path)
+            if evidence["valid"]:
+                messagebox.showinfo("Backup integrity verified", f"SHA-256 matches the manifest.\n\n{evidence['actual_sha256']}\n\n{path}")
+            else:
+                messagebox.showerror("Backup integrity failed", f"The file does not match its manifest. Do not restore it.\n\n{path}")
+            self.refresh_vault()
+        except Exception as exc:
+            messagebox.showerror("Verification failed", str(exc))
+
+    def vault_restore_selected(self) -> None:
+        path = self._vault_selected_path()
+        if path is None:
+            return
+        try:
+            evidence = verify_backup(path)
+            if not evidence["valid"]:
+                messagebox.showerror("Unsafe backup", "Integrity check failed. Export has been blocked.")
+                return
+            destination = filedialog.asksaveasfilename(
+                title="Export a verified copy (existing files are never overwritten)",
+                initialfile=path.name,
+            )
+            if not destination:
+                return
+            exported = restore_backup(path, Path(destination))
+            messagebox.showinfo("Export complete", f"Verified copy exported to:\n{exported}")
+            self.status.set("Verified backup exported as a new file")
+        except FileExistsError:
+            messagebox.showerror("File already exists", "Choose a new filename. Existing files are never overwritten.")
+        except Exception as exc:
+            messagebox.showerror("Export failed", str(exc))
 
     def _file_view(self) -> None:
         self.file_info = tk.Text(self.file_tab, bg="#0c1118", fg="#dce7f5",
