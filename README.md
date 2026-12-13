@@ -35,7 +35,7 @@ Optional standalone Windows executable:
 
 ```powershell
 pip install pyinstaller
-pyinstaller --noconfirm --onefile --windowed --name XboxResearchLab -m xboxlab
+pyinstaller --noconfirm --onefile --windowed --name XboxResearchLab xboxlab/__main__.py
 ```
 
 ## Current verified platform facts
