@@ -1,6 +1,8 @@
+import hashlib
 import tempfile
 import unittest
 from io import BytesIO
+from pathlib import Path
 from unittest.mock import patch
 
 from xboxlab.research_data import DATASETS, download_dataset
@@ -25,11 +27,11 @@ class ResearchDataTests(unittest.TestCase):
         payload = b"hash\tname\n0x1234\tphone_app_payments\n"
         with tempfile.TemporaryDirectory() as tmp:
             with patch("xboxlab.research_data.urllib.request.urlopen", return_value=Response(payload)):
-                result = download_dataset("Save JSON keys", destination_root=__import__("pathlib").Path(tmp))
-            path = __import__("pathlib").Path(result["path"])
+                result = download_dataset("Save JSON keys", destination_root=Path(tmp))
+            path = Path(result["path"])
             self.assertEqual(path.read_bytes(), payload)
             self.assertTrue(path.with_suffix(path.suffix + ".manifest.json").is_file())
-            self.assertEqual(result["sha256"], __import__("hashlib").sha256(payload).hexdigest())
+            self.assertEqual(result["sha256"], hashlib.sha256(payload).hexdigest())
 
     def test_rejects_unlisted_dataset(self):
         with self.assertRaises(ValueError):
