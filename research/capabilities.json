@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "last_reviewed": "2026-12-13",
+  "evidence_labels": [
+    "VERIFIED",
+    "DOCUMENTED",
+    "EXPERIMENTAL",
+    "DISPROVED",
+    "UNKNOWN"
+  ],
+  "games": [
+    {
+      "id": "gta6-story-xbox",
+      "name": "Grand Theft Auto VI Story Mode",
+      "platform": "Xbox Series X|S",
+      "status": "EXPERIMENTAL",
+      "method": "Windows Xbox cloud-save workflow via Save Garage",
+      "write_support": "Third-party project documents experimental download/edit/write-back; not yet reproduced by this lab.",
+      "source": "https://github.com/NotHGM/save-garage",
+      "lab_action": "Link to upstream workflow; do not duplicate its authentication implementation."
+    },
+    {
+      "id": "gta-online-xbox",
+      "name": "Grand Theft Auto Online",
+      "platform": "Xbox Series X|S",
+      "status": "UNKNOWN",
+      "method": "No verified retail mod-menu or local-save injection route found",
+      "write_support": "No supported local save path to authoritative online inventory established.",
+      "source": "https://support.rockstargames.com/",
+      "lab_action": "Document architecture and account risk; no online-service tampering."
+    },
+    {
+      "id": "ready-or-not-xbox",
+      "name": "Ready or Not",
+      "platform": "Xbox console",
+      "status": "DOCUMENTED",
+      "method": "Official in-game Mission Editor",
+      "write_support": "In-game mission and AI customization; console arbitrary mod support explicitly absent.",
+      "source": "https://voidinteractive.net/ron-v1-5-update-mission-editor-changelog-v1-5-2/",
+      "lab_action": "Build mission configuration guide and experiment worksheet; no asset injection."
+    },
+    {
+      "id": "minecraft-bedrock-xbox",
+      "name": "Minecraft Bedrock",
+      "platform": "Xbox console",
+      "status": "DOCUMENTED",
+      "method": "Platform-supported add-ons and worlds",
+      "write_support": "Only supported content workflows; do not assume arbitrary PC mod-loader compatibility.",
+      "source": "https://learn.microsoft.com/en-us/minecraft/creator/",
+      "lab_action": "Research official add-on packaging and world transfer paths."
+    },
+    {
+      "id": "xbox-devmode",
+      "name": "Xbox Developer Mode",
+      "platform": "Xbox One / Series development environment",
+      "status": "DOCUMENTED",
+      "method": "Microsoft Dev Mode activation and UWP deployment",
+      "write_support": "Separate development environment; switching to Retail Mode is required for retail games.",
+      "source": "https://learn.microsoft.com/en-us/windows/uwp/xbox-apps/frequently-asked-questions",
+      "lab_action": "Build deployment helper only for documented developer workflows."
+    }
+  ]
+}\n
