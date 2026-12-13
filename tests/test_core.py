@@ -3,7 +3,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from xboxlab.core import inspect_file, create_backup, compare_files, parse_json_file, write_experiment
+from xboxlab.core import (
+    inspect_file, create_backup, verify_backup, restore_backup,
+    compare_files, parse_json_file, write_experiment,
+)
 
 
 class CoreTests(unittest.TestCase):
@@ -16,6 +19,29 @@ class CoreTests(unittest.TestCase):
             self.assertEqual(report.size, 11)
             backup = create_backup(source, root / "backups")
             self.assertEqual(backup.read_bytes(), source.read_bytes())
+            self.assertTrue(verify_backup(backup)["valid"])
+
+    def test_backup_detects_tampering(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "save.bin"
+            source.write_bytes(b"original")
+            backup = create_backup(source, root / "backups")
+            backup.write_bytes(b"tampered")
+            self.assertFalse(verify_backup(backup)["valid"])
+            with self.assertRaises(IOError):
+                restore_backup(backup, root / "export.bin")
+
+    def test_restore_exports_without_overwriting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "save.bin"
+            source.write_bytes(b"safe-save")
+            backup = create_backup(source, root / "backups")
+            exported = restore_backup(backup, root / "exports" / "save-copy.bin")
+            self.assertEqual(exported.read_bytes(), source.read_bytes())
+            with self.assertRaises(FileExistsError):
+                restore_backup(backup, exported)
 
     def test_compare(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -44,6 +70,13 @@ class CoreTests(unittest.TestCase):
             path = Path(tmp) / "data.json"
             path.write_text('{"money": 100}', encoding="utf-8")
             self.assertEqual(parse_json_file(path)["money"], 100)
+
+    def test_json_size_limit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "large.json"
+            path.write_text('{"x":"' + ("a" * 20) + '"}', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                parse_json_file(path, max_bytes=10)
 
     def test_experiment_requires_fields(self):
         with tempfile.TemporaryDirectory() as tmp:
