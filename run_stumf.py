@@ -20,7 +20,7 @@ def self_test() -> int:
     assert container.lz4_decompress(container.lz4_compress(sample * 50), len(sample) * 50) == sample * 50
     assert aes_ctr(keys.key, keys.counter, aes_ctr(keys.key, keys.counter, sample)) == sample
     assert stats() > 1000, "bundled name table missing"
-    for asset in ("web/index.html", "web/app.js", "web/app.css", "xbox/broker.ps1", "xbox/launch.ps1"):
+    for asset in ("web/index.html", "web/app.js", "web/app.css", "web/holo.js", "web/fonts/orbitron-latin-900-normal.woff2", "xbox/broker.ps1", "xbox/launch.ps1"):
         from pathlib import Path
         import xboxlab
         assert (Path(xboxlab.__file__).parent / asset).is_file(), asset

@@ -11,7 +11,7 @@ from typing import Any
 
 from . import container
 from .container import SaveFormatError, SaveKeys
-from .editors import Inventory, Stats, set_cash
+from .editors import Inventory, Stats, set_account, set_cash
 from .jsav import EditError, JsavDocument, browse, search
 
 
@@ -128,10 +128,32 @@ class SaveSession:
 
     def edit_cash(self, character: int, amount: int) -> dict:
         snapshot = self._snapshot()
-        result = set_cash(self.doc, character, amount)
+        try:
+            result = set_cash(self.doc, character, amount)
+        except Exception:
+            for section, text in zip(self.doc.sections, snapshot):
+                section.text = text
+            raise
         if result.get("changed"):
             who = ("Lucia", "Jason")[character]
-            self._record("Cash", f"{who}: ${result['from']:,} → ${result['to']:,}", snapshot)
+            self._record("Cash", f"{who} cash: ${result['from']:,} → ${result['to']:,}", snapshot)
+        return result
+
+    def edit_account(self, character: int, kind: str, amount: int) -> dict:
+        snapshot = self._snapshot()
+        try:
+            result = set_account(self.doc, character, kind, amount)
+        except Exception:
+            for section, text in zip(self.doc.sections, snapshot):
+                section.text = text
+            raise
+        if result.get("changed"):
+            who = ("Lucia", "Jason")[character]
+            label = {"checking": "Bank", "savings": "Family Savings", "stash": "Stash"}[kind]
+            self._record(label, f"{who} {label.lower()}: ${result['from']:,} → ${result['to']:,}", snapshot)
+        else:
+            for section, text in zip(self.doc.sections, snapshot):
+                section.text = text
         return result
 
     def edit_raw(self, section: int, path: list, value: Any, expect: Any) -> dict:

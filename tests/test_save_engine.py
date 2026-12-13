@@ -187,6 +187,38 @@ class EditorTests(unittest.TestCase):
         with self.assertRaises(EditError):
             session.edit_cash(0, 20001)
 
+    def test_bank_savings_and_stash(self):
+        session = SaveSession(asav(), "test", test_keys())
+        lucia = session.summary()["balances"]["Lucia"]
+        self.assertEqual((lucia["checking"]["value"], lucia["checking"]["max"], lucia["checking"]["tier"]),
+                         (5000, 100000, "Silver"))
+        session.edit_account(0, "checking", 60000)
+        lucia = session.summary()["balances"]["Lucia"]
+        self.assertEqual(lucia["checking"]["value"], 60000)
+        rows = {r["item"]: r for r in session.inventory()}
+        self.assertTrue(any(r["quantity"] == 15000 for r in session.inventory()))
+        self.assertTrue(any(r["quantity"] == 45000 for r in session.inventory()))
+        stats = {(r["name"], r["ownerIndex"]): r["value"] for r in session.stats()}
+        self.assertEqual(stats[("moneyownednowbank", 1)], 60000)
+        self.assertEqual(stats[("moneyownednow", 1)], 6500 + 55000)
+        ledger = session.doc.sections[session.doc.index_of(0x6296C122)].json()
+        newest = ledger["$0x24d043f2"]["$0x6296c122"]["$0x45a134ec"]["$0x1e1e8a08"][1]
+        self.assertEqual((newest["$0x818f6f6d"], newest["$0xa662d8be"]), (60000, 57000))
+        with self.assertRaises(EditError):
+            session.edit_account(0, "checking", 100001)
+        session.edit_account(0, "savings", 4000)
+        stats = {(r["name"], r["ownerIndex"]): r["value"] for r in session.stats()}
+        self.assertEqual(stats[("moneyownednowsavings", 1)], 4000)
+        with self.assertRaises(EditError):
+            session.edit_account(0, "savings", 5001)
+        session.edit_account(0, "stash", 20000)
+        self.assertEqual(session.summary()["balances"]["Lucia"]["stash"]["value"], 20000)
+        with self.assertRaises(EditError):
+            session.edit_account(1, "checking", 10)  # Jason has no bank boxes in this save
+        reopened = SaveSession(session.export_files()["Save Game Data"], "x", test_keys())
+        self.assertEqual(reopened.summary()["balances"]["Lucia"]["checking"]["value"], 60000)
+        del rows
+
     def test_ammo_edit_limits_and_undo(self):
         session = SaveSession(asav(), "test", test_keys())
         ammo = next(r for r in session.inventory() if r["category"] == "ammo" and r["characterIndex"] == 1)

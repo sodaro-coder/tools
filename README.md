@@ -13,7 +13,7 @@ Story Mode only. STUMF has no GTA Online features and never will.
 
 | Area | What it does |
 |---|---|
-| Money | Lucia's and Jason's wallet cash (up to the game's $20,000 wallet capacity). The matching balance stats are updated with it. Bank and Family Savings are shown read-only for now. |
+| Money | Lucia's and Jason's wallet cash (up to the game's $20,000 wallet capacity), BuckMe checking, Family Savings and the safehouse stash. Accounts fill the money slots the game has already given you, in the game's own order, so the limit grows with your progress. Balance stats and the bank ledger's newest entry are updated with every change. |
 | Ammo & items | Ammo counts (up to 9,999) and other stackable items. Containers and single items are locked so the inventory's structure can't break. |
 | Stats | Every row of the save's stats table, named from public research and filterable by character and type. Money stats are protected and kept in sync by the Money editor. |
 | Advanced | Browse every section of the save as a tree, search names and values across the whole save, and change any number or on/off value. |
@@ -22,6 +22,8 @@ Story Mode only. STUMF has no GTA Online features and never will.
 Every edit replaces exactly one value in the game's own JSON text, so nothing else in the file is re-serialised. Each changed section is re-parsed, the JSAV index is rebuilt, and the result is padded the way the game pads it. Before any export, the rebuilt container is decrypted again and must reproduce your edits exactly.
 
 ## The app
+
+It uses the same look as STUMF: the holographic boot sequence, cyan HUD panels, Orbitron headings and mono readouts. The fonts (Orbitron, Inter, JetBrains Mono, all under the SIL Open Font License) are bundled, so it works offline.
 
 - **Home** – drop a save anywhere in the window, or pick one of the three ways in.
 - **Save editor** – the open save is shown as a plate with its slot, title, platform and story completion. Tabs: Money, Ammo & items, Stats, Advanced and Changes.
@@ -80,7 +82,7 @@ GitHub Actions runs the tests on Linux and Windows for every push and uploads a 
 ## Status and limits
 
 - The engine is tested end to end on synthetic saves: encryption, integrity trailer, LZ4, JSAV index rebuild, edits, export and the Xbox cloud protocol against a simulated service. Each feature is labelled VERIFIED only after a real console round trip is recorded in the experiment ledger.
-- Bank and Family Savings editing are not enabled yet: money there is spread across several capacity boxes and ledgers that have to stay consistent.
+- Account editing only changes money slots that already exist. It never adds inventory rows, so an account the game hasn't opened for you yet can't be filled.
 - An autosave can't grow without limit. Keep edits modest and test one change at a time.
 
 ## Credits

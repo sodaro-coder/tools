@@ -4,22 +4,42 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="stumf-token" content="__STUMF_TOKEN__">
-  <title>STUMF's Mods for Xbox</title>
+  <title>STUMF · Mods for Xbox</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/orbitron-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <div class="boot" id="boot" role="status" aria-live="polite">
+    <div class="corner tl"><span>Node</span><b>This PC</b></div>
+    <div class="corner tr"><span>Link</span><b id="boot-clock">--:--:--</b></div>
+    <div class="corner bl"><span>Module</span><b>Mods for Xbox</b></div>
+    <div class="corner br"><span>Status</span><b id="boot-state">Booting</b></div>
+    <div class="boot-inner">
+      <div class="boot-holo"><canvas class="holo" id="boot-holo" aria-hidden="true"></canvas></div>
+      <div class="boot-title">STUMF</div>
+      <div class="boot-sub">Mods for Xbox · GTA VI save lab</div>
+      <div class="boot-log"><ul class="term" id="boot-log"></ul></div>
+      <div class="bar"><i id="boot-bar" style="width:0%"></i></div>
+      <div class="boot-pct" id="boot-pct">SYSTEMS 0%</div>
+    </div>
+  </div>
+
   <div class="shell">
     <nav class="rail" aria-label="Main">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">S</div>
-        <div class="brand-name">STUMF's Mods<small>for Xbox</small></div>
+        <div class="brand-mark" aria-hidden="true"><i></i><i></i><b></b></div>
+        <div class="brand-name">STUMF<small>MODS FOR XBOX</small></div>
       </div>
       <div id="nav"></div>
       <div class="rail-gap"></div>
       <div class="rail-foot">
-        <div class="row"><span class="kbd">Ctrl K</span> Search commands</div>
-        <div id="foot-status">Starting</div>
+        <div class="hud-line"><span>Keys</span><b id="hud-keys">Checking</b></div>
+        <div class="hud-line"><span>Xbox link</span><b id="hud-xbox">Offline</b></div>
+        <div class="hud-line"><span>Clock</span><b id="hud-clock">--:--:--</b></div>
+        <div class="row small muted"><span class="kbd">Ctrl K</span> Commands</div>
       </div>
     </nav>
     <main class="stage" id="stage">
@@ -29,6 +49,7 @@
   <div class="changebar" id="changebar" role="region" aria-label="Unsaved changes"></div>
   <div class="toasts" id="toasts" aria-live="polite"></div>
   <input type="file" id="file-picker" hidden>
+  <script src="holo.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

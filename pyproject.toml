@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "stumf-mods-for-xbox"
-version = "1.0.0"
+version = "1.1.0"
 description = "GTA VI Story Mode save editor and Xbox cloud sync with a modern app window"
 requires-python = ">=3.11"
 license = {text = "MIT"}
@@ -18,4 +18,4 @@ stumf-mods-for-xbox = "xboxlab.app:main"
 include = ["xboxlab*"]
 
 [tool.setuptools.package-data]
-xboxlab = ["web/*", "data/*", "xbox/*.ps1"]
+xboxlab = ["web/*", "web/fonts/*", "data/*", "xbox/*.ps1"]

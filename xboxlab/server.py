@@ -353,6 +353,14 @@ def _set_cash(q, body):
     return {**result, "summary": STATE.session.summary()}
 
 
+@route("POST", "/api/save/account")
+def _set_account(q, body):
+    d = json.loads(body)
+    with STATE.lock:
+        result = STATE.require_session().edit_account(int(d["character"]), str(d["kind"]), int(d["amount"]))
+    return {**result, "summary": STATE.session.summary()}
+
+
 @route("POST", "/api/save/raw")
 def _set_raw(q, body):
     d = json.loads(body)

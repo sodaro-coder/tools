@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 — STUMF look, and every money account
+
+- Restyled the whole app to match STUMF: holographic boot sequence with live system checks, a wireframe holosphere, cyan HUD panels with corner brackets, a blueprint grid and perspective floor, and Orbitron/Inter/JetBrains Mono bundled offline.
+- Added BuckMe checking, Family Savings and safehouse stash editing for both protagonists. Money is filled in the game's own box order, money the game wouldn't spend is emptied, and the balance stats and newest ledger entry are kept in step. Only existing money slots are changed.
+- A failed money edit now leaves the save exactly as it was.
+
 ## 1.0.0 — STUMF's own save editor and a new app window
 
 - **New save engine, written from scratch.** It reads and writes the GTA VI story-save container: header checksum, AES-256-CTR, LZ4 and the SHA-256 integrity trailer. It also rebuilds the Xbox "Save Game Header" blob. AES uses Windows' built-in CNG, so the app needs no extra packages.

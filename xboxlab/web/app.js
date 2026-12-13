@@ -119,6 +119,7 @@ function route() {
   if (sub && page === "editor") state.editorTab = sub;
   renderNav(page);
   const render = { home: renderHome, editor: renderEditor, xbox: renderXbox, vault: renderVault, files: renderFiles, research: renderResearch, settings: renderSettings }[page] || renderHome;
+  if (homeHolo && page !== "home") { homeHolo(); homeHolo = null; }
   view.innerHTML = "";
   render();
   view.focus({ preventScroll: true });
@@ -132,7 +133,8 @@ const go = (hash) => { if (location.hash === hash) route(); else location.hash =
 async function refreshStatus() {
   state.status = await api("GET", "/api/status");
   state.save = state.status.save;
-  $("#foot-status").textContent = state.status.keys ? `Keys ready, ${state.status.crypto}` : "Save keys needed";
+  $("#hud-keys").textContent = state.status.keys ? "Ready" : "Needed";
+  $("#hud-xbox").textContent = state.status.xbox.connected ? state.status.xbox.gamertag || "Online" : "Offline";
 }
 function setSave(summary) {
   state.save = summary;
@@ -225,38 +227,45 @@ function exportDialog() {
 }
 
 /* ---------- home ---------- */
+let homeHolo = null;
 function renderHome() {
   const s = state.status || {};
   view.innerHTML = `
-    <section class="bay" id="bay">
-      <h1>Drop a GTA VI save here to start editing.</h1>
-      <p class="lede">Story Mode only. Every save you open is backed up untouched first, every edit can be undone, and nothing is written back until you choose to.</p>
+    <section class="panel bay" id="bay">
+      <div>
+        <span class="tag">GTA VI · Story Mode · Xbox Series</span>
+        <h1>Drop a save here to start editing.</h1>
+        <p class="lede">Every save you open is backed up untouched first. Every edit can be undone, and nothing is written back until you choose to.</p>
+      </div>
+      <div class="bay-holo"><canvas class="holo" id="home-holo" aria-hidden="true"></canvas></div>
       <div class="routes">
-        <button class="route" data-go="open">${icon("upload")}<strong>Open a save file</strong><span>A "Save Game Data" file, a PS5 container or a decrypted JSAV.</span></button>
-        <button class="route" data-go="xbox">${icon("cloud")}<strong>Pull from Xbox cloud</strong><span>Download through the Xbox app on this PC, edit, and send it back.</span></button>
-        <button class="route" data-go="vault">${icon("vault")}<strong>Reopen a backup</strong><span>Every save you have opened, verified by SHA-256.</span></button>
+        <button class="route" data-go="open">${icon("upload")}<strong>Open a save</strong><span>A "Save Game Data" file, a PS5 container or a decrypted JSAV.</span></button>
+        <button class="route" data-go="xbox">${icon("cloud")}<strong>Pull from Xbox</strong><span>Download through the Xbox app on this PC, edit, and send it back.</span></button>
+        <button class="route" data-go="vault">${icon("vault")}<strong>Reopen a backup</strong><span>Every save you've opened, checked by SHA-256.</span></button>
       </div>
     </section>
-    <div class="grid-2" style="margin-top:22px">
+    <div class="grid-2" style="margin-top:16px">
       <div class="panel">
-        <div class="panel-head"><h2>Ready to edit?</h2></div>
+        <div class="panel-head"><h2>Systems</h2></div>
         <div class="checklist">
-          ${check(s.keys, "Save keys", s.keys ? "Set up. Encrypted saves open directly." : "Needed once to open encrypted saves.", "#/settings", "Set up")}
+          ${check(s.keys, "Save keys", s.keys ? "Ready. Encrypted saves open directly." : "Needed once to open encrypted saves.", "#/settings", "Set up")}
           ${check(s.crypto && s.crypto !== "unavailable", "Encryption engine", s.crypto && s.crypto !== "unavailable" ? `${s.crypto}, built into this PC.` : "Not available on this machine.")}
           ${check(s.xbox?.connected, "Xbox app link", s.xbox?.connected ? `Signed in as ${esc(s.xbox.gamertag)}.` : s.xbox?.available ? "Connect when you want to sync with the cloud." : "Windows only.", "#/xbox", "Connect")}
           ${check(true, "Name library", `${(s.names || 0).toLocaleString()} known save names, offline.`)}
         </div>
       </div>
       <div class="panel">
-        <div class="panel-head"><h2>The safe route</h2></div>
+        <div class="panel-head"><h2>Safe route</h2></div>
         <ol class="steps">
           <li><div><strong>Quit the game fully</strong><div class="muted small">Close it from Quick Resume too, then wait for cloud sync.</div></div></li>
           <li><div><strong>Pull the save and change one thing</strong><div class="muted small">Start small: cash or an ammo count.</div></div></li>
           <li><div><strong>Send it back and load it</strong><div class="muted small">STUMF reads the cloud copy back to confirm every byte.</div></div></li>
-          <li><div><strong>Save again in game</strong><div class="muted small">Then reload. If anything is off, restore from the vault.</div></div></li>
+          <li><div><strong>Save again in game</strong><div class="muted small">Then reload. If anything's off, restore from the vault.</div></div></li>
         </ol>
       </div>
     </div>`;
+  if (homeHolo) homeHolo();
+  homeHolo = window.StumfHolo ? window.StumfHolo.mount($("#home-holo"), { scale: 0.26 }) : null;
   const bay = $("#bay");
   bay.addEventListener("dragover", (e) => { e.preventDefault(); bay.classList.add("drag"); });
   bay.addEventListener("dragleave", () => bay.classList.remove("drag"));
@@ -272,7 +281,7 @@ const EDITOR_TABS = [["money", "Money"], ["inventory", "Ammo & items"], ["stats"
 function renderEditor() {
   const s = state.save;
   if (!s) {
-    view.innerHTML = `<div class="page-head"><div><h1>Save editor</h1><p class="lede">Open a save to see its money, ammo, items and every stat the game tracks.</p></div></div>
+    view.innerHTML = `<div class="page-head"><div><span class="tag">Editor</span><h1>Save editor</h1><p class="lede">Open a save to see its money, ammo, items and every stat the game tracks.</p></div></div>
       <div class="panel empty"><h3>No save open</h3><p>Drop a file on the home screen, pull one from Xbox cloud, or reopen a backup.</p>
       <div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" id="open">${icon("upload")}Open a save file</button><a class="btn" href="#/xbox">${icon("cloud")}Xbox cloud</a></div></div>`;
     $("#open").onclick = openSaveDialog;
@@ -282,9 +291,10 @@ function renderEditor() {
   const pct = Math.max(0, Math.min(100, Number(info.completion || 0)));
   const slot = info.slot || s.name;
   view.innerHTML = `
-    <section class="plate">
+    <section class="panel plate">
       <div class="plate-top">
         <div>
+          <span class="tag">${info.autosave ? "Autosave" : "Story save"}</span>
           <div class="plate-slot">${esc(slot)}</div>
           <div class="plate-title">${esc(info.title || (info.kind === "jsav" ? "Decrypted save" : "Story save"))}</div>
         </div>
@@ -294,13 +304,12 @@ function renderEditor() {
         </div>
       </div>
       <div class="plate-meta">
-        <span>Platform <b>${esc(info.platform || "Decrypted JSAV")}</b></span>
-        <span>Saved <b>${esc(when(info.savedAt))}</b></span>
-        <span>Source <b>${esc({ xbox: "Xbox cloud", vault: "Save vault", file: "File" }[s.source] || s.source)}</b></span>
-        <span>Content <b>${bytes(s.jsavBytes)}</b> in <b>${s.sections}</b> sections</span>
-        ${info.autosave ? '<span class="pill warn">Autosave</span>' : ""}
+        <div><span>Platform</span><b>${esc(info.platform || "Decrypted JSAV")}</b></div>
+        <div><span>Saved</span><b>${esc(when(info.savedAt))}</b></div>
+        <div><span>Source</span><b>${esc({ xbox: "Xbox cloud", vault: "Save vault", file: "File" }[s.source] || s.source)}</b></div>
+        <div><span>Content</span><b>${bytes(s.jsavBytes)} · ${s.sections} sections</b></div>
       </div>
-      ${info.kind === "asav" ? `<div class="horizon" role="img" aria-label="Story completion ${pct.toFixed(1)} percent"><div class="horizon-fill" style="width:${pct}%"></div><div class="horizon-label"><span>Story completion</span><span class="num">${pct.toFixed(1)}%</span></div></div>` : '<div style="height:24px"></div>'}
+      ${info.kind === "asav" ? `<div class="meter"><div class="meter-top"><span>Story completion</span><b>${pct.toFixed(1)}%</b></div><div class="bar" role="img" aria-label="Story completion ${pct.toFixed(1)} percent"><i style="width:${pct}%"></i></div></div>` : '<div style="height:22px"></div>'}
     </section>
     <div class="tabs" role="tablist">${EDITOR_TABS.map(([id, label]) => `<button class="tab" role="tab" aria-selected="${id === state.editorTab}" data-tab="${id}">${label}${id === "history" && s.changes.length ? ` <span class="pill hot">${s.changes.length}</span>` : ""}</button>`).join("")}</div>
     <div id="tab-body"></div>`;
@@ -328,27 +337,26 @@ function afterEdit(result, message) {
   if (tabCount) tabCount.innerHTML = `Changes <span class="pill hot">${state.save.changes.length}</span>`;
 }
 
+const ACCOUNTS = [["checking", "BuckMe checking"], ["savings", "Family Savings"], ["stash", "Safehouse stash"]];
 function tabMoney(body) {
   const balances = state.save.balances || {};
   const people = Object.keys(balances);
-  if (!people.length) { body.innerHTML = `<div class="panel empty"><h3>Money isn't readable in this save</h3><p>Its inventory isn't laid out the way STUMF expects, so money editing is switched off to keep the save safe.</p></div>`; return; }
-  body.innerHTML = `<div class="grid-2">${people.map((who, i) => {
-    const b = balances[who];
+  if (!people.length) { body.innerHTML = `<div class="panel empty"><h3>Money isn't readable in this save</h3><p>Its inventory isn't laid out the way STUMF expects, so money editing is off to keep the save safe.</p></div>`; return; }
+  body.innerHTML = `<div class="grid-2">${people.map((who) => {
+    const b = balances[who], i = b.index, okCash = b.cashRows === 1;
     return `<div class="panel money-card">
-      <div class="panel-head" style="margin:0"><h2>${who}</h2><span class="pill">${b.cashRows === 1 ? "Wallet found" : "Wallet missing"}</span></div>
-      <div><div class="muted small">Cash on hand</div><div class="money-big" data-live="${i}">${money(b.cash)}</div></div>
-      <input type="range" min="0" max="${b.cashLimit}" step="100" value="${b.cash}" data-range="${i}" aria-label="${who} cash" ${b.cashRows === 1 ? "" : "disabled"}>
-      <div class="row"><input class="input num-in" style="max-width:180px" inputmode="numeric" value="${b.cash}" data-cash="${i}" aria-label="${who} cash amount" ${b.cashRows === 1 ? "" : "disabled"}>
-        <button class="btn primary" data-set="${i}" ${b.cashRows === 1 ? "" : "disabled"}>Set cash</button>
-        <button class="btn ghost small" data-max="${i}" ${b.cashRows === 1 ? "" : "disabled"}>Fill wallet</button></div>
-      <div>
-        <div class="money-row"><span>Bank (BuckMe checking)</span><b>${money(b.checking)}</b></div>
-        <div class="money-row"><span>Family Savings</span><b>${money(b.savings)}</b></div>
-      </div>
+      <div class="panel-head" style="margin:0"><h2>${who}</h2><span class="pill ${okCash ? "ok" : ""}">${okCash ? "Wallet found" : "No wallet"}</span></div>
+      <div><div class="tag" style="color:var(--ink-3)">Cash on hand</div><div class="money-big" data-live="${i}" style="margin-top:8px">${money(b.cash)}</div></div>
+      <input type="range" min="0" max="${b.cashLimit}" step="100" value="${b.cash}" data-range="${i}" aria-label="${who} cash" ${okCash ? "" : "disabled"}>
+      <div class="row"><input class="input num-in" style="max-width:170px" inputmode="numeric" value="${b.cash}" data-cash="${i}" aria-label="${who} cash amount" ${okCash ? "" : "disabled"}>
+        <button class="btn primary" data-set="${i}" ${okCash ? "" : "disabled"}>Set cash</button>
+        <button class="btn ghost small" data-max="${i}" ${okCash ? "" : "disabled"}>Fill wallet</button></div>
+      ${ACCOUNTS.map(([kind, label]) => acctBlock(i, kind, label, b[kind])).join("")}
     </div>`;
   }).join("")}</div>
-  <div class="note" style="margin-top:16px"><strong>Cash holds up to $20,000</strong>, the wallet's capacity in game; anything above is cut when the save loads. The matching balance stats are updated with it. Bank and savings are shown read-only until bank editing is verified on real Xbox saves.</div>`;
-  people.forEach((who, i) => {
+  <div class="note" style="margin-top:16px"><strong>Limits come from your save.</strong> Cash holds up to $20,000, the wallet's capacity. Bank, savings and stash fill the money slots the game has already given you, in the game's own order, so the maximum grows as you progress. Balance stats and the bank's ledger are updated with every change.</div>`;
+  people.forEach((who) => {
+    const i = balances[who].index;
     const range = $(`[data-range="${i}"]`, body), input = $(`[data-cash="${i}"]`, body), live = $(`[data-live="${i}"]`, body);
     range.oninput = () => { input.value = range.value; live.textContent = money(range.value); input.classList.add("changed"); };
     input.oninput = () => { live.textContent = money(input.value.replace(/\D/g, "")); input.classList.add("changed"); };
@@ -363,6 +371,30 @@ function tabMoney(body) {
       } catch (e) { fail(e); }
     };
   });
+  $$("[data-acct-set]", body).forEach((btn) => {
+    btn.onclick = async () => {
+      const [i, kind] = btn.dataset.acctSet.split(":");
+      const input = $(`[data-acct="${i}:${kind}"]`, body);
+      const amount = Number(String(input.value).replace(/\D/g, ""));
+      try {
+        const r = await api("POST", "/api/save/account", { character: Number(i), kind, amount });
+        if (!r.changed) { toast("It's already that amount."); return; }
+        afterEdit(r, `${ACCOUNTS.find((a) => a[0] === kind)[1]} set to ${money(amount)}.`);
+        refreshEditor();
+      } catch (e) { fail(e); }
+    };
+  });
+  $$("[data-acct-max]", body).forEach((btn) => btn.onclick = () => { const input = $(`[data-acct="${btn.dataset.acctMax}"]`, body); input.value = btn.dataset.max; input.classList.add("changed"); });
+}
+function acctBlock(i, kind, label, a) {
+  if (!a) return `<div class="acct"><div class="acct-head"><span class="muted">${label}</span><span class="small muted">Not in this save yet</span></div></div>`;
+  const usable = a.editableBoxes > 0 && !a.stuck;
+  return `<div class="acct">
+    <div class="acct-head"><span>${label}${a.tier ? ` <span class="pill">${esc(a.tier)}</span>` : ""}</span><b>${money(a.value)}</b></div>
+    ${usable ? `<div class="row"><input class="input num-in" inputmode="numeric" value="${a.spendable}" data-acct="${i}:${kind}" aria-label="${label} amount">
+      <button class="btn small" data-acct-set="${i}:${kind}">Set</button><button class="btn ghost small" data-acct-max="${i}:${kind}" data-max="${a.max}">Max ${money(a.max)}</button></div>`
+      : `<div class="small muted">${a.stuck ? "Holds money the game can't spend (from another editor), so it's read-only." : "No money slots yet. Deposit a little in game first."}</div>`}
+  </div>`;
 }
 
 async function tabInventory(body) {
@@ -498,7 +530,7 @@ function tabHistory(body) {
 /* ---------- xbox ---------- */
 function renderXbox() {
   const x = state.status?.xbox || {};
-  view.innerHTML = `<div class="page-head"><div><h1>Xbox cloud</h1><p class="lede">Pull a GTA VI Story Mode save from your Xbox cloud storage, edit it here, and send it back. Sign-in happens through the Xbox app on this PC; STUMF never sees your password.</p></div>
+  view.innerHTML = `<div class="page-head"><div><span class="tag">Connected storage · experimental</span><h1>Xbox cloud</h1><p class="lede">Pull a GTA VI Story Mode save from your Xbox cloud storage, edit it here, and send it back. Sign-in happens through the Xbox app on this PC; STUMF never sees your password.</p></div>
       <div class="row">${x.connected ? `<span class="pill ok"><span class="dot"></span>${esc(x.gamertag)}</span><button class="btn ghost small" id="disc">Disconnect</button>` : `<button class="btn primary" id="conn" ${x.available ? "" : "disabled"}>${icon("cloud")}Connect Xbox app</button>`}</div></div>
     ${x.available ? "" : `<div class="note">Xbox cloud sync runs on Windows with the Xbox app installed and signed in to the same account as your console.</div>`}
     <div id="saves" style="margin-top:18px"></div>
@@ -527,7 +559,7 @@ async function drawSaves() {
     try { state.xbox.saves = (await api("GET", "/api/xbox/saves")).saves; } catch (e) { fail(e); return; }
   }
   const saves = state.xbox.saves;
-  box.innerHTML = saves.length ? `<div class="saves">${saves.map((s, i) => `<div class="save-tile">
+  box.innerHTML = saves.length ? `<div class="saves">${saves.map((s, i) => `<div class="panel save-tile">
       <div class="slot">${esc(s.slot)}</div><div class="muted small">${s.autosave ? "Autosave" : "Manual save"}, ${bytes(s.size)}</div>
       <div class="small">Last synced ${esc(when(s.modified))}</div>
       <button class="btn primary small" data-dl="${i}">${icon("download")}Pull and edit</button></div>`).join("")}</div>`
@@ -556,7 +588,7 @@ async function sendToXbox() {
 
 /* ---------- vault ---------- */
 async function renderVault() {
-  view.innerHTML = `<div class="page-head"><div><h1>Save vault</h1><p class="lede">Untouched copies of every save you have opened or pulled, each checked against its SHA-256 fingerprint before it can be used again.</p></div>
+  view.innerHTML = `<div class="page-head"><div><span class="tag">Backups · SHA-256</span><h1>Save vault</h1><p class="lede">Untouched copies of every save you have opened or pulled, each checked against its SHA-256 fingerprint before it can be used again.</p></div>
     <div class="row"><button class="btn" id="vroot">${icon("folder")}Change folder</button></div></div><div id="vlist" class="panel empty">Loading backups</div>`;
   $("#vroot").onclick = async () => { const p = await pickPath("folder", "Choose a backup folder"); if (p) { await api("POST", "/api/vault/root", { root: p }); renderVault(); } };
   try {
@@ -579,7 +611,7 @@ async function renderVault() {
 
 /* ---------- file lab ---------- */
 function renderFiles() {
-  view.innerHTML = `<div class="page-head"><div><h1>File lab</h1><p class="lede">Look inside any file without changing it: identify GTA VI saves, compare two versions byte by byte, or check a JSON file.</p></div></div>
+  view.innerHTML = `<div class="page-head"><div><span class="tag">Read-only tools</span><h1>File lab</h1><p class="lede">Look inside any file without changing it: identify GTA VI saves, compare two versions byte by byte, or check a JSON file.</p></div></div>
     <div class="grid-3">
       <button class="route panel" id="f-inspect">${icon("file")}<strong>Inspect a file</strong><span>Size, SHA-256, first bytes, and whether it's a GTA VI save.</span></button>
       <button class="route panel" id="f-compare">${icon("research")}<strong>Compare two files</strong><span>Count and locate every differing byte.</span></button>
@@ -618,7 +650,7 @@ function renderFiles() {
 
 /* ---------- research ---------- */
 async function renderResearch() {
-  view.innerHTML = `<div class="page-head"><div><h1>Research</h1><p class="lede">Look up save names and hashes, scan files you own for leads, and keep a ledger of what you've actually tested.</p></div></div>
+  view.innerHTML = `<div class="page-head"><div><span class="tag">Names · scans · ledger</span><h1>Research</h1><p class="lede">Look up save names and hashes, scan files you own for leads, and keep a ledger of what you've actually tested.</p></div></div>
     <div class="panel"><div class="panel-head"><h2>Name and hash lookup</h2></div>
       <div class="row"><div class="search" style="flex:1">${icon("research")}<input class="input" id="lk-q" placeholder="A hash like 7c407083, or a name like currency_cash"></div>
       <select class="input" id="lk-file" style="width:auto"><option value="">Built-in names only</option></select><button class="btn primary" id="lk-go">Look up</button></div>
@@ -683,7 +715,7 @@ async function renderResearch() {
 /* ---------- settings ---------- */
 function renderSettings() {
   const s = state.status || {};
-  view.innerHTML = `<div class="page-head"><div><h1>Settings</h1></div></div>
+  view.innerHTML = `<div class="page-head"><div><span class="tag">Config</span><h1>Settings</h1></div></div>
     <div class="panel"><div class="panel-head"><h2>GTA VI save keys</h2>${s.keys ? '<span class="pill ok">Ready</span>' : '<span class="pill warn">Not set</span>'}</div>
       <p class="lede" style="margin-top:0">GTA VI encrypts every save with the same four values. STUMF doesn't ship them: you add them once, they're checked against a one-way fingerprint, and they're kept only on this PC.</p>
       <div class="row" style="margin-top:14px">
@@ -745,8 +777,36 @@ document.addEventListener("dragover", (e) => e.preventDefault());
 document.addEventListener("drop", (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) openFromBlob(f); });
 
 /* ---------- boot ---------- */
+const clock = () => { const t = new Date().toLocaleTimeString("en-GB"); $("#hud-clock").textContent = t; const b = $("#boot-clock"); if (b) b.textContent = t; };
+async function bootSequence() {
+  const bootEl = $("#boot"), log = $("#boot-log"), bar = $("#boot-bar"), pct = $("#boot-pct");
+  const quick = window.matchMedia("(prefers-reduced-motion: reduce)").matches || sessionStorage.getItem("stumf-booted");
+  const stopHolo = window.StumfHolo && !quick ? window.StumfHolo.mount($("#boot-holo"), { scale: 0.28 }) : null;
+  const wait = (ms) => new Promise((r) => setTimeout(r, quick ? 0 : ms));
+  const line = (html, cls = "") => { const li = document.createElement("li"); li.className = cls; li.innerHTML = html; log.append(li); };
+  const step = (n) => { bar.style.width = `${n}%`; pct.textContent = `SYSTEMS ${n}%`; };
+  let ok = true;
+  line("Linking save engine…"); step(18); await wait(260);
+  try { await refreshStatus(); line(`Engine online <b>v${esc(state.status.version)}</b>`); } catch (e) { ok = false; line("Engine unreachable", "bad"); }
+  step(42); await wait(240);
+  if (state.status) {
+    line(state.status.crypto !== "unavailable" ? `Crypto core <b>${esc(state.status.crypto)}</b>` : "No crypto core on this PC", state.status.crypto !== "unavailable" ? "" : "bad"); step(60); await wait(220);
+    line(state.status.keys ? "Save keys <b>verified</b>" : "Save keys not set: add them in Settings", state.status.keys ? "" : "warn"); step(78); await wait(220);
+    line(`Name library <b>${state.status.names.toLocaleString()}</b> entries`); step(90); await wait(200);
+    line(state.status.xbox.available ? "Xbox bridge <b>standing by</b>" : "Xbox bridge: Windows only", state.status.xbox.available ? "" : "warn");
+  }
+  step(100);
+  $("#boot-state").textContent = ok ? "Online" : "Degraded";
+  await wait(ok ? 420 : 1600);
+  bootEl.classList.add("done");
+  sessionStorage.setItem("stumf-booted", "1");
+  setTimeout(() => { stopHolo && stopHolo(); bootEl.remove(); }, 600);
+}
 (async function boot() {
-  try { await refreshStatus(); } catch (e) { fail(e); }
+  clock();
+  setInterval(clock, 1000);
+  $("#boot").addEventListener("click", () => $("#boot").classList.add("done"));
+  await bootSequence();
   route();
   setInterval(() => api("POST", "/api/ping").catch(() => {}), 10000);
   api("POST", "/api/ping").catch(() => {});

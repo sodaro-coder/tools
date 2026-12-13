@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from . import names
-from .jsav import CODE_BLOCK, SEC_INVENTORY, SEC_STATS, EditError, JsavDocument, _array_values
+from .jsav import CODE_BLOCK, SEC_INVENTORY, SEC_LEDGER, SEC_STATS, EditError, JsavDocument, _array_values
 
 GROUP_TYPES = {
     "$0x085ee24c": "int32", "$0x0d49085d": "float", "$0x77096582": "bool", "$0x21b27639": "bool",
@@ -43,8 +43,24 @@ CHECKING_ITEM = names.joaat("bank_checking")
 SAVINGS_ITEM = names.joaat("bank_savings")
 CASH_SLOT = names.joaat("slotid_currency_cash_20000")
 AMMO_SLOT = names.joaat("slotid_ammo")
-# Money stats mirrored by cash edits (base name -> meaning).
+PROPERTY_STORAGE_ITEM = names.joaat("property_storage")
+BOX_SLOT = names.joaat("slotid_currency_cash_container")
+# Money boxes per account, in the game's fill order: (box item id, capacity). Checking's boxes are added by the game
+# one per BuckMe tier; savings' first two are standard and the large three appear as savings goals are set.
+CHECKING_BOXES = ((0x26457C8E, 15_000), (0x33894998, 85_000), (0x00FC0216, 400_000), (0xDB44180C, 1_500_000))
+SAVINGS_BOXES = ((0xCFEFDCF1, 5_000), (0xB84A2DA6, 95_000), (0xA61B8949, 400_000), (0x6AB81283, 500_000),
+                 (0x88E64EDF, 1_000_000))
+STASH_BOX_CAP = 20_000
+TIERS = ("Standard", "Silver", "Gold", "Black")
+# Money stats mirrored by money edits (base names).
 STAT_CASH, STAT_COMBINED = "moneyownednowpocket", "moneyownednow"
+STAT_BANK, STAT_SAVINGS, STAT_STASH = "moneyownednowbank", "moneyownednowsavings", "moneyownednowstash"
+# Bank ledger (script block section 0x6296c122): one running list per account.
+SCRIPT_BLOCK = "$0x24d043f2"
+K_BOOK = "$0x45a134ec"
+LEDGER_CHECKING, LEDGER_SAVINGS = "$0x1e1e8a08", "$0xf4a14422"
+L_ENTRY, L_OWNER, L_DELTA, L_BALANCE = "$0x9d8e7980", "$0x6d0bd92f", "$0xa662d8be", "$0x818f6f6d"
+PROTAGONIST_OWNERS = (0xC0000002, 0xC0000003)
 PROTECTED_STATS = {"moneyownednowbank", "moneyownednowpocket", "moneyownednow", "moneyownednowsavings",
                    "moneyownednowstash"}
 
@@ -272,18 +288,170 @@ class Inventory:
         out = {}
         for character, rows in enumerate(self.items[:2]):
             wallet = [r for r in rows if self.is_wallet_cash(r)]
-            checking = savings = 0
-            for r in rows:
-                if r.item != MONEY_ITEM:
-                    continue
-                chain = {a.item for a in self.ancestors(r)}
-                if CHECKING_ITEM in chain:
-                    checking += r.quantity
-                elif SAVINGS_ITEM in chain:
-                    savings += r.quantity
-            out[CHARACTERS[character]] = {"cash": sum(r.quantity for r in wallet), "cashRows": len(wallet),
-                                          "checking": checking, "savings": savings, "cashLimit": CASH_LIMIT}
+            out[CHARACTERS[character]] = {
+                "index": character, "cash": sum(r.quantity for r in wallet), "cashRows": len(wallet),
+                "cashLimit": CASH_LIMIT, "checking": account_view(self, character, "checking"),
+                "savings": account_view(self, character, "savings"), "stash": account_view(self, character, "stash")}
         return out
+
+
+# ------------------------------------------------------------------------------------------------ accounts
+@dataclass
+class MoneyBox:
+    box_row: int
+    box_item: int
+    cap: int
+    money_rows: list[int]
+    amount: int          # first row: the only one the game spends from
+    extra: int           # money in rows after the first (not spent by the game)
+
+
+def _children(inventory: Inventory, character: int, row: int) -> list[ItemRow]:
+    return [r for r in inventory.items[character] if r.parent_row == row and r.row != row]
+
+
+def _boxes(inventory: Inventory, character: int, root_item: int, table: tuple) -> tuple[list[MoneyBox], int]:
+    """(own boxes in fill order, money held in boxes that are not this account's own)."""
+    rows = inventory.items[character]
+    root = next((r for r in rows if r.item == root_item), None)
+    if root is None:
+        return [], 0
+    caps = dict(table)
+    order = {box: i for i, (box, _) in enumerate(table)}
+    own: list[MoneyBox] = []
+    foreign = 0
+    for child in _children(inventory, character, root.row):
+        money = [m for m in _children(inventory, character, child.row) if m.item == MONEY_ITEM]
+        total = sum(m.quantity for m in money)
+        if child.item in caps:
+            own.append(MoneyBox(child.row, child.item, caps[child.item], [m.row for m in money],
+                                money[0].quantity if money else 0, total - (money[0].quantity if money else 0)))
+        elif child.item == MONEY_ITEM:
+            foreign += child.quantity
+        else:
+            foreign += total
+    own.sort(key=lambda b: order[b.box_item])
+    return own, foreign
+
+
+def _stash_boxes(inventory: Inventory, character: int) -> list[MoneyBox]:
+    rows = inventory.items[character]
+    root = next((r for r in rows if r.item == PROPERTY_STORAGE_ITEM), None)
+    if root is None:
+        return []
+    out = []
+    for child in _children(inventory, character, root.row):
+        if child.slot != BOX_SLOT:
+            continue
+        money = [m for m in _children(inventory, character, child.row) if m.item == MONEY_ITEM]
+        if money:
+            out.append(MoneyBox(child.row, child.item, max(STASH_BOX_CAP, money[0].quantity), [m.row for m in money],
+                                money[0].quantity, sum(m.quantity for m in money[1:])))
+    return out
+
+
+def account_view(inventory: Inventory, character: int, kind: str) -> dict | None:
+    if kind == "stash":
+        boxes, foreign = _stash_boxes(inventory, character), 0
+    else:
+        root, table = (CHECKING_ITEM, CHECKING_BOXES) if kind == "checking" else (SAVINGS_ITEM, SAVINGS_BOXES)
+        boxes, foreign = _boxes(inventory, character, root, table)
+    if not boxes:
+        return None
+    editable = [b for b in boxes if b.money_rows]
+    view = {"value": sum(b.amount + b.extra for b in boxes) + foreign,
+            "spendable": sum(b.amount for b in boxes),
+            "max": sum(b.cap for b in editable), "boxes": len(boxes), "editableBoxes": len(editable),
+            "stuck": foreign + sum(b.extra for b in boxes)}
+    if kind == "checking":
+        have = [i for i, (box, _) in enumerate(CHECKING_BOXES) if any(b.box_item == box for b in boxes)]
+        view["tier"] = TIERS[max(have)] if have else ""
+    return view
+
+
+def _ledger_newest(doc: JsavDocument, list_key: str, owners: tuple | None) -> tuple[list, dict] | None:
+    if not doc.has(SEC_LEDGER):
+        return None
+    index = doc.index_of(SEC_LEDGER)
+    try:
+        book = doc.sections[index].json()[SCRIPT_BLOCK][f"$0x{SEC_LEDGER:08x}"][K_BOOK]
+        entries = book.get(list_key) or []
+    except (KeyError, TypeError, AttributeError, ValueError):
+        return None
+    candidates = [(i, e) for i, e in enumerate(entries) if isinstance(e, dict) and L_ENTRY in e and L_BALANCE in e
+                  and (owners is None or _u32(e.get(L_OWNER, 0)) in owners)]
+    if not candidates:
+        return None
+    i, entry = max(candidates, key=lambda c: c[1][L_ENTRY]) if owners else candidates[-1]
+    return [SCRIPT_BLOCK, f"$0x{SEC_LEDGER:08x}", K_BOOK, list_key, i], entry
+
+
+def set_account(doc: JsavDocument, character: int, kind: str, amount: int) -> dict:
+    """Set checking, savings or the safehouse stash for one protagonist.
+
+    Only money rows that already exist are changed (no rows are added), filling the account's boxes in the game's own
+    order and emptying money the game would not spend. Balance stats and the account's newest ledger entry follow."""
+    if kind not in ("checking", "savings", "stash"):
+        raise EditError("bad_request", "Unknown account.")
+    amount = int(amount)
+    inventory = Inventory(doc)
+    if kind == "stash":
+        boxes, foreign = _stash_boxes(inventory, character), 0
+    else:
+        root, table = (CHECKING_ITEM, CHECKING_BOXES) if kind == "checking" else (SAVINGS_ITEM, SAVINGS_BOXES)
+        boxes, foreign = _boxes(inventory, character, root, table)
+    editable = [b for b in boxes if b.money_rows]
+    if not editable:
+        raise EditError("account_layout", "This account has no money slots in this save yet. Earn or deposit a little "
+                                          "in game first, then edit it here.")
+    limit = sum(b.cap for b in editable)
+    if not 0 <= amount <= limit:
+        raise EditError("out_of_range", f"This save can hold between $0 and ${limit:,} here. The game raises the limit "
+                                        "as the story goes on.")
+    if foreign:
+        raise EditError("account_layout", "This account holds money in boxes the game doesn't spend from (left by "
+                                          "another editor). Nothing was changed.")
+    old_spendable = sum(b.amount for b in boxes)
+    left = amount
+    for box in editable:
+        target = min(box.cap, left)
+        left -= target
+        first, extras = box.money_rows[0], box.money_rows[1:]
+        current = inventory.items[character][first].quantity
+        if current != target:
+            doc.set_value(inventory.index, inventory.path(character, first), target, expect=current)
+            inventory.items[character][first].quantity = target
+        for extra in extras:
+            q = inventory.items[character][extra].quantity
+            if q:
+                doc.set_value(inventory.index, inventory.path(character, extra), 0, expect=q)
+                inventory.items[character][extra].quantity = 0
+    delta = amount - old_spendable
+    stats = Stats(doc)
+    mirrored = []
+    owner = character + 1
+    stat_name = {"checking": STAT_BANK, "savings": STAT_SAVINGS, "stash": STAT_STASH}[kind]
+    for base in (stat_name, STAT_COMBINED) if kind != "savings" else (stat_name,):
+        row = stats.find(base, owner)
+        if row is None:
+            continue
+        new_value = amount if base == stat_name and kind != "checking" else int(row.value) + delta
+        if base == stat_name and kind == "checking" and int(row.value) < old_spendable:
+            new_value = amount
+        stats.set(row.group, row.row, max(0, new_value), expect=row.value, allow_protected=True)
+        mirrored.append(base)
+    ledger = None
+    if kind in ("checking", "savings"):
+        found = _ledger_newest(doc, LEDGER_CHECKING if kind == "checking" else LEDGER_SAVINGS,
+                               PROTAGONIST_OWNERS if kind == "checking" else None)
+        if found:
+            path, entry = found
+            index = doc.index_of(SEC_LEDGER)
+            new_delta = int(entry[L_DELTA]) + amount - int(entry[L_BALANCE])
+            doc.set_value(index, path + [L_DELTA], new_delta, expect=entry[L_DELTA])
+            doc.set_value(index, path + [L_BALANCE], amount, expect=entry[L_BALANCE])
+            ledger = "updated"
+    return {"changed": delta != 0, "from": old_spendable, "to": amount, "mirroredStats": mirrored, "ledger": ledger}
 
 
 def set_cash(doc: JsavDocument, character: int, amount: int) -> dict:

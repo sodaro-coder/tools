@@ -8,7 +8,7 @@ Reviewed 13 December 2026. This matrix separates documented platform features fr
 
 STUMF opens Xbox Series story saves (the ASAV container, version 2), edits them in place and, on Windows, downloads and sends them back through Xbox cloud storage using the Xbox app's own sign-in. Uploads are only made when the cloud copy is unchanged since download, and every file is read back and compared afterwards. It is not a Microsoft-supported save-editing API.
 
-Editing areas in 1.0: cash (with balance-stat mirroring), ammo and stackable items, every stat in the stats table, and an advanced raw-value editor. Bank and Family Savings are shown read-only until verified on real saves.
+Editing areas: cash, BuckMe checking, Family Savings and the safehouse stash (with balance-stat and ledger mirroring), ammo and stackable items, every stat in the stats table, and an advanced raw-value editor.
 
 - Online mode: not supported and never will be.
 
