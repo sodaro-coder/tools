@@ -25,7 +25,7 @@ The application is designed for a Windows 11 laptop with an Intel Celeron N5095 
 - Read-only, bounded scan of user-provided accessible files and Story Mode save copies.
 - ASCII/UTF-16LE string extraction with keyword categories for markets, phone apps, abilities, economy, unlocks and world flags.
 - Per-file SHA-256, byte offsets and exportable JSON evidence report.
-- One-click download of curated save/game research TSVs from a public MIT-licensed database, with source URL and SHA-256 manifest.
+- One-click download of one or all curated save/game research TSVs from a public MIT-licensed database, with per-file source URL and SHA-256 manifest.
 - Streaming search of the downloaded or user-provided GTA VI hash TSV (million-row databases are not loaded into RAM).
 - Links to public GTA VI hash database, phone-system research, RPF9 format notes and open questions.
 - Does not decrypt protected archives, patch game files or claim keyword hits prove an in-game feature.
