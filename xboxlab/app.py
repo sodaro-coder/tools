@@ -227,6 +227,15 @@ class XboxLabApp(tk.Tk):
         ttk.Button(actions, text="Choose GTA VI research folder", command=self.choose_forensics_folder).pack(side="left", padx=(0, 8))
         ttk.Button(actions, text="Scan selected folder", command=self.run_forensics_scan).pack(side="left", padx=(0, 8))
         ttk.Button(actions, text="Export JSON report", command=self.export_forensics_report).pack(side="left")
+        refs = ttk.Frame(self.forensics_tab)
+        refs.pack(fill="x", pady=(0, 8))
+        for label, url in (
+            ("1.73M GTA VI hash database", "https://github.com/NotHGM/gta6-hash-database"),
+            ("Phone-system research", "https://kerosene.gg/research/handbook/phone/"),
+            ("RPF9 file-format notes", "https://kerosene.gg/research/formats/"),
+            ("Open research questions", "https://kerosene.gg/research/handbook/open-questions/"),
+        ):
+            ttk.Button(refs, text=label, command=lambda target=url: webbrowser.open(target)).pack(side="left", padx=(0, 6))
         self.forensics_root = None
         self.forensics_report = None
         columns = ("category", "file", "offset", "encoding", "evidence")
