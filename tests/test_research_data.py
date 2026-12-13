@@ -44,7 +44,7 @@ class ResearchDataTests(unittest.TestCase):
     def test_download_all_processes_catalog(self):
         payload = b"hash\tname\n0x1234\tentry\n"
         with tempfile.TemporaryDirectory() as tmp:
-            with patch("xboxlab.research_data.urllib.request.urlopen", return_value=Response(payload)):
+            with patch("xboxlab.research_data.urllib.request.urlopen", side_effect=lambda *args, **kwargs: Response(payload)):
                 result = download_all_datasets(destination_root=Path(tmp))
             self.assertEqual(result["downloaded_count"], len(DATASETS))
             self.assertEqual(result["error_count"], 0)
