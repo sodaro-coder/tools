@@ -144,7 +144,7 @@ The application is intentionally conservative with memory. The actual packaged b
 
 ## GTA VI hidden-system research
 
-See [GTA VI Save & File Forensics](docs/GTA_VI_FORENSICS.md) and [sourced public findings](research/gta6_public_findings.json) for the read-only scanner, evidence protocol, phone-app discoveries and unresolved market hypothesis. Current public research identifies a broad phone app ecosystem (including WhatUp, payments, fitness, gallery, Snapmatic/social, news, weather, property and settings) and a large save/hash database. A working stock/crypto market is not yet confirmed; it remains an explicit research hypothesis.
+See [GTA VI Save & File Forensics](docs/GTA_VI_FORENSICS.md) and [sourced public findings](research/gta6_public_findings.json) for the read-only scanner, evidence protocol, phone-app discoveries and unresolved market hypothesis. Current public research identifies a broad phone app ecosystem (including WhatUp, payments, fitness, gallery, Snapmatic/social, news, weather, property and settings) and a large save/hash database. A working stock/crypto market is not yet confirmed; it remains an explicit research hypothesis. For archive-level inspection, the app links to SparkIV, an independent and highly experimental RPF9 viewer; it is not bundled or treated as verified.
 
 ## Research sources
 
