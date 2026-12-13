@@ -21,7 +21,8 @@ The **GTA VI Forensics** tab performs a bounded, read-only scan of an explicitly
 4. Tags candidate strings against research categories.
 5. Records file path, byte offset, encoding and the matching text.
 6. Exports a JSON report without overwriting an existing file.
-7. Searches a user-selected local TSV hash database line-by-line, returning identifiers and confidence/provenance columns without loading a million-row corpus into RAM.
+7. Downloads curated public save/game TSV datasets from an allowlisted MIT-licensed source into the user's local app-data cache, recording URL, timestamp and SHA-256.
+8. Searches a selected TSV hash database line-by-line, returning identifiers and confidence/provenance columns without loading a million-row corpus into RAM.
 
 Default safety limits: 20,000 files, 128 MiB per file, 512 MiB total input. The scan does not modify source files.
 
