@@ -10,6 +10,10 @@ from pathlib import Path
 
 OFFICIAL_PROJECT_URL = "https://github.com/NotHGM/save-garage"
 OFFICIAL_RELEASE_URL = OFFICIAL_PROJECT_URL + "/releases/latest"
+OFFICIAL_FEATURES_URL = "https://savegarage.dev/features"
+VICKI_GUIDE_URL = "https://savegarage.dev/play-as-characters"
+XBOX_GUIDE_URL = "https://savegarage.dev/guide"
+CHANGELOG_URL = "https://savegarage.dev/changelog"
 
 
 def find_installations() -> list[Path]:
@@ -22,7 +26,7 @@ def find_installations() -> list[Path]:
     home = Path.home()
     roots.extend([home / "Downloads", home / "Desktop", home / "Applications"])
     candidates: list[Path] = []
-    names = ("Save Garage.exe", "SaveGarage.exe", "Start Save Garage.bat")
+    names = ("Save Garage.exe", "SaveGarage.exe", "Start Save Garage.bat", "Start Save Garage.cmd")
     for root in roots:
         if not root.exists():
             continue
