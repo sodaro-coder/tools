@@ -312,21 +312,45 @@ class XboxLabApp(tk.Tk):
 
     def _games_view(self) -> None:
         columns = ("game", "platform", "capability", "evidence")
-        tree = ttk.Treeview(self.games_tab, columns=columns, show="headings")
-        for col, width in (("game", 210), ("platform", 160), ("capability", 220), ("evidence", 390)):
+        tree = ttk.Treeview(self.games_tab, columns=columns, show="headings", height=12)
+        for col, width in (("game", 190), ("platform", 145), ("capability", 175), ("evidence", 430)):
             tree.heading(col, text=col.title())
             tree.column(col, width=width, anchor="w")
         tree.pack(fill="both", expand=True)
         rows = [
-            ("GTA VI Story Mode", "Xbox Series X|S", "EXPERIMENTAL", "Save Garage documents Windows cloud-save write-back; independently verify before use."),
-            ("GTA Online", "Xbox Series X|S", "NOT AVAILABLE", "No verified retail mod-menu or local save-injection route; online profile is service-managed."),
-            ("Ready or Not", "Xbox console", "OFFICIAL EDITOR", "Mission Editor supports in-game variable/AI customization; console arbitrary mods unsupported."),
-            ("Minecraft Bedrock", "Xbox console", "SUPPORTED PATHS", "Use platform-supported add-ons and worlds; PC mod loaders are not console installers."),
+            ("GTA VI Story Mode", "Xbox Series X|S", "EXPERIMENTAL", "Save Garage 1.60.1 cloud-save workflow on Windows; Story Mode only."),
+            ("GTA Online", "Xbox Series X|S", "NOT SUPPORTED", "No retail mod menu or save injection; online profile is service-managed."),
+            ("GTA V Story Mode", "Xbox Series X|S", "UNKNOWN", "Public save editors found are PC-only; no verified Xbox Series editor."),
+            ("Ready or Not", "Xbox Series X|S", "NO CONSOLE MODS", "Developer says console mods are unsupported; use the in-game Mission Editor."),
+            ("Minecraft Bedrock", "Xbox Series X|S", "SUPPORTED ADD-ONS", "Marketplace resource/behavior packs and supported Realm workflows."),
+            ("Xbox Developer Mode", "Xbox console", "DOCUMENTED", "Separate development environment; it does not inject mods into Retail games."),
         ]
         for row in rows:
             tree.insert("", "end", values=row)
-        ttk.Label(self.games_tab, text="Evidence status is intentionally conservative. Open the README for source links and scope notes.",
-                  style="Muted.TLabel").pack(anchor="w", pady=(12, 0))
+        sources = {
+            "GTA VI Story Mode": "https://savegarage.dev/features",
+            "GTA Online": "https://support.rockstargames.com/",
+            "GTA V Story Mode": "https://support.rockstargames.com/articles/4qpoUBQQGvZO3p1MXhHMA9/migrating-your-gtav-story-mode-save-game-from-playstation-4-or-xbox-one-to-playstation-5-or-xbox-series-x-s",
+            "Ready or Not": "https://voidinteractive.net/vol-85-ready-or-not-development-briefing/",
+            "Minecraft Bedrock": "https://help.minecraft.net/hc/en-us/articles/24120525083533",
+            "Xbox Developer Mode": "https://learn.microsoft.com/en-us/windows/uwp/xbox-apps/frequently-asked-questions",
+        }
+        def open_selected_source(_event=None) -> None:
+            selection = tree.selection()
+            if not selection:
+                return
+            game = tree.item(selection[0], "values")[0]
+            webbrowser.open(sources[game])
+        tree.bind("<Double-1>", open_selected_source)
+        actions = ttk.Frame(self.games_tab)
+        actions.pack(fill="x", pady=(10, 0))
+        ttk.Button(actions, text="Open selected official source", command=open_selected_source).pack(side="left")
+        ttk.Button(actions, text="Full capability research", command=lambda: webbrowser.open(
+            "https://github.com/sodaro-coder/tools/blob/main/docs/XBOX_GAME_MATRIX.md"
+        )).pack(side="left", padx=(8, 0))
+        ttk.Label(self.games_tab,
+                  text="Double-click a game to open its source. UNKNOWN means no reliable compatibility proof; it does not mean impossible.",
+                  style="Muted.TLabel", wraplength=900).pack(anchor="w", pady=(10, 0))
 
     def _device_view(self) -> None:
         ttk.Label(self.device_tab, text="TESTED DEVICE BASELINE", style="Title.TLabel").pack(anchor="w")
