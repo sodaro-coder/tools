@@ -61,7 +61,7 @@ def download_dataset(label: str, destination_root: Path | None = None) -> dict[s
         raise ValueError("Dataset exceeded the 25 MiB download safety limit.")
     if not content or b"\x00" in content:
         raise ValueError("Downloaded dataset is empty or not a plain text TSV.")
-    text_sample = content[:4096].decode("utf-8-sig", errors="strict")
+    text_sample = content[:4096].decode("utf-8-sig", errors="replace")
     if "\t" not in text_sample and "\n" not in text_sample:
         raise ValueError("Downloaded file does not look like a tab-separated text dataset.")
 
