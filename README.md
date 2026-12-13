@@ -47,7 +47,7 @@ The application is designed for a Windows 11 laptop with an Intel Celeron N5095 
 
 Save Garage is a separate upstream project. The STUMF app currently provides a focused launcher and companion workflow; it does not bundle or rebrand the upstream editor source.
 
-The upstream site reported Save Garage **1.58.0 (11 December 2026)** when this research note was prepared. Check the official release page for current builds.
+The latest upstream release checked on 13 December 2026 is Save Garage **1.60.1**. Version 1.60.1 is a hotfix for save removal, settings recovery, slow downloads and tattoo-removal behavior; 1.60.0 also refreshed the Wardrobe preview, added built-in HD car models and expanded editor workflows. Check the official release page for current builds.
 
 **Vicki appearance preset:** Save Garage's Play as another character feature applies Vicki's face, hair, skin, body shape and tattoo to Lucia, with outfit and render-cache data. The result is intended to persist in the save and can be reverted. Lucia remains the story character: voice, missions, phone, stats and abilities remain Lucia's. The feature is experimental.
 
@@ -70,7 +70,7 @@ Official resources:
 - No claim that a PC mod, save editor or Dev Mode app can be installed directly into Retail Mode.
 - No claim that experimental or community-reported techniques are independently verified here.
 
-The app focuses on local file safety and documented workflows. A game feature is only marked VERIFIED after direct reproduction on the stated hardware/game/tool versions with evidence.
+The app focuses on local file safety and documented workflows. Save Garage is a separate editor and may use substantially more memory than this lightweight companion. A game feature is only marked VERIFIED after direct reproduction on the stated hardware/game/tool versions with evidence.
 
 ## Install and run from source
 
