@@ -71,11 +71,20 @@ class XboxLabApp(tk.Tk):
         ttk.Label(self, textvariable=self.status, padding=(22, 8), foreground="#91a4ba").pack(fill="x")
 
     def _savegarage_view(self) -> None:
-        ttk.Label(self.savegarage_tab, text="GTA VI  /  STORY MODE", style="Title.TLabel").pack(anchor="w")
-        ttk.Label(self.savegarage_tab, text="Your Xbox-focused command center for saves, character looks, vehicles and progression.",
+        canvas = tk.Canvas(content, bg="#10141c", highlightthickness=0)
+        scrollbar = ttk.Scrollbar(content, orient="vertical", command=canvas.yview)
+        canvas.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side="right", fill="y")
+        canvas.pack(side="left", fill="both", expand=True)
+        content = ttk.Frame(canvas, padding=(0, 0, 8, 0))
+        window_id = canvas.create_window((0, 0), window=content, anchor="nw")
+        content.bind("<Configure>", lambda _event: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>", lambda event: canvas.itemconfigure(window_id, width=event.width))
+        ttk.Label(content, text="GTA VI  /  STORY MODE", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(content, text="Your Xbox-focused command center for saves, character looks, vehicles and progression.",
                   style="Muted.TLabel").pack(anchor="w", pady=(4, 14))
 
-        hero = ttk.Frame(self.savegarage_tab, style="Panel.TFrame", padding=16)
+        hero = ttk.Frame(content, style="Panel.TFrame", padding=16)
         hero.pack(fill="x", pady=(0, 12))
         ttk.Label(hero, text="SAVE GARAGE  •  OFFICIAL EDITING ENGINE",
                   font=("Segoe UI Semibold", 15), background="#171e29",
@@ -90,9 +99,9 @@ class XboxLabApp(tk.Tk):
         self.sg_status = tk.StringVar(value="Checking for an existing installation…")
         ttk.Label(hero, textvariable=self.sg_status, style="Muted.TLabel").pack(anchor="w", pady=(10, 0))
 
-        ttk.Label(self.savegarage_tab, text="FEATURE CONTROL DECK",
+        ttk.Label(content, text="FEATURE CONTROL DECK",
                   font=("Segoe UI Semibold", 12), foreground="#a9c9e8").pack(anchor="w", pady=(2, 8))
-        deck = ttk.Frame(self.savegarage_tab)
+        deck = ttk.Frame(content)
         deck.pack(fill="x", pady=(0, 10))
         cards = [
             ("01  CHARACTER LOOKS", "Vicki, Mandy and other looks for Lucia. Only selected looks are console-tested; this changes appearance, not story identity.", "Vicki / character guide", VICKI_GUIDE_URL),
@@ -112,7 +121,7 @@ class XboxLabApp(tk.Tk):
         deck.columnconfigure(0, weight=1)
         deck.columnconfigure(1, weight=1)
 
-        guide = ttk.Frame(self.savegarage_tab, style="Panel.TFrame", padding=14)
+        guide = ttk.Frame(content, style="Panel.TFrame", padding=14)
         guide.pack(fill="x", pady=(0, 10))
         ttk.Label(guide, text="THE SAFE XBOX ROUTE", font=("Segoe UI Semibold", 12),
                   background="#171e29", foreground="#f3f6fb").pack(anchor="w")
@@ -128,13 +137,13 @@ class XboxLabApp(tk.Tk):
                       background="#171e29", foreground="#e8edf5", width=22).pack(side="left", anchor="n")
             ttk.Label(row, text=detail, style="Muted.TLabel", wraplength=700).pack(side="left", fill="x", expand=True)
 
-        warning = tk.Label(self.savegarage_tab,
+        warning = tk.Label(content,
             text="EXPERIMENTAL XBOX SUPPORT  ·  Windows only. Story Mode saves only — never GTA Online. Vicki is an appearance swap on Lucia, not a new playable story character. Back up first; never interrupt cloud write-back.",
             bg="#382b1b", fg="#ffdca6", padx=12, pady=10, justify="left", wraplength=900)
         warning.pack(fill="x", pady=(2, 0))
         self.refresh_savegarage_status()
 
-        panel = ttk.Frame(self.savegarage_tab, style="Panel.TFrame", padding=16)
+        panel = ttk.Frame(content, style="Panel.TFrame", padding=16)
         panel.pack(fill="x", pady=(0, 14))
         ttk.Label(panel, text="Save Garage companion", font=("Segoe UI Semibold", 15),
                   background="#171e29", foreground="#f3f6fb").pack(anchor="w")
@@ -148,7 +157,7 @@ class XboxLabApp(tk.Tk):
         self.sg_status = tk.StringVar(value="Checking for an existing installation…")
         ttk.Label(panel, textvariable=self.sg_status, style="Muted.TLabel").pack(anchor="w", pady=(12, 0))
 
-        steps = ttk.Frame(self.savegarage_tab, style="Panel.TFrame", padding=16)
+        steps = ttk.Frame(content, style="Panel.TFrame", padding=16)
         steps.pack(fill="both", expand=True)
         ttk.Label(steps, text="Simple Xbox workflow", font=("Segoe UI Semibold", 14),
                   background="#171e29", foreground="#f3f6fb").pack(anchor="w", pady=(0, 10))
@@ -171,7 +180,7 @@ class XboxLabApp(tk.Tk):
                       background="#171e29", foreground="#f3f6fb").pack(anchor="w")
             ttk.Label(words, text=detail, style="Muted.TLabel", wraplength=760).pack(anchor="w", pady=(2, 0))
 
-        warning = tk.Label(self.savegarage_tab,
+        warning = tk.Label(content,
             text="IMPORTANT  ·  Xbox support is experimental. This edits GTA VI STORY MODE saves, not GTA Online. "
                  "Never interrupt cloud write-back or edit your only copy.",
             bg="#382b1b", fg="#ffdca6", padx=12, pady=10, justify="left", wraplength=900)
