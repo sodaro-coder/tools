@@ -90,6 +90,8 @@ def verify_backup(backup_path: Path) -> dict[str, Any]:
     if not backup_path.is_file():
         raise ValueError("Backup must be a regular file.")
     manifest_path = backup_path.parent / "manifest.json"
+    if manifest_path.is_symlink():
+        raise ValueError("Backup manifest must not be a symbolic link.")
     if not manifest_path.is_file():
         raise ValueError("No manifest found beside this backup; it cannot be verified by the Save Vault.")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -126,8 +128,8 @@ def restore_backup(backup_path: Path, destination: Path) -> Path:
             created = True
             shutil.copyfileobj(source_stream, destination_stream, length=1024 * 1024)
             destination_stream.flush()
-        if sha256_file(backup_path) != sha256_file(destination):
-            raise IOError("Export verification failed; incomplete copy was removed.")
+        if sha256_file(destination) != evidence["actual_sha256"]:
+            raise IOError("Export verification failed; copied file no longer matches the verified manifest hash.")
         return destination.resolve()
     except Exception:
         if created:
