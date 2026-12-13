@@ -13,7 +13,7 @@ from .core import create_backup, inspect_file, compare_files, parse_json_file, l
 from .vault import discover_backups
 from .forensics import scan_research_files, write_scan_report
 from .hashdb import search_tsv_database
-from .research_data import DATASETS, download_dataset
+from .research_data import DATASETS, download_dataset, download_all_datasets
 from .savegarage import (OFFICIAL_RELEASE_URL, OFFICIAL_PROJECT_URL, OFFICIAL_FEATURES_URL, VICKI_GUIDE_URL, XBOX_GUIDE_URL, CHANGELOG_URL, find_installations, launch_save_garage)
 
 
@@ -246,6 +246,7 @@ class XboxLabApp(tk.Tk):
         self.forensics_report = None
         self.forensics_running = False
         self.hashdb_path = None
+        self.dataset_download_running = False
         lookup = ttk.Frame(self.forensics_tab, style="Panel.TFrame", padding=8)
         lookup.pack(fill="x", pady=(0, 8))
         ttk.Button(lookup, text="Choose local hash TSV", command=self.choose_hash_database).pack(side="left", padx=(0, 8))
@@ -255,7 +256,8 @@ class XboxLabApp(tk.Tk):
         self.dataset_var = tk.StringVar(value="Save JSON keys")
         ttk.Combobox(lookup, textvariable=self.dataset_var, values=list(DATASETS.keys()),
                      state="readonly", width=25).pack(side="left", padx=(0, 6))
-        ttk.Button(lookup, text="Download dataset", command=self.download_research_dataset).pack(side="left")
+        ttk.Button(lookup, text="Download dataset", command=self.download_research_dataset).pack(side="left", padx=(0, 6))
+        ttk.Button(lookup, text="Download ALL datasets", command=self.download_all_research_datasets).pack(side="left")
         self.hash_status = tk.StringVar(value="Download a curated public TSV dataset or choose one you already have. Searches stream without loading the full database into RAM.")
         ttk.Label(self.forensics_tab, textvariable=self.hash_status, style="Muted.TLabel").pack(anchor="w", pady=(0, 6))
         columns = ("category", "file", "offset", "encoding", "evidence")
@@ -275,6 +277,9 @@ class XboxLabApp(tk.Tk):
 
 
     def download_research_dataset(self) -> None:
+        if self.dataset_download_running:
+            return
+        self.dataset_download_running = True
         label = self.dataset_var.get()
         self.hash_status.set(f"Downloading {label} from the public research repository…")
         self.status.set("Downloading public GTA VI research dataset…")
@@ -289,15 +294,45 @@ class XboxLabApp(tk.Tk):
         threading.Thread(target=worker, daemon=True, name="GTA-VI-Research-Download").start()
         self.after(100, self._poll_dataset_download, result_queue)
 
+    def download_all_research_datasets(self) -> None:
+        if self.dataset_download_running:
+            return
+        self.dataset_download_running = True
+        self.hash_status.set("Downloading the full curated GTA VI save/game research TSV catalog…")
+        self.status.set("Downloading all curated research datasets…")
+        result_queue: queue.Queue = queue.Queue(maxsize=1)
+
+        def worker() -> None:
+            try:
+                result_queue.put(("ok", download_all_datasets()))
+            except Exception as exc:
+                result_queue.put(("error", str(exc)))
+
+        threading.Thread(target=worker, daemon=True, name="GTA-VI-Research-Bulk-Download").start()
+        self.after(100, self._poll_dataset_download, result_queue)
+
     def _poll_dataset_download(self, result_queue: queue.Queue) -> None:
         try:
             status, payload = result_queue.get_nowait()
         except queue.Empty:
             self.after(100, self._poll_dataset_download, result_queue)
             return
+        self.dataset_download_running = False
         if status != "ok":
             self.hash_status.set(f"Download failed: {payload}")
             self.status.set("Research dataset download failed")
+            return
+        if "downloaded" in payload:
+            preferred = next((item for item in payload["downloaded"] if item["dataset"] == "Save JSON keys"),
+                             payload["downloaded"][0] if payload["downloaded"] else None)
+            if preferred:
+                self.hashdb_path = Path(preferred["path"])
+            self.hash_status.set(
+                f"Downloaded {payload['downloaded_count']} of {payload['downloaded_count'] + payload['error_count']} datasets · "
+                f"{payload['error_count']} errors · cache: {payload['cache_dir']}. "
+                "Choose a dataset from the dropdown, download it, or select a local TSV to search."
+            )
+            self.status.set("Curated research dataset batch finished")
             return
         self.hashdb_path = Path(payload["path"])
         self.hash_status.set(
