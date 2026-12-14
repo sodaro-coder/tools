@@ -130,6 +130,28 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(view["characters"][0]["owned"]["clothing"], 2)
         self.call("POST", "/api/save/close")
 
+    def test_playas_and_undress_routes(self):
+        import playas_save
+        status, _ = self.call("POST", "/api/save/open?name=SARC0003", asav(body=playas_save.jsav()))
+        self.assertEqual(status, 200)
+        status, v = self.call("GET", "/api/save/playas")
+        self.assertEqual((status, v["available"], v["wearing"]), (200, True, None), v)
+        status, bad = self.call("POST", "/api/save/playas", {"action": "wear", "look": "vicki"})
+        self.assertEqual((status, bad.get("error")), (400, "experimental_off"), bad)
+        status, r = self.call("POST", "/api/save/playas", {"action": "wear", "look": "vicki", "experimental": True})
+        self.assertEqual(status, 200, r)
+        self.assertEqual((r["playas"]["wearing"], r["playas"]["kept"]), ("vicki", True))
+        status, r = self.call("POST", "/api/save/playas", {"action": "putback"})
+        self.assertEqual((status, r["playas"]["wearing"]), (200, None), r)
+        status, r = self.call("POST", "/api/save/wardrobe", {"action": "undress", "who": "jason", "experimental": True})
+        self.assertEqual(status, 200, r)
+        self.assertGreaterEqual(r["removed"], 1)
+        for _ in range(3):
+            self.call("POST", "/api/save/undo")
+        status, v = self.call("GET", "/api/save/playas")
+        self.assertIsNone(v["wearing"])
+        self.call("POST", "/api/save/close")
+
     def test_bank_gear_character_routes_and_undo(self):
         status, _ = self.call("POST", "/api/save/open?name=SARC0003", asav())
         self.assertEqual(status, 200)

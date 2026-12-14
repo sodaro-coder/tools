@@ -11,7 +11,7 @@ from typing import Any
 
 from . import container
 from .container import SaveFormatError, SaveKeys
-from . import arsenal, bank, character as character_mod, completion, gear, garage, wardrobe, world
+from . import arsenal, bank, character as character_mod, completion, gear, garage, playas, wardrobe, world
 from .editors import Inventory, Stats, set_account, set_cash
 from .jsav import EditError, JsavDocument, browse, search
 
@@ -296,6 +296,9 @@ class SaveSession:
         elif action == "tattoos":
             out = wardrobe.tattoos(self.doc, who, list(d.get("add") or []), list(d.get("remove") or []))
             label = f"{name}: tattoos +{len(out['added'])} −{len(out['removed'])}"
+        elif action == "undress":
+            out = wardrobe.undress(self.doc, who, experimental)
+            label = f"{name}: took off every piece of clothing"
         elif action == "outfit":
             sub = str(d.get("do", ""))
             out = wardrobe.outfits(self.doc, who, sub, d, experimental)
@@ -304,6 +307,42 @@ class SaveSession:
             raise EditError("bad_request", "Unknown wardrobe action.")
         if any(a.text != b for a, b in zip(self.doc.sections, snapshot)):
             self._record("Wardrobe", label, snapshot)
+        return out
+
+    # Kept copies for "Put Lucia back" live on this PC, named by the PlayerAppearance text the look left, so they
+    # still fit after the save is written, closed and opened again. Tests point playas_root somewhere else.
+    playas_root: Path | None = None
+
+    def _kept_path(self) -> Path:
+        return (self.playas_root or data_dir() / "playas") / f"{playas.fingerprint(self.doc)}.json"
+
+    def _kept(self) -> dict | None:
+        try:
+            return json.loads(self._kept_path().read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+
+    def playas(self) -> dict:
+        return playas.view(self.doc, kept=self._kept() is not None)
+
+    def playas_edit(self, action: str, d: dict) -> dict:
+        """Wear another character's look on Lucia, or put her own look back; recorded for undo either way."""
+        snapshot = self._snapshot()
+        if action == "wear":
+            out = playas.wear(self.doc, str(d.get("look", "")), keep_clothes=bool(d.get("keepClothes")),
+                              experimental=bool(d.get("experimental")))
+            _write_private(self._kept_path(), json.dumps(out.pop("kept")))
+            label = f"Lucia: playing as {out['name']}"
+        elif action == "putback":
+            kept = self._kept()
+            if kept is None:
+                raise EditError("restore_missing", "STUMF has no kept copy of Lucia's own look for this save. Open "
+                                                   "the original from the Save Vault to get her look back.")
+            out = playas.put_back(self.doc, kept)
+            label = "Lucia: own look back"
+        else:
+            raise EditError("bad_request", "Unknown play-as action.")
+        self._record("Play as", label, snapshot)
         return out
 
     def completion(self) -> dict:

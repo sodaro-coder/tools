@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.0 — Play as another character, take off all clothes
+
+- Wardrobe tab → **Play as another character** (experimental): Lucia wears Vicki's, Mandy's, Sexyy Red's or Valentina's whole look, written the way working community play-as saves do it. Only Lucia's PlayerAppearance entry changes and the game still loads her as Lucia: her face, hair and body kits are swapped for the look's in the three face records, the outfit she has on gets the look's drawn pieces and clothes (or keeps her own clothes if you tick that), both outfit pointers point at it, and the render cache is laid out as the game writes it. Her skin overlays, teeth, eye caps, make-up and tattoos stay.
+- **Put Lucia back**: before a look is written STUMF keeps the exact text of everything it changes, on this PC only, so her own look comes back byte for byte, also after the save has been written and opened again. If her looks changed in between, STUMF refuses rather than guess.
+- Wardrobe tab → **Take off all clothes** (experimental), for Lucia or Jason: every catalogue garment comes out of every look the game draws and no wardrobe garment stays marked worn. Hair, tattoos, make-up and saved outfits stay and nothing is added, so the game's own base body shows. The game may dress the character again when the save loads.
+- Both go through the batched, verified writer, are checked after writing and show in Changes with undo. New tests on a test save laid out like a game-written one (worn outfit record, both pointers, 23-entry render cache), including every look worn and put back byte for byte. Neither has been confirmed on a console yet.
+
 ## 1.9.0 — Platforms and extras
 
 - **Put the originals back** (Xbox cloud page): every pull now records a restore point (which vault backups hold it, their SHA-256, a one-way account tag). After a send, one click puts the pulled copy back: the backups are re-verified, the account must match, what's in the cloud now is backed up first (so a restore can be undone too), and the files go through the same lock, unchanged check and read-back as a send. Experimental: tested against a simulated service only.

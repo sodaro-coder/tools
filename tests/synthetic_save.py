@@ -354,7 +354,7 @@ def jsav(code: list | None = None, script: list | None = None, foreign: bool = F
     return bytes(body)
 
 
-def asav(version: int = container.XBOX, keys: SaveKeys | None = None) -> bytes:
+def asav(version: int = container.XBOX, keys: SaveKeys | None = None, body: bytes | None = None) -> bytes:
     keys = keys or test_keys()
     header = bytearray(container.HEADER_SIZE)
     header[0:4] = b"ASAV"
@@ -365,7 +365,7 @@ def asav(version: int = container.XBOX, keys: SaveKeys | None = None) -> bytes:
     header[0x128:0x130] = b"SARC0003"
     struct.pack_into("<f", header, 0x158, 42.5)
     struct.pack_into("<I", header, 0x15C, 3)
-    data = jsav()
+    data = body if body is not None else jsav()
     packed = container.lz4_compress(data)
     struct.pack_into("<II", header, 0x18, container.HEADER_SIZE + len(packed), container.HEADER_SIZE + len(data))
     pad = 16 - len(packed) % 16

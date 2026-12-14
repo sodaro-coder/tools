@@ -30,13 +30,16 @@ def self_test() -> int:
     from xboxlab.save import character, gear
     assert len(gear.data()["parts"]) > 1000 and len(gear.data()["variants"]) > 100, "bundled gear data missing"
     assert len(character.data()["stats"]) >= 90, "bundled character data missing"
+    from xboxlab.save import playas
+    assert set(playas.data()["looks"]) >= {"vicki", "mandy"}, "bundled play-as data missing"
+    assert ("POST", "/api/save/playas") in server.ROUTES
     from xboxlab import server_extras, update  # noqa: F401
     from xboxlab.save import diff, emulator, presets  # noqa: F401
     assert presets.story_start_kit()["characters"]["lucia"]["guns"], "arsenal data missing for presets"
     assert emulator.fnv1a64("a") == "af63dc4c8601ec8c"
     assert ("POST", "/api/presets/apply") in server.ROUTES and ("POST", "/api/xbox/restore") in server.ROUTES
-    for asset in ("web/index.html", "web/app.js", "web/app.css", "web/holo.js", "web/garage.js", "web/wardrobe.js", "web/bank.js", "web/gear.js", "web/character.js", "web/completion.js", "web/platforms.js",
-                  "data/garage.json", "data/gear.json", "data/character.json", "data/completion.json", "data/wardrobe.json.gz", "web/fonts/orbitron-latin-900-normal.woff2", "xbox/broker.ps1", "xbox/launch.ps1"):
+    for asset in ("web/index.html", "web/app.js", "web/app.css", "web/holo.js", "web/garage.js", "web/wardrobe.js", "web/bank.js", "web/gear.js", "web/character.js", "web/completion.js", "web/platforms.js", "web/playas.js",
+                  "data/garage.json", "data/gear.json", "data/character.json", "data/completion.json", "data/wardrobe.json.gz", "data/playas.json.gz", "web/fonts/orbitron-latin-900-normal.woff2", "xbox/broker.ps1", "xbox/launch.ps1"):
         from pathlib import Path
         import xboxlab
         assert (Path(xboxlab.__file__).parent / asset).is_file(), asset

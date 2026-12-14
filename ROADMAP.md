@@ -60,8 +60,9 @@ Save Garage tracked at commit `4232e85` (1.60.1). Check https://github.com/NotHG
 ## Wardrobe and looks
 - ✅ Clothing catalogue (add items), unlock all clothing, saved outfits, outfit editor, share codes (1.6.0)
 - ✅ Hair, make-up, tattoos, piercings, nails; barber; fix look after story hairstyle (1.6.0)
-- ⬜ Play as another character (Vicki, Mandy, ...)
-- ⬜ 3D wardrobe
+- 🟡 Play as another character: Lucia as Vicki, Mandy, Sexyy Red or Valentina, with or without her own clothes, and Put Lucia back byte for byte (1.10.0, experimental: written the way working community saves do it, tested on a test save only)
+- 🟡 Take off all clothes: every garment out of the looks the game draws, none left marked worn, hair, tattoos and saved outfits kept (1.10.0, experimental: the game may dress the character again)
+- ⬜ 3D wardrobe (out of scope for now: needs game models STUMF can't ship)
 
 ## STUMF's Mods extras (not in Save Garage)
 - ✅ One app window in STUMF's theme with command palette and keyboard shortcuts

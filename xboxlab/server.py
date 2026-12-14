@@ -441,6 +441,21 @@ def _wardrobe_edit(q, body):
     return {**result, "summary": STATE.session.summary(), "wardrobe": STATE.session.wardrobe()}
 
 
+# 1.10.0: play as another character
+@route("GET", "/api/save/playas")
+def _playas(q, body):
+    return STATE.require_session().playas()
+
+
+@route("POST", "/api/save/playas")
+def _playas_edit(q, body):
+    d = json.loads(body)
+    with STATE.lock:
+        result = STATE.require_session().playas_edit(str(d.get("action", "")), d)
+    return {**result, "summary": STATE.session.summary(), "playas": STATE.session.playas(),
+            "wardrobe": STATE.session.wardrobe()}
+
+
 # 1.8.0: bank extras, weapon gear and the character screen
 @route("GET", "/api/save/bank")
 def _bank(q, body):

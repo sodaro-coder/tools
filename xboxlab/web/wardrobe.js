@@ -60,6 +60,7 @@ async function tabWardrobe(body) {
         <div class="row" style="margin-top:8px"><input class="input" id="w-code" placeholder="STUMF-OUT1-…" style="flex:1"><button class="btn small" id="w-import">Add from code</button><button class="btn primary small" id="w-new">New outfit…</button></div>
       </div>
     </div>
+    <div class="grid-2" id="w-extras" style="margin-top:16px"></div>
     <div class="note" style="margin-top:16px"><strong>Everything here is written the way the game writes it</strong> and checked after writing. Garments added for an outfit go into the wardrobe first. Items marked edited or itemdb were never seen in a game-written save and may be dropped by the game.</div>`;
 
   const send = async (payload, message) => {
@@ -72,6 +73,7 @@ async function tabWardrobe(body) {
   };
   $$("[data-who]", body).forEach((b) => b.onclick = () => { wardrobeUi.who = b.dataset.who; tabWardrobe(body); });
   $("#w-exp").onchange = (e) => { wardrobeUi.exp = e.target.checked; tabWardrobe(body); };
+  wardrobeExtras($("#w-extras", body), who, wardrobeUi.exp, () => tabWardrobe(body));
 
   let timer = null;
   const drawItems = async () => {

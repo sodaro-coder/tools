@@ -733,6 +733,55 @@ def repair_looks(doc: JsavDocument, who: str) -> dict:
     return {"fixed": notes or ["Nothing to fix."]}
 
 
+def _is_clothing(iid: int) -> bool:
+    e = data()["byId"].get(iid)
+    return bool(e) and e.get("kind") == "clothing"
+
+
+def undress(doc: JsavDocument, who: str, experimental: bool = False) -> dict:
+    """Take every piece of clothing off: catalogue clothing kits come out of the character's own look records (every
+    record but the saved-outfit slots, which stay as saved), and no wardrobe row stays marked worn. The game's own
+    base body shows; nothing is added. Experimental: the game may dress the character again when the save loads."""
+    if not experimental:
+        raise EditError("experimental_off", "Taking every piece of clothing off is experimental: tick Experimental first.")
+    ch = _who(who)
+    snap = _snapshot(doc)
+    try:
+        c = Closet(doc, ch)
+        looks = Looks(doc)
+        writer = _Writer(c.view)
+        plan = _KitPlan(looks)
+        removed: set[int] = set()
+        for rec in looks.looks(ch):
+            for n, _ in rec["kits"]:
+                if _is_clothing(n) and plan.drop(rec, n):
+                    removed.add(n)
+        wear = _values(c.view.inv[LISTS[3]][WEAR])
+        flags = _values(c.view.inv[LISTS[3]][F])
+        unmarked = 0
+        for r in c.rows:
+            if r["list"] != 4 or not _is_clothing(r["item"]):
+                continue
+            if int(wear[r["pos"]] or 0):
+                writer.set_column(r["guid"], WEAR, 0)
+                unmarked += 1
+            if flags[r["pos"]]:
+                writer.set_column(r["guid"], F, False)
+        plan.write(writer)
+        writer.verify(c.view)
+        _check_looks(doc, looks, plan.expected())
+        after = Closet(doc, ch)
+        wear2 = _values(after.view.inv[LISTS[3]][WEAR])
+        if any(int(wear2[r["pos"]] or 0) for r in after.rows if r["list"] == 4 and _is_clothing(r["item"])):
+            raise EditError("verify_failed", "A garment is still marked worn, so nothing was changed.")
+    except Exception:
+        _restore(doc, snap)
+        raise
+    n = len(removed)
+    return {"done": [f"{CHARACTERS[ch].title()}: {n} garment(s) taken off" if n or unmarked
+                     else f"{CHARACTERS[ch].title()} already wears no clothing"], "removed": n, "unmarked": unmarked}
+
+
 # ------------------------------------------------------------------------------------------------ tattoos
 def _follow(looks: Looks, ch: int, owned: list[int]) -> list[dict]:
     recs = [r for r in looks.looks(ch) if r["key"] in LOOKS]
