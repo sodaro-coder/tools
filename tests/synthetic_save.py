@@ -45,6 +45,7 @@ def inventory_section() -> bytes:
     M = W[:6]
     V = M + ("$0x3ac987de", "$0xc63eb2eb", "$0x851442d9", "$0xb3d46c50", "$0xa5a2cfed", "$0xd65b1f97", "$0x28ce0fff",
              "$0xfb1eff6a", "$0xb4ca9f4d", "$0xa0481ea1", "$0xcba9e511", "$0x953769aa", "$0x6a775761")
+    WEAR = "$0x9dac6294"
     BOOLS = {"$0x63b44f39", "$0xc84eb3e9", "$0x0882cd47", "$0x590ad213", "$0x953769aa"}
 
     def columns(cols, rows):
@@ -90,6 +91,19 @@ def inventory_section() -> bytes:
                 (base + 61, base + 60, joaat("vehicle_trunk_storage_2"), joaat("slotid_trunk"), 1, False),
                 (base + 62, base + 60, 0x2650B00F, joaat("slotid_vmod_akane_base_tracker"), 1, False),
             ]
+        wd = wardrobe_ids()[n]
+        main += [
+            (base + 70, root, joaat("wardrobe"), joaat("slotid_wardrobe"), 1, False),
+            (base + 71, root, joaat("phone_mod_container"), joaat("slotid_phone_mods"), 1, False),
+            (base + 72, base + 70, wd["style"], 0x68146FBF, 1, False),
+            (base + 73, base + 70, wd["colour"], 0xC428C925, 1, False),
+            (base + 76, base + 70, wd["tattoo"], joaat("slotid_tattoo"), 1, True),
+        ]
+        if n == 1:
+            main += [(base + 74, base + 70, wd["beard"], 0x1EEEB258, 1, False),
+                     (base + 75, base + 70, wd["beardColour"], 0x104DDB0A, 1, False)]
+        garments = [(base + 80, base + 70, wd["garments"][0], wd["garmentSlots"][0], 1, False, 0),
+                    (base + 81, base + 70, wd["garments"][1], wd["garmentSlots"][1], 1, True, 0)]
         knife = joaat("weaponspec_melee_knife_default")
         weapons = [(base + 7, base + 2, knife, joaat("slotid_owned_weapons_0"), 1, False, 0, 0xFFFFFFFF, 0, 0,
                     0xC0000002 + n, True, True, False)]
@@ -99,14 +113,14 @@ def inventory_section() -> bytes:
             vehicles = [(base + 60, base + 52, CAR_ITEM, joaat("slotid_vehicle_0"), 1, False, 0,
                          _s32(joaat("slotid_vehicle_0")), 0x1234, 0, 0, CAR_RECORD, 32, 0, _s32(GARAGE_PROPERTY), 0, 0,
                          True, 0)]
-        lists = [main, vehicles, weapons, [], character]
+        lists = [main, vehicles, weapons, garments, character]
         parents = sorted({r[1] for rows in lists for r in rows})
         out = {"$0x3e226822": 0xC0000002 + n}
         keys = ("$0xfc8f2620", "$0x6ebbccb1", "$0xc500ddf4", "$0x9098d12e", "$0x1085013f")
         items = []
         for li, (key, rows) in enumerate(zip(keys, lists), 1):
             rows = [(r[0], parents.index(r[1])) + tuple(r[2:]) for r in rows]
-            out[key] = columns(W if li == 3 else V if li == 2 else M, rows)
+            out[key] = columns(W if li == 3 else V if li == 2 else M + (WEAR,) if li == 4 else M, rows)
             items += [(pos << 4) | li for pos in range(len(rows))]
         out["$0xd558e4da"] = {"$content": "u64", "$data": parents}
         out["$0xabb1e011"] = {"$content": "u32", "$data": items}
@@ -124,6 +138,7 @@ def unlock_section() -> bytes:
     data = _json.loads((_Path(__file__).resolve().parents[1] / "xboxlab" / "data" / "arsenal.json").read_text())
     ids = [int(c["unlock"], 16) for c in data["cheats"][:5]] + [int(data["storyMarker"], 16),
                                                               int(data["legendary"][0]["kit"], 16)]
+    ids.append(wardrobe_ids()[0]["garments"][0])
     body = {"$0xc17a88eb": {"$content": "int_array", "$data": ids},
             "$0xd681b464": {"$content": "char_array", "$data": [0] * len(ids)}, "$0x56585b94": 0}
     return json.dumps({CODE: {"$0x6df5d2cf": body}}, separators=(",", ":")).encode()
@@ -169,13 +184,77 @@ def vehicles_section() -> bytes:
     return ('{"%s":{"$0x7e56d644":{"$0x74b31be3":[%s]}}}' % (CODE, token)).encode()
 
 
+def wardrobe_ids() -> list[dict]:
+    """Ids the synthetic wardrobes use, picked from STUMF's own catalogue so tests follow it."""
+    from xboxlab.save import wardrobe as w
+    d = w.data()
+    out = []
+    for letter, key in (("L", "lucia"), ("J", "jason")):
+        g = [it for it in d["byId"].values() if it["who"] == letter and it["kind"] == "clothing" and "g" in it["tags"]]
+        g.sort(key=lambda it: it["id"])
+        t = sorted(x["id"] for x in d["tattooById"].values() if x["who"] == letter and x["parlour"] and x["name"])
+        entry = {"garments": [int(g[i]["id"], 16) for i in range(4)], "garmentSlots": [g[i]["slot"] for i in range(4)],
+                 "tattoo": int(t[0], 16), "tattoos": [int(x, 16) for x in t[1:4]],
+                 "style": int(d["barber"]["styles"][key][0][0], 16), "colour": int(d["barber"]["colours"][key][0][0], 16)}
+        if letter == "J":
+            beard = sorted(d["barber"]["beardWorn"])[0]
+            colour = sorted(d["barber"]["beardColourWorn"])[0]
+            entry.update(beard=int(beard, 16), beardKit=int(d["barber"]["beardWorn"][beard], 16),
+                         beardColour=int(colour, 16), beardColourKits=[int(x, 16) for x in [
+                             d["barber"]["beardColourWorn"][colour][0]] + d["barber"]["beardColourWorn"][colour][1]])
+        out.append(entry)
+    return out
+
+
+LOOK_RECORDS = (0x13CBED55, 0x2750D0B2, 0x3DB5F65A, 0xA714BF1A, 0x765D2DBE)
+OUTFIT_SLOTS = (0x563E915A, 0x6D89BEDC, 0x880274E1, 0x9C0B9D3B, 0x9DC7A0B3, 0xA1205245, 0xB8A05664, 0xCA6379EA,
+                0xE251A9C6, 0xFD375F91, 0xFEFD631D)
+
+
+def looks_section() -> bytes:
+    """PlayerAppearance (0x9653b39d): Jason's entry then Lucia's, each with look records and the 11 outfit slots.
+    The base look 0x3db5f65a and 0x13cbed55 hold hair and the owned tattoo; slot 1 holds a player-saved outfit, slot 2
+    a leftover name with no garments."""
+    def kit(n, s=0x44E21C90):
+        return {"$0x65121749": {"$data": "0x%08x" % n}, "$0x3eaddcd7": {"$data": "0x%08x" % s}}
+
+    def rec(key, kits, label=0, flag=0):
+        return {"$key": "0x%08x" % key, "$0xfb5bb20d": kits, "$0x890aca98": [], "$0xce95106e": {"$data": "0x%08x" % label},
+                "$0xd690d968": flag}
+
+    entries = []
+    for n in (1, 0):
+        wd = wardrobe_ids()[n]
+        hair = [kit(wd["style"]), kit(wd["colour"])]
+        if n == 1:
+            hair += [kit(wd["beardKit"])] + [kit(x) for x in wd["beardColourKits"]]
+        records = []
+        for key in LOOK_RECORDS:
+            if key in (0x3DB5F65A, 0x13CBED55):
+                records.append(rec(key, [kit(wd["garments"][1], 0xD0E9DCBF)] + hair + [kit(wd["tattoo"])]))
+            elif key == 0x765D2DBE:
+                records.append(rec(key, [kit(wd["garments"][1])]))
+            else:
+                records.append(rec(key, []))
+        for i, key in enumerate(OUTFIT_SLOTS):
+            if i == 0:
+                records.append(rec(key, [kit(wd["garments"][1])], 0xCBE62F7C))
+            elif i == 1:
+                records.append(rec(key, [], 0xE4CDBFA1))
+            else:
+                records.append(rec(key, []))
+        entries.append({"$key": "0x%08x" % (joaat("player_jason") if n == 1 else joaat("player_lucia")),
+                        "$0x05d6ce7c": records, "$0x6a7e136d": {"$data": "0x00000000"}})
+    return json.dumps({CODE: {"$0x9653b39d": {"$0x32fe6867": entries}}}, separators=(",", ":")).encode()
+
+
 def other_section() -> bytes:
     return json.dumps({"$0x12345678": {"$0x9abcdef0": True, "$0x0bad0bad": [1, 2, 3]}}, separators=(",", ":")).encode()
 
 
 def jsav() -> bytes:
     code = [(0x0635CBD9, stats_section()), (0xD3F59A5E, inventory_section()), (0x6DF5D2CF, unlock_section()),
-            (0x6AC593CA, fog_section()), (0x7E56D644, vehicles_section())]
+            (0x6AC593CA, fog_section()), (0x7E56D644, vehicles_section()), (0x9653B39D, looks_section())]
     script = [(0x12345678, other_section()), (0x6296C122, ledger_section())]
     count = len(code) + len(script)
     body = bytearray(b"JSAV" + struct.pack("<3I", 3, len(code), len(script)) + bytes(20 * count))

@@ -22,7 +22,9 @@ def self_test() -> int:
     assert stats() > 1000, "bundled name table missing"
     from xboxlab.save import garage
     assert len(garage.data()["models"]) > 300, "bundled garage data missing"
-    for asset in ("web/index.html", "web/app.js", "web/app.css", "web/holo.js", "web/garage.js", "data/garage.json", "web/fonts/orbitron-latin-900-normal.woff2", "xbox/broker.ps1", "xbox/launch.ps1"):
+    from xboxlab.save import wardrobe
+    assert len(wardrobe.data()["byId"]) > 5000 and len(wardrobe.data()["tattooById"]) > 700, "bundled wardrobe data missing"
+    for asset in ("web/index.html", "web/app.js", "web/app.css", "web/holo.js", "web/garage.js", "web/wardrobe.js", "data/garage.json", "data/wardrobe.json.gz", "web/fonts/orbitron-latin-900-normal.woff2", "xbox/broker.ps1", "xbox/launch.ps1"):
         from pathlib import Path
         import xboxlab
         assert (Path(xboxlab.__file__).parent / asset).is_file(), asset

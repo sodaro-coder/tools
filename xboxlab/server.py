@@ -397,6 +397,32 @@ def _garage_edit(q, body):
     return {**result, "summary": STATE.session.summary(), "garage": STATE.session.garage()}
 
 
+@route("GET", "/api/save/wardrobe")
+def _wardrobe(q, body):
+    return STATE.require_session().wardrobe()
+
+
+@route("POST", "/api/save/wardrobe")
+def _wardrobe_edit(q, body):
+    d = json.loads(body)
+    with STATE.lock:
+        result = STATE.require_session().wardrobe_edit(str(d.get("action", "")), d)
+    return {**result, "summary": STATE.session.summary(), "wardrobe": STATE.session.wardrobe()}
+
+
+@route("POST", "/api/save/wardrobe/catalogue")
+def _wardrobe_catalogue(q, body):
+    d = json.loads(body)
+    return STATE.require_session().wardrobe_catalogue(str(d.get("who", "")), str(d.get("kind", "")),
+                                                      str(d.get("q", "")))
+
+
+@route("POST", "/api/save/wardrobe/wearable")
+def _wardrobe_wearable(q, body):
+    d = json.loads(body)
+    return STATE.require_session().wardrobe_wearable(str(d.get("who", "")))
+
+
 @route("POST", "/api/save/garage/parts")
 def _garage_parts(q, body):
     d = json.loads(body)

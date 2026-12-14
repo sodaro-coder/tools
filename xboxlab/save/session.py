@@ -11,7 +11,7 @@ from typing import Any
 
 from . import container
 from .container import SaveFormatError, SaveKeys
-from . import arsenal, garage, world
+from . import arsenal, garage, wardrobe, world
 from .editors import Inventory, Stats, set_account, set_cash
 from .jsav import EditError, JsavDocument, browse, search
 
@@ -253,6 +253,49 @@ class SaveSession:
         if done:
             self._record("Garage", label, snapshot)
         return {"done": done}
+
+    def wardrobe(self) -> dict:
+        return wardrobe.view(self.doc)
+
+    def wardrobe_catalogue(self, who: str, kind: str, q: str) -> dict:
+        return wardrobe.catalogue(self.doc, who, kind, q)
+
+    def wardrobe_wearable(self, who: str) -> dict:
+        return {"items": wardrobe.wearable(self.doc, who)}
+
+    def wardrobe_edit(self, action: str, d: dict) -> dict:
+        """One wardrobe change, recorded for undo when it changed the save."""
+        snapshot = self._snapshot()
+        experimental = bool(d.get("experimental"))
+        who = str(d.get("who", ""))
+        name = who.title() or "Wardrobe"
+        if action == "add":
+            out = wardrobe.add_items(self.doc, who, list(d.get("ids") or []), experimental)
+            label = f"{name}: added {len(out['added'])} item(s)"
+        elif action == "unlock":
+            out = wardrobe.unlock_all(self.doc, who, list(d.get("kinds") or []) or None, experimental)
+            label = f"{name}: unlock all ({out['added']} added)"
+        elif action == "remove":
+            out = wardrobe.remove_items(self.doc, who, list(d.get("ids") or []))
+            label = f"{name}: removed {len(out['removed'])} item(s)"
+        elif action == "barber":
+            out = wardrobe.barber(self.doc, who, str(d.get("kind", "")), str(d.get("item", "")))
+            label = f"Barber: {out['done']}"
+        elif action == "repair":
+            out = wardrobe.repair_looks(self.doc, who)
+            label = f"{name}: repair looks"
+        elif action == "tattoos":
+            out = wardrobe.tattoos(self.doc, who, list(d.get("add") or []), list(d.get("remove") or []))
+            label = f"{name}: tattoos +{len(out['added'])} −{len(out['removed'])}"
+        elif action == "outfit":
+            sub = str(d.get("do", ""))
+            out = wardrobe.outfits(self.doc, who, sub, d, experimental)
+            label = f"{name}: outfit {sub}"
+        else:
+            raise EditError("bad_request", "Unknown wardrobe action.")
+        if any(a.text != b for a, b in zip(self.doc.sections, snapshot)):
+            self._record("Wardrobe", label, snapshot)
+        return out
 
     def arsenal(self) -> dict:
         out = arsenal.offers(self.doc)

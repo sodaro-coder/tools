@@ -102,6 +102,34 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(view["count"], 1)
         self.call("POST", "/api/save/close")
 
+    def test_wardrobe_routes_and_undo(self):
+        from synthetic_save import wardrobe_ids
+        lucia = wardrobe_ids()[0]
+        status, _ = self.call("POST", "/api/save/open?name=SARC0003", asav())
+        self.assertEqual(status, 200)
+        status, view = self.call("GET", "/api/save/wardrobe")
+        self.assertEqual(status, 200, view)
+        self.assertEqual(view["characters"][0]["owned"]["clothing"], 2)
+        status, cat = self.call("POST", "/api/save/wardrobe/catalogue", {"who": "lucia", "kind": "clothing", "q": ""})
+        self.assertTrue(cat["items"])
+        status, r = self.call("POST", "/api/save/wardrobe", {"action": "add", "who": "lucia",
+                                                              "ids": ["%08x" % lucia["garments"][2]]})
+        self.assertEqual(status, 200, r)
+        self.assertEqual(r["wardrobe"]["characters"][0]["owned"]["clothing"], 3)
+        status, r = self.call("POST", "/api/save/wardrobe", {"action": "tattoos", "who": "lucia",
+                                                              "add": ["%08x" % lucia["tattoos"][0]]})
+        self.assertEqual(len(r["wardrobe"]["characters"][0]["tattoos"]), 2)
+        status, w = self.call("POST", "/api/save/wardrobe/wearable", {"who": "lucia"})
+        self.assertEqual(len(w["items"]), 3)
+        status, bad = self.call("POST", "/api/save/wardrobe", {"action": "barber", "who": "lucia", "kind": "beard",
+                                                                "item": "00000000"})
+        self.assertEqual(status, 400)
+        self.call("POST", "/api/save/undo")
+        self.call("POST", "/api/save/undo")
+        status, view = self.call("GET", "/api/save/wardrobe")
+        self.assertEqual(view["characters"][0]["owned"]["clothing"], 2)
+        self.call("POST", "/api/save/close")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0 — Wardrobe, barber, tattoos and saved outfits
+
+- New Wardrobe tab for Lucia and Jason: search 5,145 garments, make-up, nails, grillz, piercings and phone mods by name, colour or id, add or remove them, or unlock every item of a kind within the 4,095-item limit. Owned garments hidden in the wardrobe are shown again.
+- Barber: hairstyles, hair colours, Jason's beards and beard colours, story hairstyles and beards, Lucia's brows and lashes. The one barber row is swapped and the hair changes in every look that has it. "Repair looks" fixes extra barber rows and the old hairstyle row left beside a story style.
+- Tattoos: all 772 parlour tattoos (380 Lucia, 392 Jason). The row and the worn kit go in or out together; the newest is marked as the game marks it.
+- Saved outfits: the 11 slots with what's in each, 227 ready outfits, an outfit editor built from owned garments, clear a slot, and `STUMF-OUT1-` share codes. Never more than 10, never the slot the game hides, never the outfit being worn.
+- docs/WARDROBE.md explains the layout.
+
 ## 1.5.0 — Garage, cars and properties
 
 - New Garage tab. See every car (where it's parked, plate, trunk, paint, trackers, condition) against the 40-vehicle limit.
