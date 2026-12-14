@@ -102,6 +102,7 @@ const PAGES = [
   ["editor", "Save editor", "edit"],
   ["xbox", "Xbox cloud", "cloud"],
   ["vault", "Save vault", "vault"],
+  ["ports", "PC ports", "folder"],
   ["files", "File lab", "file"],
   ["research", "Research", "research"],
   ["settings", "Settings", "settings"],
@@ -118,7 +119,7 @@ function route() {
   const [page, sub] = (location.hash.replace(/^#\//, "") || "home").split("/");
   if (sub && page === "editor") state.editorTab = sub;
   renderNav(page);
-  const render = { home: renderHome, editor: renderEditor, xbox: renderXbox, vault: renderVault, files: renderFiles, research: renderResearch, settings: renderSettings }[page] || renderHome;
+  const render = { home: renderHome, editor: renderEditor, xbox: renderXbox, vault: renderVault, files: renderFiles, research: renderResearch, settings: renderSettings, ports: renderPorts }[page] || renderHome;
   if (homeHolo && page !== "home") { homeHolo(); homeHolo = null; }
   view.innerHTML = "";
   render();
@@ -184,7 +185,8 @@ function renderChangeBar() {
     <span class="what">${changes.length === 1 ? "change" : "changes"} not saved yet. Latest: ${esc(changes[changes.length - 1].detail)}</span>
     <button class="btn ghost small" data-act="undo">${icon("undo")}Undo</button>
     <button class="btn small" data-act="export">${icon("download")}Export</button>
-    ${fromXbox ? `<button class="btn primary small" data-act="send">${icon("send")}Send to Xbox</button>` : ""}`;
+    ${fromXbox ? `<button class="btn primary small" data-act="send">${icon("send")}Send to Xbox</button>` : ""}
+    ${state.save.source === "port" ? `<a class="btn primary small" href="#/ports">${icon("download")}Download for PC port</a>` : ""}`;
   bar.classList.add("show");
   $('[data-act="undo"]', bar).onclick = undo;
   $('[data-act="export"]', bar).onclick = exportDialog;
@@ -277,7 +279,7 @@ function check(ok, title, text, href, action) {
 }
 
 /* ---------- editor ---------- */
-const EDITOR_TABS = [["money", "Money"], ["arsenal", "Arsenal"], ["garage", "Garage"], ["wardrobe", "Wardrobe"], ["inventory", "Ammo & items"], ["cheats", "World & cheats"], ["stats", "Stats"], ["advanced", "Advanced"], ["history", "Changes"]];
+const EDITOR_TABS = [["money", "Money"], ["arsenal", "Arsenal"], ["garage", "Garage"], ["wardrobe", "Wardrobe"], ["inventory", "Ammo & items"], ["cheats", "World & cheats"], ["stats", "Stats"], ["presets", "Presets"], ["diff", "Compare"], ["advanced", "Advanced"], ["history", "Changes"]];
 function renderEditor() {
   const s = state.save;
   if (!s) {
@@ -306,7 +308,7 @@ function renderEditor() {
       <div class="plate-meta">
         <div><span>Platform</span><b>${esc(info.platform || "Decrypted JSAV")}</b></div>
         <div><span>Saved</span><b>${esc(when(info.savedAt))}</b></div>
-        <div><span>Source</span><b>${esc({ xbox: "Xbox cloud", vault: "Save vault", file: "File" }[s.source] || s.source)}</b></div>
+        <div><span>Source</span><b>${esc({ xbox: "Xbox cloud", vault: "Save vault", file: "File", port: "PC port" }[s.source] || s.source)}</b></div>
         <div><span>Content</span><b>${bytes(s.jsavBytes)} · ${s.sections} sections</b></div>
       </div>
       ${info.kind === "asav" ? `<div class="meter"><div class="meter-top"><span>Story completion</span><b>${pct.toFixed(1)}%</b></div><div class="bar" role="img" aria-label="Story completion ${pct.toFixed(1)} percent"><i style="width:${pct}%"></i></div></div>` : '<div style="height:22px"></div>'}
@@ -325,7 +327,7 @@ async function refreshEditor() {
   const body = $("#tab-body");
   if (!body || !state.save) return;
   try {
-    ({ money: tabMoney, arsenal: tabArsenal, garage: tabGarage, wardrobe: tabWardrobe, inventory: tabInventory, cheats: tabCheats, stats: tabStats, advanced: tabAdvanced, history: tabHistory }[state.editorTab] || tabMoney)(body);
+    ({ money: tabMoney, arsenal: tabArsenal, garage: tabGarage, wardrobe: tabWardrobe, inventory: tabInventory, cheats: tabCheats, stats: tabStats, presets: tabPresets, diff: tabDiff, advanced: tabAdvanced, history: tabHistory }[state.editorTab] || tabMoney)(body);
   } catch (e) { fail(e); }
 }
 function afterEdit(result, message) {
@@ -656,12 +658,14 @@ function renderXbox() {
       <div class="row">${x.connected ? `<span class="pill ok"><span class="dot"></span>${esc(x.gamertag)}</span><button class="btn ghost small" id="disc">Disconnect</button>` : `<button class="btn primary" id="conn" ${x.available ? "" : "disabled"}>${icon("cloud")}Connect Xbox app</button>`}</div></div>
     ${x.available ? "" : `<div class="note">Xbox cloud sync runs on Windows with the Xbox app installed and signed in to the same account as your console.</div>`}
     <div id="saves" style="margin-top:18px"></div>
+    <div id="restore" style="margin-top:18px"></div>
     <div class="note" style="margin-top:22px"><strong>Experimental.</strong> Story Mode only, never GTA Online. Before pulling a save, quit GTA VI on the console (including Quick Resume) and let it sync. Every download is backed up to your vault before anything else happens.</div>`;
   const conn = $("#conn");
   if (conn) conn.onclick = connectXbox;
   const disc = $("#disc");
   if (disc) disc.onclick = async () => { await api("POST", "/api/xbox/disconnect"); state.xbox.saves = null; await refreshStatus(); route(); };
   drawSaves();
+  drawRestorePoints($("#restore"));
 }
 async function connectXbox() {
   const b = busy("Connecting to the Xbox app", "Starting");
@@ -703,7 +707,7 @@ async function sendToXbox() {
   try {
     await runJob(api("POST", "/api/xbox/upload"), b.stage);
     b.close();
-    toast("Sent and verified. Load the save on your Xbox, then save again in game.");
+    toast("Sent and verified. Load the save on your Xbox, then save again in game. If it isn't right, Put the originals back is on the Xbox cloud page.");
     setSave(await api("POST", "/api/save/revert"));
   } catch (e) { b.close(); fail(e); }
 }
@@ -849,7 +853,9 @@ function renderSettings() {
     <div class="panel"><div class="panel-head"><h2>This PC</h2></div><dl class="kv">
       <dt>Version</dt><dd>${esc(s.version)}</dd><dt>Encryption engine</dt><dd>${esc(s.crypto)}</dd>
       <dt>Data folder</dt><dd>${esc(s.dataDir)}</dd><dt>Vault folder</dt><dd>${esc(s.vault)}</dd><dt>Known names</dt><dd>${(s.names || 0).toLocaleString()}</dd></dl></div>
+    <div id="upd"></div>
     <div class="panel"><div class="panel-head"><h2>Credits</h2></div><p class="muted" style="margin:0">STUMF's save engine and app are original code. The save format and Xbox storage behaviour were learned from public research: gta6-ps5-to-victory (format notes, MIT), the gta6-hash-database (names, MIT), xbox-cloud-save-downloader (MIT) and Save Garage's documentation. Not affiliated with Rockstar Games, Take-Two or Microsoft.</p></div>`;
+  drawUpdatePanel($("#upd"));
   $("#k-fetch").onclick = async () => {
     const b = busy("Getting save keys", "Downloading and checking the fingerprint");
     try { state.status = await api("POST", "/api/keys/fetch"); b.close(); toast("Save keys verified and stored on this PC."); route(); } catch (e) { b.close(); fail(e); }
@@ -869,6 +875,7 @@ function palette() {
     ["Open a save file", openSaveDialog], ["Go to home", () => go("#/home")], ["Edit money", () => go("#/editor/money")],
     ["Add guns and ammo", () => go("#/editor/arsenal")], ["Edit ammo and items", () => go("#/editor/inventory")], ["Edit stats", () => go("#/editor/stats")], ["Advanced editor", () => go("#/editor/advanced")],
     ["See changes", () => go("#/editor/history")], ["Unlock story cheats", () => go("#/editor/cheats")], ["Reveal the map", () => go("#/editor/cheats")], ["Undo last change", undo], ["Export edited save", exportDialog],
+    ["Apply a preset", () => go("#/editor/presets")], ["Compare saves", () => go("#/editor/diff")], ["Put the originals back", () => go("#/xbox")], ["PC ports (VIctory, Whiplash)", () => go("#/ports")], ["Check for updates", () => go("#/settings")],
     ["Xbox cloud", () => go("#/xbox")], ["Save vault", () => go("#/vault")], ["File lab", () => go("#/files")],
     ["Research", () => go("#/research")], ["Settings and keys", () => go("#/settings")],
   ];

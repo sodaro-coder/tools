@@ -24,7 +24,12 @@ def self_test() -> int:
     assert len(garage.data()["models"]) > 300, "bundled garage data missing"
     from xboxlab.save import wardrobe
     assert len(wardrobe.data()["byId"]) > 5000 and len(wardrobe.data()["tattooById"]) > 700, "bundled wardrobe data missing"
-    for asset in ("web/index.html", "web/app.js", "web/app.css", "web/holo.js", "web/garage.js", "web/wardrobe.js", "data/garage.json", "data/wardrobe.json.gz", "web/fonts/orbitron-latin-900-normal.woff2", "xbox/broker.ps1", "xbox/launch.ps1"):
+    from xboxlab import server_extras, update  # noqa: F401
+    from xboxlab.save import diff, emulator, presets  # noqa: F401
+    assert presets.story_start_kit()["characters"]["lucia"]["guns"], "arsenal data missing for presets"
+    assert emulator.fnv1a64("a") == "af63dc4c8601ec8c"
+    assert ("POST", "/api/presets/apply") in server.ROUTES and ("POST", "/api/xbox/restore") in server.ROUTES
+    for asset in ("web/index.html", "web/app.js", "web/app.css", "web/holo.js", "web/garage.js", "web/wardrobe.js", "web/platforms.js", "data/garage.json", "data/wardrobe.json.gz", "web/fonts/orbitron-latin-900-normal.woff2", "xbox/broker.ps1", "xbox/launch.ps1"):
         from pathlib import Path
         import xboxlab
         assert (Path(xboxlab.__file__).parent / asset).is_file(), asset

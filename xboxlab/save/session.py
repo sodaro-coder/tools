@@ -297,6 +297,16 @@ class SaveSession:
             self._record("Wardrobe", label, snapshot)
         return out
 
+    def apply_preset(self, spec: dict) -> dict:
+        """A preset as one change: one undo takes the whole preset back."""
+        from . import presets
+        snapshot = self._snapshot()
+        result = presets.apply(self.doc, spec)
+        if result["changed"]:
+            self._record("Preset", f"{result['name']}: {'; '.join(result['done'][:3])}"
+                                   f"{'…' if len(result['done']) > 3 else ''}", snapshot)
+        return result
+
     def arsenal(self) -> dict:
         out = arsenal.offers(self.doc)
         out["consumables"] = arsenal.consumables_view(self.doc)

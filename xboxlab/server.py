@@ -32,6 +32,7 @@ from .save.container import SaveFormatError
 from .save.jsav import EditError
 from .save.session import KeyStore, SaveSession, data_dir
 from .vault import discover_backups
+from .xbox import originals
 from .xbox.cloud import BrokerTransport, CloudError, XboxCloud
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -47,6 +48,13 @@ class ApiError(Exception):
     def __init__(self, code: str, message: str, status: int = 400) -> None:
         super().__init__(message)
         self.code, self.status = code, status
+
+
+class RawFile:
+    """A route's reply that is a file download rather than JSON."""
+
+    def __init__(self, data: bytes, filename: str, content_type: str = "application/zip") -> None:
+        self.data, self.filename, self.content_type = data, filename, content_type
 
 
 class Job:
@@ -73,6 +81,7 @@ class AppState:
         self.cloud: XboxCloud | None = None
         self.transport: BrokerTransport | None = None
         self.cloud_download = None
+        self.cloud_point: str | None = None
         self.jobs: dict[str, Job] = {}
         self.compare_slots: dict[str, Path] = {}
         self.last_ping = time.time()
@@ -201,11 +210,15 @@ def xbox_download(job: Job, name: str) -> dict:
     if save is None:
         raise ApiError("not_found", "That save is no longer in your Xbox cloud storage.")
     download = cloud_client.download(save)
+    backups = {}
     for filename, data in download.files.items():
-        backup_bytes(data, f"{save.slot} {filename}", STATE.vault_root, note=f"Xbox cloud download {save.slot}")
+        backups[filename] = backup_bytes(data, f"{save.slot} {filename}", STATE.vault_root,
+                                         note=f"Xbox cloud download {save.slot}")
+    point = originals.record(STATE.vault_root, save, download.files, str(cloud_client.t.xuid), backups=backups)
     job.stage = "Opening in the editor"
     summary = open_save(download.files["Save Game Data"], f"{save.slot} (Xbox cloud)", "xbox")
     STATE.cloud_download = download
+    STATE.cloud_point = point["id"]
     return summary
 
 
@@ -222,6 +235,11 @@ def xbox_upload(job: Job) -> dict:
     if "Save Game Header" not in STATE.cloud_download.files:
         files.pop("Save Game Header", None)
     result = cloud_client.upload(STATE.cloud_download, files)
+    if STATE.cloud_point:
+        try:
+            originals.mark_sent(STATE.vault_root, STATE.cloud_point, files)
+        except (OSError, ValueError, CloudError):
+            pass  # the send itself succeeded; only the restore point's note is missing
     job.stage = "Refreshing"
     STATE.cloud_download = cloud_client.download(STATE.cloud_download.save)
     return result
@@ -767,7 +785,12 @@ class Handler(BaseHTTPRequestHandler):
             self._json(404, {"error": "not_found", "message": "Unknown endpoint."})
             return
         try:
-            self._json(200, handler(query, body))
+            result = handler(query, body)
+            if isinstance(result, RawFile):
+                self._send(200, result.data, result.content_type,
+                           {"Content-Disposition": f'attachment; filename="{result.filename}"'})
+            else:
+                self._json(200, result)
         except ApiError as exc:
             self._json(exc.status, {"error": exc.code, "message": str(exc)})
         except (SaveFormatError, EditError, CloudError) as exc:
@@ -799,3 +822,6 @@ def serve(port: int = 0) -> ThreadingHTTPServer:
     httpd.daemon_threads = True
     threading.Thread(target=httpd.serve_forever, daemon=True, name="stumf-http").start()
     return httpd
+
+
+from . import server_extras  # noqa: E402,F401  (registers the 1.9.0 routes)
