@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.0 — Platforms and extras
+
+- **Put the originals back** (Xbox cloud page): every pull now records a restore point (which vault backups hold it, their SHA-256, a one-way account tag). After a send, one click puts the pulled copy back: the backups are re-verified, the account must match, what's in the cloud now is backed up first (so a restore can be undone too), and the files go through the same lock, unchanged check and read-back as a send. Experimental: tested against a simulated service only.
+- **Presets** tab: a one-click story start kit (full wallet, $100,000 BuckMe checking as far as the save holds, every verified gun with its default parts, every standard ammo type, ammo already carried topped up to a full load) and your own presets, made by hand or saved from a save's loadout, kept only on this PC. Presets call the Money and Arsenal editors and the batched writer, never lower anything, skip steps the save can't take yet, and are one change: a failed check leaves the save untouched and one undo takes it all back.
+- **Compare** tab (save diff): compare the open save with how it was opened, another save file or a vault backup, value by value. Paths use the save's readable names, stats and inventory rows say what they are, known hashes are named, money is shown side by side, and any row opens in the Advanced tree.
+- **PC ports** page (experimental): VIctory and Whiplash keep the Xbox build's own container, so STUMF finds and opens their story saves from a VIctory export zip, the save folder or a slot file, and downloads the edit as a VIctory import zip (only that slot changed) or the slot's folder with a new version. It never writes into the game's folders. Not tested on either port yet; docs/PC_PORTS.md lists what is still unknown.
+- **Update check** (Settings): off unless you turn it on. One anonymous, read-only request to GitHub's public releases API; STUMF never downloads or runs an update. Releases are still not code-signed (that needs a certificate the project doesn't have).
+- Xbox cloud tests now also cover restores, damaged backups, another account and a cloud change mid-restore; new tests for diff, presets, PC port saves and the update check (all synthetic, no network).
+
 ## 1.8.0 — Bank extras, weapon gear and the Character screen
 
 - Money tab → Bank extras: pick a checking tier and STUMF adds the box rows the game hasn't given you yet; $85,000 stacks past the boxes (experimental, clearly labelled: they may not be spendable in game); BuckMe pending deposits with the game's deposit queue (experimental); Family Savings up to $2,000,000 with its missing boxes; and Repair bank, which moves money out of savings boxes other editors left under checking.

@@ -24,6 +24,8 @@ Story Mode only. STUMF has no GTA Online features and never will.
 | Character | 91 named stats with the game's labels and caps, grouped (times in hours, distances in km, trophy counters marked), the four bars (health, stamina, melee stamina, special ability), strength, cardio, focus and weight levels, body armour (needs the vest), and skills and the special meter (experimental). |
 | Stats | Every row of the save's stats table, named from public research and filterable by character and type. Money stats are protected and kept in sync by the Money editor. |
 | Advanced | Browse every section of the save as a tree, search names and values across the whole save, and change any number or on/off value. |
+| Presets | One-click **story start kit** (full wallet, $100,000 checking as far as the save holds, every verified gun, every standard ammo type, ammo topped up) and your own presets, saved on this PC only. Applied through the same checked editors as the other tabs, as one undoable change. Presets only add or top up, never lower. |
+| Compare | Save diff: compare the open save with how it was opened, another save file or a vault backup, value by value, with names (stats and inventory rows are named, known hashes too), money side by side, and a jump into the Advanced tree. |
 | Changes | A full history of your edits, with undo for the last one and a revert-all. |
 
 Every edit replaces exactly one value in the game's own JSON text, so nothing else in the file is re-serialised. Each changed section is re-parsed, the JSAV index is rebuilt, and the result is padded the way the game pads it. Before any export, the rebuilt container is decrypted again and must reproduce your edits exactly.
@@ -33,12 +35,13 @@ Every edit replaces exactly one value in the game's own JSON text, so nothing el
 It uses STUMF's look: the holographic boot sequence, cyan HUD panels, Orbitron headings and mono readouts. The fonts (Orbitron, Inter, JetBrains Mono, all under the SIL Open Font License) are bundled, so it works offline.
 
 - **Home** – drop a save anywhere in the window, or pick one of the three ways in.
-- **Save editor** – the open save is shown as a plate with its slot, title, platform and story completion. Tabs: Money, Arsenal, Garage, Wardrobe, Completion, Ammo & items, World & cheats, Character, Stats, Advanced and Changes.
-- **Xbox cloud** – connect the Xbox app, see your GTA VI cloud slots, and pull one to edit. A bar at the bottom offers **Send to Xbox** while there are unsaved edits.
+- **Save editor** – the open save is shown as a plate with its slot, title, platform and story completion. Tabs: Money, Arsenal, Garage, Wardrobe, Completion, Ammo & items, World & cheats, Character, Stats, Presets, Compare, Advanced and Changes.
+- **Xbox cloud** – connect the Xbox app, see your GTA VI cloud slots, and pull one to edit. A bar at the bottom offers **Send to Xbox** while there are unsaved edits. **Put the originals back** restores a slot to the copy pulled before a send.
 - **Save vault** – every backup, re-verified against its fingerprint before it can be opened or exported.
+- **PC ports** – open VIctory and Whiplash story saves (experimental): a VIctory export zip, the game's save folder or one slot file. Download the edited save as a VIctory import zip or a slot folder.
 - **File lab** – inspect any file (identifies GTA VI saves without keys), compare two files byte by byte, or validate JSON.
 - **Research** – look up names and hashes, download the public research datasets, scan folders for leads, see what works on Xbox, and keep an experiment ledger.
-- **Settings** – manage your save keys.
+- **Settings** – manage your save keys, and turn on the optional update check.
 
 Keyboard: `Ctrl K` command palette, `Ctrl O` open, `Ctrl Z` undo, `Ctrl E` export.
 
@@ -52,9 +55,13 @@ GTA VI encrypts every story save with four fixed values. **STUMF doesn't include
 2. On a Windows PC with the Xbox app signed in to the same account, open **Xbox cloud** and choose **Connect Xbox app**.
 3. Choose **Pull and edit** on a slot. Both cloud files are backed up to the vault first.
 4. Make your edits, then choose **Send to Xbox**. STUMF takes the account's save lock and confirms the cloud copy hasn't changed since you pulled it. It then uploads the new files, points the save at them and reads everything back to compare.
-5. Load the save on the Xbox, save again in game, and reload. If anything is wrong, open the original from the vault and send it back.
+5. Load the save on the Xbox, save again in game, and reload. If anything is wrong, use **Put the originals back** on the Xbox cloud page: it checks the vault copy against its fingerprint, backs up what's in the cloud now, and sends the original through the same lock, unchanged check and read-back. It only restores to the account the copy was pulled from.
 
-See [docs/XBOX_CLOUD.md](docs/XBOX_CLOUD.md) for exactly what is sent and to where.
+See [docs/XBOX_CLOUD.md](docs/XBOX_CLOUD.md) for exactly what is sent and to where. None of this has run on a real Xbox yet: it's tested against a simulated service only.
+
+## VIctory and Whiplash (experimental)
+
+VIctory and Whiplash are PC ports of the Xbox Series build and keep the same story-save container, so STUMF opens them on the **PC ports** page. STUMF never writes into the game's folders: it gives you a VIctory import zip (your export with only the edited slot changed) or the slot's folder with a new version, to put in place with the game closed. Not tested on either port yet. See [docs/PC_PORTS.md](docs/PC_PORTS.md).
 
 ## Run from source
 
@@ -84,7 +91,8 @@ GitHub Actions runs the tests on Linux and Windows for every push and uploads a 
 
 - The backend listens on `127.0.0.1` only. Every request needs a random per-launch token, and other websites are refused.
 - No Microsoft password, token or cookie is ever requested or stored. Xbox requests are signed inside the Xbox app's own package, and only GTA VI storage for your own account is allowed.
-- The save keys, the vault and the downloaded research data stay on your PC.
+- The save keys, the vault, your presets and the downloaded research data stay on your PC.
+- The update check is off unless you turn it on. It's one anonymous, read-only request to GitHub's public releases API; STUMF never downloads or runs an update by itself. Releases aren't code-signed yet.
 
 ## Status and limits
 

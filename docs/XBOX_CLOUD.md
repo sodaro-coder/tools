@@ -20,3 +20,17 @@ Uploaded bytes go directly to the one-time `*.blob.core.windows.net` address tha
 6. Release the lock.
 
 The original cloud files were already saved to the vault at download time.
+
+## Put the originals back
+
+Each pull also writes a restore point to `<vault>/cloud-originals/`: which vault backups hold that pull's files, their
+SHA-256, and a one-way tag of the Xbox account (a salted SHA-256, never the account id). Every send made from that pull
+is noted on the restore point. **Put the originals back**:
+
+1. Re-checks each vault backup against its manifest and its recorded SHA-256. A damaged backup stops it; nothing is sent.
+2. Refuses if the signed-in account isn't the one the copy was pulled from.
+3. Pulls the slot as it is now and backs it up as a new restore point, so the restore can itself be undone.
+4. Sends the original files with the same guarded upload as any send (lock, unchanged check, `If-Match`, read-back).
+
+It only replaces the files of a slot that still exists in the cloud. Like the rest of this flow it is tested against a
+simulated service only and has never run against a real Xbox.
