@@ -1,0 +1,301 @@
+"""Add guns and ammo types a protagonist doesn't have yet, written the way the game writes them.
+
+Inventory layout (section 0xd3f59a5e, one inventory per protagonist): five lists of parallel columns (main, vehicles,
+weapons, wardrobe, character), a parent-GUID table, an Items registry holding (row << 4) | list for every row, an
+inventory id (0xC0000002 Lucia, 0xC0000003 Jason) and a sorted owned-weapons history.
+
+A new gun is one weapons-list row under the character's weapon container, its default kit under it and the kit's
+default parts under the kit (all holding 1 and equipped), plus a history entry. A grenade or sticky bomb is a weapons
+row in the unowned slot and its ammo row under the character. A new ammo type is one main-list row under the character
+at slotid_ammo holding a full load. The shapes and loads come from data/arsenal.json, recorded from game-written saves.
+
+Every edit checks the inventory first (unique GUIDs, every row registered exactly once, every parent resolvable), only
+appends, and checks afterwards that the result is the old inventory plus exactly the new rows.
+"""
+from __future__ import annotations
+
+import json
+from collections import Counter
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+from . import names
+from .jsav import CODE_BLOCK, SEC_INVENTORY, EditError, JsavDocument, _decoder, _skip_ws, locate
+
+M32 = 0xFFFFFFFF
+K_INVS, K_INV_ID, K_ITEMS, K_PARENTS, K_HISTORY = "$0x789bdd41", "$0x3e226822", "$0xabb1e011", "$0xd558e4da", "$0x62edb0ef"
+LISTS = ("$0xfc8f2620", "$0x6ebbccb1", "$0xc500ddf4", "$0x9098d12e", "$0x1085013f")  # main, vehicles, weapons, wardrobe, character
+G, P, I, S, Q, F = "$0xb4bfeab1", "$0xc5730137", "$0xbe8e255c", "$0x12ae4287", "$0xe3fead7a", "$0x63b44f39"
+DAMAGE, ATTACH, X73, LOCATIONS, SOURCES, FAVOURITE, X08, X59 = (
+    "$0x4b22373a", "$0xc0251e62", "$0x73d707b5", "$0xce559722", "$0x37cd3fc1", "$0xc84eb3e9", "$0x0882cd47", "$0x590ad213")
+MAIN_COLUMNS = (G, P, I, S, Q, F)
+WEAPON_COLUMNS = (G, P, I, S, Q, F, DAMAGE, ATTACH, X73, LOCATIONS, SOURCES, FAVOURITE, X08, X59)
+INVENTORY_ID = (0xC0000002, 0xC0000003)
+CHARACTER_KEYS = ("lucia", "jason")
+ROOT_ITEM = names.joaat("character")
+ROOT_SLOT = (names.joaat("slotid_character_0"), names.joaat("slotid_character_1"))
+CONTAINER, CONTAINER_SLOT = names.joaat("weapon_container"), names.joaat("slotid_weapon_container")
+OWNED_SLOT, UNOWNED_SLOT = names.joaat("slotid_owned_weapons_0"), names.joaat("slotid_unowned_weapons_0")
+AMMO_SLOT = names.joaat("slotid_ammo")
+DATA = Path(__file__).resolve().parents[1] / "data" / "arsenal.json"
+
+
+@lru_cache(maxsize=1)
+def catalog() -> dict:
+    return json.loads(DATA.read_text(encoding="utf-8"))
+
+
+def _values(node: Any) -> list:
+    if isinstance(node, list):
+        return node
+    if isinstance(node, dict) and isinstance(node.get("$data"), list):
+        return node["$data"]
+    raise EditError("inventory_layout", "An inventory column has an unexpected shape.")
+
+
+class InventoryView:
+    """A checked snapshot of one protagonist's inventory."""
+
+    def __init__(self, doc: JsavDocument, character: int) -> None:
+        self.doc, self.character = doc, character
+        self.index = doc.index_of(SEC_INVENTORY)
+        root = doc.sections[self.index].json()
+        try:
+            self.inv = root[CODE_BLOCK][f"$0x{SEC_INVENTORY:08x}"][K_INVS][character]
+        except (KeyError, IndexError, TypeError):
+            raise EditError("inventory_layout", "This character's inventory wasn't found.") from None
+        inv = self.inv
+        missing = [k for k in (K_INV_ID, K_ITEMS, K_PARENTS, K_HISTORY) + LISTS if k not in inv]
+        if missing:
+            raise EditError("inventory_layout", "This save's inventory is missing parts STUMF needs to add items.")
+        if int(inv[K_INV_ID]) & M32 != INVENTORY_ID[character]:
+            raise EditError("inventory_layout", "Inventory order is not Lucia then Jason.")
+        self.rows: list[dict] = []
+        self.columns: dict[int, tuple] = {}
+        for li, key in enumerate(LISTS, 1):
+            obj = inv[key]
+            if not isinstance(obj, dict) or any(k not in obj for k in MAIN_COLUMNS):
+                raise EditError("inventory_layout", "An inventory list is missing columns.")
+            if li == 1 and tuple(obj) != MAIN_COLUMNS or li == 3 and tuple(obj) != WEAPON_COLUMNS:
+                raise EditError("inventory_layout", "An inventory list's columns are in an unexpected order.")
+            cols = {k: _values(v) for k, v in obj.items()}
+            n = len(cols[G])
+            if any(len(v) != n for v in cols.values()):
+                raise EditError("inventory_damaged", "Inventory columns have different lengths.")
+            self.columns[li] = tuple(obj)
+            for pos in range(n):
+                self.rows.append({"list": li, "pos": pos, "guid": int(cols[G][pos]), "parent": int(cols[P][pos]),
+                                  "item": int(cols[I][pos]) & M32, "slot": int(cols[S][pos]) & M32,
+                                  "qty": int(cols[Q][pos])})
+        self.items = [int(x) for x in _values(inv[K_ITEMS])]
+        self.parents = [int(x) for x in _values(inv[K_PARENTS])]
+        guids = [r["guid"] for r in self.rows]
+        if len(set(guids)) != len(guids) or len(set(self.parents)) != len(self.parents):
+            raise EditError("inventory_damaged", "This inventory reuses an ID. STUMF won't add to it.")
+        if Counter(self.items) != Counter((r["pos"] << 4) | r["list"] for r in self.rows):
+            raise EditError("inventory_damaged", "This inventory's item registry doesn't match its rows.")
+        known = set(guids)
+        for r in self.rows:
+            if not 0 <= r["parent"] < len(self.parents) or self.parents[r["parent"]] not in known:
+                raise EditError("inventory_damaged", "An item points at a parent that doesn't exist.")
+            r["parent_guid"] = self.parents[r["parent"]]
+        roots = [r for r in self.rows if r["list"] == 5 and r["item"] == ROOT_ITEM and r["slot"] == ROOT_SLOT[character]]
+        if len(roots) != 1:
+            raise EditError("inventory_layout", "The character's root entry wasn't found.")
+        self.root = roots[0]["guid"]
+        containers = [r for r in self.rows if r["list"] == 1 and r["item"] == CONTAINER and r["slot"] == CONTAINER_SLOT
+                      and r["parent_guid"] == self.root]
+        self.container = containers[0]["guid"] if len(containers) == 1 else None
+        self.history = [int(x["$data"], 16) if isinstance(x, dict) else int(x) for x in inv[K_HISTORY]]
+        self.weapons = {r["item"] for r in self.rows if r["list"] == 3}
+        self.ammo = {r["item"] for r in self.rows if r["list"] == 1 and r["slot"] == AMMO_SLOT and r["parent_guid"] == self.root}
+        self.next_guid = max(guids + self.parents) + 1
+
+    def signature(self) -> Counter:
+        return Counter((r["list"], r["guid"], r["parent_guid"], r["item"], r["slot"], r["qty"]) for r in self.rows)
+
+
+class _Writer:
+    """Appends to one inventory's columns in place."""
+
+    def __init__(self, view: InventoryView) -> None:
+        self.view, self.doc, self.index, self.character = view, view.doc, view.index, view.character
+        self.base = [CODE_BLOCK, f"$0x{SEC_INVENTORY:08x}", K_INVS, view.character]
+        self.parents = list(view.parents)
+        self.next_guid = view.next_guid
+        self.lengths = {li: sum(1 for r in view.rows if r["list"] == li) for li in range(1, 6)}
+        self.added: list[tuple] = []
+
+    def _array_path(self, path: list) -> list:
+        text = self.doc.text(self.index)
+        start, _ = locate(text, path)
+        return path + ["$data"] if text[start] == "{" else path
+
+    def _append(self, path: list, token: str) -> None:
+        path = self._array_path(path)
+        text = self.doc.text(self.index)
+        start, end = locate(text, path)
+        empty = text[start + 1:end - 1].strip() == ""
+        new = text[:end - 1] + ("" if empty else ",") + token + text[end - 1:]
+        self.doc.sections[self.index].text = new.encode("utf-8")
+        self.doc.dirty.add(self.index)
+
+    def _insert_history(self, item: int) -> None:
+        path = self.base + [K_HISTORY]
+        text = self.doc.text(self.index)
+        start, end = locate(text, path)
+        token = '{"$data":"0x%08x"}' % item
+        i = _skip_ws(text, start + 1)
+        insert_at = None
+        while text[i] != "]":
+            value, after = _decoder.raw_decode(text, i)
+            current = int(value["$data"], 16) if isinstance(value, dict) else int(value)
+            if current == item:
+                return
+            if current > item:
+                insert_at = i
+                break
+            i = _skip_ws(text, after)
+            if text[i] == ",":
+                i = _skip_ws(text, i + 1)
+        if insert_at is None:
+            empty = text[start + 1:end - 1].strip() == ""
+            new = text[:end - 1] + ("" if empty else ",") + token + text[end - 1:]
+        else:
+            new = text[:insert_at] + token + "," + text[insert_at:]
+        self.doc.sections[self.index].text = new.encode("utf-8")
+        self.doc.dirty.add(self.index)
+
+    def parent_index(self, guid: int) -> int:
+        if guid in self.parents:
+            return self.parents.index(guid)
+        self._append(self.base + [K_PARENTS], str(guid))
+        self.parents.append(guid)
+        return len(self.parents) - 1
+
+    def add_row(self, li: int, parent_guid: int, item: int, slot: int, qty: int, flag: bool,
+                extra: dict | None = None) -> int:
+        guid = self.next_guid
+        self.next_guid += 1
+        parent = self.parent_index(parent_guid)
+        values = {G: guid, P: parent, I: item, S: slot, Q: qty, F: flag, **(extra or {})}
+        for column in self.view.columns[li]:
+            value = values[column]
+            token = ("true" if value else "false") if isinstance(value, bool) else str(value)
+            self._append(self.base + [LISTS[li - 1], column], token)
+        pos = self.lengths[li]
+        self.lengths[li] += 1
+        self._append(self.base + [K_ITEMS], str((pos << 4) | li))
+        self.added.append((li, guid, parent_guid, item & M32, slot & M32, qty))
+        return guid
+
+
+def _verify(before: InventoryView, writer: _Writer) -> None:
+    after = InventoryView(writer.doc, writer.character)
+    expected = before.signature() + Counter(writer.added)
+    if after.signature() != expected:
+        raise EditError("verify_failed", "The inventory didn't come out as the old one plus the new items.")
+
+
+def _snapshot(doc: JsavDocument) -> list[bytes]:
+    return [s.text for s in doc.sections]
+
+
+def _restore(doc: JsavDocument, snap: list[bytes]) -> None:
+    for section, text in zip(doc.sections, snap):
+        section.text = text
+
+
+# ------------------------------------------------------------------------------------------------ views
+def offers(doc: JsavDocument) -> dict:
+    """What can be added for each protagonist, and what each already has."""
+    data = catalog()
+    out: dict[str, Any] = {"characters": []}
+    for character, key in enumerate(CHARACTER_KEYS):
+        try:
+            view = InventoryView(doc, character)
+        except EditError as exc:
+            out["characters"].append({"index": character, "name": key.title(), "error": str(exc)})
+            continue
+        guns = []
+        for spec in data["offered"][key]:
+            h = names.joaat(spec)
+            thrown = spec in data["thrown"]
+            guns.append({"spec": spec, "label": names.label(h, "items"), "thrown": thrown,
+                         "owned": h in view.weapons,
+                         "parts": 0 if thrown else len(data["guns"][spec]["parts"])})
+        ammo = [{"type": a["type"], "item": a["item"], "label": a["label"], "full": a["full"], "tier": a["tier"],
+                 "owned": names.joaat(a["item"]) in view.ammo} for a in data["ammo"]]
+        out["characters"].append({"index": character, "name": key.title(), "guns": guns, "ammo": ammo,
+                                  "hasContainer": view.container is not None, "items": len(view.items)})
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ edits
+def add_ammo(doc: JsavDocument, character: int, ammo_types: list[str]) -> list[str]:
+    data = {a["type"]: a for a in catalog()["ammo"]}
+    view = InventoryView(doc, character)
+    writer = _Writer(view)
+    snap = _snapshot(doc)
+    added = []
+    try:
+        for ammo_type in ammo_types:
+            entry = data.get(ammo_type)
+            if entry is None:
+                raise EditError("bad_request", f"Unknown ammo type {ammo_type}.")
+            item = names.joaat(entry["item"])
+            if item in view.ammo or any(a[3] == item for a in writer.added):
+                continue
+            writer.add_row(1, view.root, item, AMMO_SLOT, int(entry["full"]), False)
+            added.append(entry["label"])
+        _verify(view, writer)
+    except Exception:
+        _restore(doc, snap)
+        raise
+    return added
+
+
+def add_guns(doc: JsavDocument, character: int, specs: list[str]) -> list[str]:
+    data = catalog()
+    offered = set(data["offered"][CHARACTER_KEYS[character]])
+    view = InventoryView(doc, character)
+    if view.container is None:
+        raise EditError("inventory_layout", "This character has no weapon locker in this save yet.")
+    writer = _Writer(view)
+    snap = _snapshot(doc)
+    added = []
+    inv_id = INVENTORY_ID[character]
+    try:
+        for spec in specs:
+            if spec not in offered:
+                raise EditError("not_offered", f"{spec} isn't verified for {CHARACTER_KEYS[character].title()}.")
+            h = names.joaat(spec)
+            if h in view.weapons or any(a[0] == 3 and a[3] == h for a in writer.added):
+                continue
+            if spec in data["thrown"]:
+                ammo = data["thrown"][spec]
+                ammo_item = names.joaat(ammo["ammo"])
+                if ammo_item in view.ammo:
+                    continue
+                damage, x73 = data["thrownColumns"].get(spec, [0, 0])
+                writer.add_row(3, view.container, h, UNOWNED_SLOT, 1, False, {
+                    DAMAGE: damage, ATTACH: M32, X73: x73, LOCATIONS: inv_id, SOURCES: 0,
+                    FAVOURITE: True, X08: True, X59: False})
+                writer.add_row(1, view.root, ammo_item, AMMO_SLOT, int(ammo["amount"]), False)
+            else:
+                recipe = data["guns"][spec]
+                weapon = writer.add_row(3, view.container, h, OWNED_SLOT, 1, False, {
+                    DAMAGE: 0, ATTACH: M32, X73: 0, LOCATIONS: 0, SOURCES: inv_id,
+                    FAVOURITE: True, X08: True, X59: False})
+                if recipe["kit"]:
+                    kit = writer.add_row(1, weapon, names.joaat(recipe["kit"]), names.joaat(recipe["kitSlot"]), 1, True)
+                    for part, slot in recipe["parts"]:
+                        writer.add_row(1, kit, names.joaat(part), names.joaat(slot), 1, True)
+                writer._insert_history(h)
+            added.append(names.label(h, "items"))
+        _verify(view, writer)
+    except Exception:
+        _restore(doc, snap)
+        raise
+    return added

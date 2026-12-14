@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 — Arsenal
+
+- Rebranded as **STUMF's Mods**, STUMF's mod menu, keeping the STUMF theme.
+- New Arsenal tab: add guns a character doesn't own (default kit and parts, owned-weapons history) and thrown weapons with their ammo, and add any missing ammo type at a full load.
+- New inventory engine. Before writing it checks the inventory is intact (unique IDs, every row registered once, every parent present), then only appends. Afterwards it confirms the result is exactly the old inventory plus the new rows, and leaves the save untouched if not.
+- The test saves now use the game's real five-list inventory layout.
+
 ## 1.1.0 — STUMF look, and every money account
 
 - Restyled the whole app to match STUMF: holographic boot sequence with live system checks, a wireframe holosphere, cyan HUD panels with corner brackets, a blueprint grid and perspective floor, and Orbitron/Inter/JetBrains Mono bundled offline.

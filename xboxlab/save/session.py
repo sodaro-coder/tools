@@ -11,6 +11,7 @@ from typing import Any
 
 from . import container
 from .container import SaveFormatError, SaveKeys
+from . import arsenal
 from .editors import Inventory, Stats, set_account, set_cash
 from .jsav import EditError, JsavDocument, browse, search
 
@@ -156,6 +157,23 @@ class SaveSession:
                 section.text = text
         return result
 
+    def add_guns(self, character: int, specs: list[str]) -> dict:
+        snapshot = self._snapshot()
+        added = arsenal.add_guns(self.doc, character, specs)
+        if added:
+            self._record("Arsenal", f"{('Lucia', 'Jason')[character]} got {', '.join(added)}", snapshot)
+        return {"added": added}
+
+    def add_ammo(self, character: int, types: list[str]) -> dict:
+        snapshot = self._snapshot()
+        added = arsenal.add_ammo(self.doc, character, types)
+        if added:
+            self._record("Arsenal", f"{('Lucia', 'Jason')[character]} got {', '.join(added)}", snapshot)
+        return {"added": added}
+
+    def arsenal(self) -> dict:
+        return arsenal.offers(self.doc)
+
     def edit_raw(self, section: int, path: list, value: Any, expect: Any) -> dict:
         snapshot = self._snapshot()
         old, new = self.doc.set_value(section, path, value, expect=expect)
@@ -217,5 +235,5 @@ class SaveSession:
         return files
 
     def manifest(self) -> str:
-        return json.dumps({"tool": "STUMF's Mods for Xbox", "source": self.name, "originalSha256": self.original_sha256,
+        return json.dumps({"tool": "STUMF's Mods", "source": self.name, "originalSha256": self.original_sha256,
                            "changes": [c.__dict__ for c, _ in self.history]}, indent=2)

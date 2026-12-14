@@ -277,7 +277,7 @@ function check(ok, title, text, href, action) {
 }
 
 /* ---------- editor ---------- */
-const EDITOR_TABS = [["money", "Money"], ["inventory", "Ammo & items"], ["stats", "Stats"], ["advanced", "Advanced"], ["history", "Changes"]];
+const EDITOR_TABS = [["money", "Money"], ["arsenal", "Arsenal"], ["inventory", "Ammo & items"], ["stats", "Stats"], ["advanced", "Advanced"], ["history", "Changes"]];
 function renderEditor() {
   const s = state.save;
   if (!s) {
@@ -325,7 +325,7 @@ async function refreshEditor() {
   const body = $("#tab-body");
   if (!body || !state.save) return;
   try {
-    ({ money: tabMoney, inventory: tabInventory, stats: tabStats, advanced: tabAdvanced, history: tabHistory }[state.editorTab] || tabMoney)(body);
+    ({ money: tabMoney, arsenal: tabArsenal, inventory: tabInventory, stats: tabStats, advanced: tabAdvanced, history: tabHistory }[state.editorTab] || tabMoney)(body);
   } catch (e) { fail(e); }
 }
 function afterEdit(result, message) {
@@ -395,6 +395,44 @@ function acctBlock(i, kind, label, a) {
       <button class="btn small" data-acct-set="${i}:${kind}">Set</button><button class="btn ghost small" data-acct-max="${i}:${kind}" data-max="${a.max}">Max ${money(a.max)}</button></div>`
       : `<div class="small muted">${a.stuck ? "Holds money the game can't spend (from another editor), so it's read-only." : "No money slots yet. Deposit a little in game first."}</div>`}
   </div>`;
+}
+
+async function tabArsenal(body) {
+  body.innerHTML = `<div class="panel empty">Loading arsenal</div>`;
+  let data;
+  try { data = await api("GET", "/api/save/arsenal"); } catch (e) { body.innerHTML = `<div class="panel empty"><h3>Arsenal unavailable</h3><p>${esc(e.message)}</p></div>`; return; }
+  body.innerHTML = `<div class="grid-2">${data.characters.map((c) => c.error ? `<div class="panel"><h2>${esc(c.name)}</h2><p class="muted">${esc(c.error)}</p></div>` : `
+    <div class="panel" data-char="${c.index}">
+      <div class="panel-head"><h2>${esc(c.name)}</h2><span class="pill">${c.items.toLocaleString()} items</span></div>
+      <div class="tag" style="color:var(--ink-3);margin-bottom:8px">Guns</div>
+      <div class="list" style="max-height:none">${c.guns.map((g) => `<label class="pick ${g.owned ? "owned" : ""}">
+        <input type="checkbox" value="${esc(g.spec)}" data-gun ${g.owned ? "checked disabled" : ""} ${c.hasContainer ? "" : "disabled"}>
+        <span><span class="cell-name">${esc(g.label)}</span><span class="cell-sub" style="display:block">${g.thrown ? "Thrown, comes with its ammo" : g.parts ? `${g.parts} default parts` : "Melee"}</span></span>
+        <span class="pill ${g.owned ? "ok" : ""}">${g.owned ? "Owned" : "Add"}</span></label>`).join("")}</div>
+      <div class="row" style="margin:12px 0 20px"><button class="btn primary small" data-add-guns ${c.hasContainer ? "" : "disabled"}>${icon("send")}Add selected guns</button><button class="btn ghost small" data-all-guns>Select all</button></div>
+      <div class="tag" style="color:var(--ink-3);margin-bottom:8px">Ammo types</div>
+      <div class="list" style="max-height:none">${c.ammo.map((a) => `<label class="pick ${a.owned ? "owned" : ""}">
+        <input type="checkbox" value="${esc(a.type)}" data-ammo ${a.owned ? "checked disabled" : ""}>
+        <span><span class="cell-name">${esc(a.label)}</span><span class="cell-sub" style="display:block">Full load ${a.full}${a.tier !== "standard" ? `, ${a.tier}` : ""}</span></span>
+        <span class="pill ${a.owned ? "ok" : ""}">${a.owned ? "Have" : "Add"}</span></label>`).join("")}</div>
+      <div class="row" style="margin-top:12px"><button class="btn primary small" data-add-ammo>${icon("send")}Add selected ammo</button></div>
+    </div>`).join("")}</div>
+    <div class="note" style="margin-top:16px"><strong>Added guns go where the game keeps owned guns you aren't carrying</strong> (your car's trunk or the weapon locker), with their default parts. Only guns seen added this exact way in real game saves are offered for each character. Add ammo for a gun separately if you don't have it yet.</div>`;
+  $$("[data-char]", body).forEach((panel) => {
+    const who = Number(panel.dataset.char);
+    $("[data-all-guns]", panel).onclick = () => $$("[data-gun]:not(:disabled)", panel).forEach((x) => { x.checked = true; });
+    const add = async (kind, sel) => {
+      const items = $$(`${sel}:checked:not(:disabled)`, panel).map((x) => x.value);
+      if (!items.length) { toast("Tick what you want to add first.", "bad"); return; }
+      try {
+        const r = await api("POST", "/api/save/arsenal", { character: who, kind, items });
+        afterEdit(r, r.added.length ? `Added ${r.added.join(", ")}.` : "Nothing new to add.");
+        tabArsenal(body);
+      } catch (e) { fail(e); }
+    };
+    $("[data-add-guns]", panel).onclick = () => add("guns", "[data-gun]");
+    $("[data-add-ammo]", panel).onclick = () => add("ammo", "[data-ammo]");
+  });
 }
 
 async function tabInventory(body) {
@@ -745,7 +783,7 @@ function renderSettings() {
 function palette() {
   const commands = [
     ["Open a save file", openSaveDialog], ["Go to home", () => go("#/home")], ["Edit money", () => go("#/editor/money")],
-    ["Edit ammo and items", () => go("#/editor/inventory")], ["Edit stats", () => go("#/editor/stats")], ["Advanced editor", () => go("#/editor/advanced")],
+    ["Add guns and ammo", () => go("#/editor/arsenal")], ["Edit ammo and items", () => go("#/editor/inventory")], ["Edit stats", () => go("#/editor/stats")], ["Advanced editor", () => go("#/editor/advanced")],
     ["See changes", () => go("#/editor/history")], ["Undo last change", undo], ["Export edited save", exportDialog],
     ["Xbox cloud", () => go("#/xbox")], ["Save vault", () => go("#/vault")], ["File lab", () => go("#/files")],
     ["Research", () => go("#/research")], ["Settings and keys", () => go("#/settings")],

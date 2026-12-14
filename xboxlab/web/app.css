@@ -65,7 +65,7 @@ a { color: var(--cyan); }
 .brand-mark i:nth-child(1) { border-top-color: var(--cyan); border-right-color: rgba(70, 217, 247, .35); animation: spin 5s linear infinite; filter: drop-shadow(0 0 4px var(--cyan)); }
 .brand-mark i:nth-child(2) { inset: 6px; border-bottom-color: var(--violet); border-left-color: rgba(180, 140, 255, .35); animation: spin 8s linear infinite reverse; }
 .brand-mark b { position: absolute; inset: 13px; border-radius: 50%; background: radial-gradient(circle, #fff 0 25%, var(--cyan) 60%, transparent 75%); box-shadow: 0 0 12px var(--cyan); }
-.brand-name { font: 900 15px/1.1 var(--display); letter-spacing: .22em; }
+.brand-name { font: 900 13px/1.1 var(--display); letter-spacing: .14em; white-space: nowrap; }
 .brand-name small { display: block; font: 600 10px/1.6 var(--mono); color: var(--ink-3); letter-spacing: .18em; margin-top: 3px; }
 
 .nav-item { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: var(--r-s); color: var(--ink-2); text-decoration: none; border: 1px solid transparent; cursor: pointer; width: 100%; font-weight: 500; }
@@ -225,6 +225,11 @@ table.data .input { padding: 5px 9px; max-width: 150px; text-align: right; }
 .list button:hover { background: rgba(70, 217, 247, .04); color: var(--ink); }
 .list button[aria-current="true"] { background: var(--cyan-soft); color: #dff8ff; box-shadow: inset 2px 0 0 var(--cyan); }
 
+.pick { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 9px 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.pick:hover { background: rgba(70, 217, 247, .04); }
+.pick input { accent-color: var(--cyan); width: 16px; height: 16px; }
+.pick.owned { opacity: .6; cursor: default; }
+
 /* ---------- change bar ---------- */
 .changebar { position: fixed; left: calc(var(--rail) + 24px); right: 24px; bottom: 18px; z-index: 20; max-width: 1132px; margin: 0 auto; display: flex; align-items: center; gap: 14px; background: rgba(8, 11, 16, .94); backdrop-filter: blur(12px); border: 1px solid rgba(70, 217, 247, .45); border-radius: var(--r-s); padding: 10px 12px 10px 18px; box-shadow: 0 0 30px rgba(70, 217, 247, .18), 0 18px 50px rgba(0, 0, 0, .6); transform: translateY(calc(100% + 40px)); visibility: hidden; transition: transform .28s var(--ease), visibility 0s .28s; }
 .changebar.show { transform: none; visibility: visible; transition: transform .28s var(--ease); }
@@ -276,7 +281,7 @@ pre.code { background: rgba(5, 8, 12, .7); border: 1px solid var(--line); border
 .boot.done { opacity: 0; visibility: hidden; }
 .boot-inner { display: grid; justify-items: center; gap: 12px; width: min(460px, 90vw); }
 .boot-holo { width: 280px; height: 250px; position: relative; }
-.boot-title { font: 900 38px/1 var(--display); letter-spacing: .3em; margin: 8px -.3em 0 0; color: #f4fbff; text-shadow: 0 0 24px rgba(70, 217, 247, .4); }
+.boot-title { font: 900 34px/1 var(--display); letter-spacing: .22em; margin: 8px -.22em 0 0; white-space: nowrap; color: #f4fbff; text-shadow: 0 0 24px rgba(70, 217, 247, .4); }
 .boot-sub { font: 600 11px/1.4 var(--mono); letter-spacing: .3em; color: var(--ink-2); text-transform: uppercase; text-align: center; }
 .boot-log { position: relative; width: 100%; border: 1px solid rgba(70, 217, 247, .22); padding: 14px 16px; min-height: 124px; margin-top: 10px; background: rgba(5, 8, 12, .6); }
 .boot-log::before, .boot-log::after { content: ""; position: absolute; width: 12px; height: 12px; }

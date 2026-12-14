@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "stumf-mods-for-xbox"
-version = "1.1.0"
-description = "GTA VI Story Mode save editor and Xbox cloud sync with a modern app window"
+version = "1.2.0"
+description = "STUMF's mod menu: GTA VI Story Mode save editor with Xbox cloud sync"
 requires-python = ">=3.11"
 license = {text = "MIT"}
 authors = [{name = "STUMF contributors"}]

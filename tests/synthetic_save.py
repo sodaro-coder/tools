@@ -33,36 +33,65 @@ def stats_section() -> bytes:
 
 
 def inventory_section() -> bytes:
-    def inv(cash: int, ammo: int, bank: bool) -> dict:
-        rows = [  # (guid, parent guid, item, slot, qty)
-            (10, 10, joaat("character"), joaat("slotid_character_0"), 1),
-            (11, 10, joaat("wallet"), joaat("slotid_wallet"), 1),
-            (12, 11, joaat("currency_container_wallet"), joaat("slotid_currency_cash_container"), 1),
-            (13, 12, joaat("currency_cash"), joaat("slotid_currency_cash_20000"), cash),
-            (14, 10, joaat("ammo_pistol"), joaat("slotid_ammo"), ammo),
+    """Two inventories laid out like game-written ones: five lists of typed columns, a parent table, an Items registry,
+    an inventory id and an owned-weapons history. The character's root lives in list 5."""
+    W = ("$0xb4bfeab1", "$0xc5730137", "$0xbe8e255c", "$0x12ae4287", "$0xe3fead7a", "$0x63b44f39", "$0x4b22373a",
+         "$0xc0251e62", "$0x73d707b5", "$0xce559722", "$0x37cd3fc1", "$0xc84eb3e9", "$0x0882cd47", "$0x590ad213")
+    M = W[:6]
+    BOOLS = {"$0x63b44f39", "$0xc84eb3e9", "$0x0882cd47", "$0x590ad213"}
+
+    def columns(cols, rows):
+        out = {}
+        for i, c in enumerate(cols):
+            vals = [r[i] for r in rows]
+            out[c] = vals if c in BOOLS else {"$content": "u64", "$data": vals}
+        return out
+
+    def inv(n: int, cash: int, ammo: int, bank: bool) -> dict:
+        base = 1000 * (n + 1)
+        root = base + 1
+        # main list rows: (guid, parent guid, item, slot, qty, equipped)
+        main = [
+            (base + 2, root, joaat("weapon_container"), joaat("slotid_weapon_container"), 1, False),
+            (base + 3, root, joaat("wallet"), joaat("slotid_wallet"), 1, False),
+            (base + 4, base + 3, joaat("currency_container_wallet"), joaat("slotid_currency_cash_container"), 1, False),
+            (base + 5, base + 4, joaat("currency_cash"), joaat("slotid_currency_cash_20000"), cash, False),
+            (base + 6, root, joaat("ammo_pistol"), joaat("slotid_ammo"), ammo, False),
+            (base + 8, base + 7, joaat("weaponkit_melee_knife_001"), joaat("slotid_weaponkit_melee_knife"), 1, True),
         ]
         if bank:
-            rows += [
-                (20, 10, joaat("bank_checking"), joaat("slotid_banks"), 1),
-                (21, 20, 0x26457C8E, joaat("slotid_currency_cash_container"), 1),
-                (22, 21, joaat("currency_cash"), 0x006854CF, 5000),
-                (23, 20, 0x33894998, joaat("slotid_currency_cash_container"), 1),
-                (24, 23, joaat("currency_cash"), 0x81CC2559, 0),
-                (30, 10, joaat("bank_savings"), joaat("slotid_banks"), 1),
-                (31, 30, 0xCFEFDCF1, joaat("slotid_currency_cash_container"), 1),
-                (32, 31, joaat("currency_cash"), joaat("slotid_currency_cash_5000"), 2000),
-                (40, 10, joaat("property_storage"), joaat("slotid_storage"), 1),
-                (41, 40, 0xF03AF3B9, joaat("slotid_currency_cash_container"), 1),
-                (42, 41, joaat("currency_cash"), joaat("slotid_currency_cash_20000"), 700),
+            main += [
+                (base + 20, root, joaat("bank_checking"), joaat("slotid_banks"), 1, False),
+                (base + 21, base + 20, 0x26457C8E, joaat("slotid_currency_cash_container"), 1, False),
+                (base + 22, base + 21, joaat("currency_cash"), 0x006854CF, 5000, False),
+                (base + 23, base + 20, 0x33894998, joaat("slotid_currency_cash_container"), 1, False),
+                (base + 24, base + 23, joaat("currency_cash"), 0x81CC2559, 0, False),
+                (base + 30, root, joaat("bank_savings"), joaat("slotid_banks"), 1, False),
+                (base + 31, base + 30, 0xCFEFDCF1, joaat("slotid_currency_cash_container"), 1, False),
+                (base + 32, base + 31, joaat("currency_cash"), joaat("slotid_currency_cash_5000"), 2000, False),
+                (base + 40, root, joaat("property_storage"), joaat("slotid_storage"), 1, False),
+                (base + 41, base + 40, 0xF03AF3B9, joaat("slotid_currency_cash_container"), 1, False),
+                (base + 42, base + 41, joaat("currency_cash"), joaat("slotid_currency_cash_20000"), 700, False),
             ]
-        parents = sorted({r[1] for r in rows})
-        return {"$0xfc8f2620": {"$0xb4bfeab1": [r[0] for r in rows],
-                                "$0xc5730137": [parents.index(r[1]) for r in rows],
-                                "$0xbe8e255c": [r[2] for r in rows], "$0x12ae4287": [r[3] for r in rows],
-                                "$0xe3fead7a": [r[4] for r in rows], "$0x63b44f39": [False] * len(rows)},
-                "$0xd558e4da": parents, "$0xabb1e011": [(i << 4) | 1 for i in range(len(rows))]}
+        knife = joaat("weaponspec_melee_knife_default")
+        weapons = [(base + 7, base + 2, knife, joaat("slotid_owned_weapons_0"), 1, False, 0, 0xFFFFFFFF, 0, 0,
+                    0xC0000002 + n, True, True, False)]
+        character = [(root, root, joaat("character"), joaat(f"slotid_character_{n}"), 1, False)]
+        lists = [main, [], weapons, [], character]
+        parents = sorted({r[1] for rows in lists for r in rows})
+        out = {"$0x3e226822": 0xC0000002 + n}
+        keys = ("$0xfc8f2620", "$0x6ebbccb1", "$0xc500ddf4", "$0x9098d12e", "$0x1085013f")
+        items = []
+        for li, (key, rows) in enumerate(zip(keys, lists), 1):
+            rows = [(r[0], parents.index(r[1])) + tuple(r[2:]) for r in rows]
+            out[key] = columns(W if li == 3 else M, rows)
+            items += [(pos << 4) | li for pos in range(len(rows))]
+        out["$0xd558e4da"] = {"$content": "u64", "$data": parents}
+        out["$0xabb1e011"] = {"$content": "u32", "$data": items}
+        out["$0x62edb0ef"] = [{"$data": "0x%08x" % knife}]
+        return out
 
-    return json.dumps({CODE: {"$0xd3f59a5e": {"$0x789bdd41": [inv(1500, 48, True), inv(300, 120, False)]}}},
+    return json.dumps({CODE: {"$0xd3f59a5e": {"$0x789bdd41": [inv(0, 1500, 48, True), inv(1, 300, 120, False)]}}},
                       separators=(",", ":")).encode()
 
 

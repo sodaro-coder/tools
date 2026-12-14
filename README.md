@@ -1,6 +1,6 @@
-# STUMF's Mods for Xbox
+# STUMF's Mods
 
-A GTA VI **Story Mode** save editor for Xbox Series X|S, with Xbox cloud sync built in and a modern app window. It's free and has its own save engine.
+STUMF's mod menu for GTA VI **Story Mode** on Xbox Series X|S. It's a save editor with Xbox cloud sync built in, its own save engine, and the STUMF look.
 
 - **Open, edit, export.** Open a `Save Game Data` file from Xbox, a PS5 container or a decrypted JSAV. Edit it, then export a rebuilt save that has been checked byte for byte.
 - **Xbox cloud sync (experimental, Windows).** Pull a save through the Xbox app on your PC, edit it, and send it back. STUMF never sees your password.
@@ -14,6 +14,7 @@ Story Mode only. STUMF has no GTA Online features and never will.
 | Area | What it does |
 |---|---|
 | Money | Lucia's and Jason's wallet cash (up to the game's $20,000 wallet capacity), BuckMe checking, Family Savings and the safehouse stash. Accounts fill the money slots the game has already given you, in the game's own order, so the limit grows with your progress. Balance stats and the bank ledger's newest entry are updated with every change. |
+| Arsenal | Add guns each protagonist doesn't own yet, with their default kit and parts, plus grenades and sticky bombs, and add any missing ammo type at a full load. Only guns seen added this exact way in game-written saves are offered for each character. |
 | Ammo & items | Ammo counts (up to 9,999) and other stackable items. Containers and single items are locked so the inventory's structure can't break. |
 | Stats | Every row of the save's stats table, named from public research and filterable by character and type. Money stats are protected and kept in sync by the Money editor. |
 | Advanced | Browse every section of the save as a tree, search names and values across the whole save, and change any number or on/off value. |
@@ -23,7 +24,7 @@ Every edit replaces exactly one value in the game's own JSON text, so nothing el
 
 ## The app
 
-It uses the same look as STUMF: the holographic boot sequence, cyan HUD panels, Orbitron headings and mono readouts. The fonts (Orbitron, Inter, JetBrains Mono, all under the SIL Open Font License) are bundled, so it works offline.
+It uses STUMF's look: the holographic boot sequence, cyan HUD panels, Orbitron headings and mono readouts. The fonts (Orbitron, Inter, JetBrains Mono, all under the SIL Open Font License) are bundled, so it works offline.
 
 - **Home** – drop a save anywhere in the window, or pick one of the three ways in.
 - **Save editor** – the open save is shown as a plate with its slot, title, platform and story completion. Tabs: Money, Ammo & items, Stats, Advanced and Changes.

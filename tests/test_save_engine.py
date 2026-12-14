@@ -219,6 +219,42 @@ class EditorTests(unittest.TestCase):
         self.assertEqual(reopened.summary()["balances"]["Lucia"]["checking"]["value"], 60000)
         del rows
 
+    def test_arsenal_adds_guns_and_ammo(self):
+        from xboxlab.save import arsenal
+        session = SaveSession(asav(), "test", test_keys())
+        offers = session.arsenal()
+        lucia = offers["characters"][0]
+        knife = next(g for g in lucia["guns"] if g["spec"] == "weaponspec_melee_knife_default")
+        self.assertTrue(knife["owned"])
+        pistol = "weaponspec_pistol_service_default"
+        result = session.add_guns(0, [pistol, "weaponspec_thrown_grenade_default", "weaponspec_melee_knife_default"])
+        self.assertEqual(len(result["added"]), 2)  # the knife is already owned
+        view = arsenal.InventoryView(session.doc, 0)
+        self.assertIn(arsenal.names.joaat(pistol), view.weapons)
+        self.assertIn(arsenal.names.joaat(pistol), view.history)
+        self.assertEqual(view.history, sorted(view.history))
+        kit_parts = [r for r in view.rows if r["list"] == 1 and r["item"] in
+                     {arsenal.names.joaat(p) for p, _ in arsenal.catalog()["guns"][pistol]["parts"]}]
+        self.assertEqual(len(kit_parts), len(arsenal.catalog()["guns"][pistol]["parts"]))
+        self.assertIn(arsenal.names.joaat("ammo_thrown_grenade"), view.ammo)
+        session.add_ammo(1, ["smg", "pistol", "launched_rpg"])  # Jason already has pistol ammo
+        jason = arsenal.InventoryView(session.doc, 1)
+        self.assertIn(arsenal.names.joaat("ammo_smg"), jason.ammo)
+        with self.assertRaises(EditError):
+            session.add_guns(1, ["weaponspec_thrown_grenade_default"])  # not verified for Jason
+        reopened = SaveSession(session.export_files()["Save Game Data"], "x", test_keys())
+        self.assertIn(arsenal.names.joaat(pistol), arsenal.InventoryView(reopened.doc, 0).weapons)
+        self.assertTrue(session.undo() and session.undo())
+        self.assertNotIn(arsenal.names.joaat(pistol), arsenal.InventoryView(session.doc, 0).weapons)
+
+    def test_arsenal_refuses_damaged_inventory(self):
+        from xboxlab.save import arsenal
+        session = SaveSession(asav(), "test", test_keys())
+        idx = session.doc.index_of(0xD3F59A5E)
+        session.doc.set_value(idx, [ "$0x7a47cb05", "$0xd3f59a5e", "$0x789bdd41", 0, "$0xabb1e011", "$data", 0], 99)
+        with self.assertRaises(EditError):
+            session.add_ammo(0, ["smg"])
+
     def test_ammo_edit_limits_and_undo(self):
         session = SaveSession(asav(), "test", test_keys())
         ammo = next(r for r in session.inventory() if r["category"] == "ammo" and r["characterIndex"] == 1)

@@ -1,0 +1,632 @@
+{
+ "_note": "Facts about how GTA VI writes a newly obtained gun and ammo, recorded from game-written saves by public save research (Save Garage's gundata/ammo notes). Item and slot names only; no code.",
+ "ammo": [
+  {
+   "type": "pistol",
+   "item": "ammo_pistol",
+   "label": "Pistol ammo",
+   "full": 100,
+   "tier": "standard"
+  },
+  {
+   "type": "revolver",
+   "item": "ammo_revolver",
+   "label": "Revolver ammo",
+   "full": 100,
+   "tier": "standard"
+  },
+  {
+   "type": "smg",
+   "item": "ammo_smg",
+   "label": "SMG ammo",
+   "full": 300,
+   "tier": "standard"
+  },
+  {
+   "type": "rifle",
+   "item": "ammo_rifle",
+   "label": "Assault rifle ammo",
+   "full": 300,
+   "tier": "standard"
+  },
+  {
+   "type": "shotgun",
+   "item": "ammo_shotgun",
+   "label": "Shotgun ammo",
+   "full": 100,
+   "tier": "standard"
+  },
+  {
+   "type": "sniper",
+   "item": "ammo_sniper",
+   "label": "Sniper rifle ammo",
+   "full": 80,
+   "tier": "standard"
+  },
+  {
+   "type": "marksman",
+   "item": "ammo_marksman",
+   "label": "Tactical rifle ammo",
+   "full": 120,
+   "tier": "standard"
+  },
+  {
+   "type": "mg",
+   "item": "ammo_mg",
+   "label": "Machine gun ammo",
+   "full": 200,
+   "tier": "standard"
+  },
+  {
+   "type": "minigun",
+   "item": "ammo_minigun",
+   "label": "Minigun ammo",
+   "full": 300,
+   "tier": "standard"
+  },
+  {
+   "type": "sporting",
+   "item": "ammo_sporting",
+   "label": "Small game rifle ammo",
+   "full": 200,
+   "tier": "standard"
+  },
+  {
+   "type": "launched_grenade",
+   "item": "ammo_launched_grenade",
+   "label": "Grenade launcher ammo",
+   "full": 12,
+   "tier": "special"
+  },
+  {
+   "type": "special_flare",
+   "item": "ammo_special_flare",
+   "label": "Flare gun ammo",
+   "full": 5,
+   "tier": "special"
+  },
+  {
+   "type": "special_stun",
+   "item": "ammo_special_stun",
+   "label": "Coil Shocker charge",
+   "full": 12,
+   "tier": "special"
+  },
+  {
+   "type": "launched_rpg",
+   "item": "ammo_launched_rpg",
+   "label": "RPG ammo",
+   "full": 5,
+   "tier": "special"
+  },
+  {
+   "type": "speargun",
+   "item": "ammo_speargun",
+   "label": "Speargun ammo",
+   "full": 10,
+   "tier": "special"
+  },
+  {
+   "type": "pistol_rubber",
+   "item": "ammo_pistol_rubber",
+   "label": "Rubber pistol ammo",
+   "full": 100,
+   "tier": "nonlethal"
+  },
+  {
+   "type": "rifle_rubber",
+   "item": "ammo_rifle_rubber",
+   "label": "Rubber assault rifle ammo",
+   "full": 300,
+   "tier": "nonlethal"
+  },
+  {
+   "type": "sniper_non_lethal",
+   "item": "ammo_sniper_non_lethal",
+   "label": "Sniper rifle non-lethal ammo",
+   "full": 80,
+   "tier": "nonlethal"
+  }
+ ],
+ "guns": {
+  "weaponspec_revolver_compact_default": {
+   "kit": "weaponkit_revolver_compact_001",
+   "kitSlot": "slotid_weaponkit_revolver_compact",
+   "parts": [
+    [
+     "weaponmod_revolver_compact_barrel_regular_01",
+     "slotid_weaponmod_revolver_compact_barrel"
+    ],
+    [
+     "weaponmod_revolver_compact_sight_regular_01",
+     "slotid_weaponmod_revolver_compact_sight"
+    ],
+    [
+     "weaponmod_revolver_compact_frame_regular_01",
+     "slotid_weaponmod_revolver_compact_frame"
+    ],
+    [
+     "weaponmod_revolver_compact_pgrip_regular_01",
+     "slotid_weaponmod_revolver_compact_pgrip"
+    ],
+    [
+     "weaponmod_revolver_compact_trigger_regular_01",
+     "slotid_weaponmod_revolver_compact_trigger"
+    ]
+   ]
+  },
+  "weaponspec_smg_machine_default": {
+   "kit": "weaponkit_smg_machine_001",
+   "kitSlot": "slotid_weaponkit_smg_machine",
+   "parts": [
+    [
+     "weaponmod_smg_machine_frame_regular_01",
+     "slotid_weaponmod_smg_machine_frame"
+    ],
+    [
+     "weaponmod_smg_machine_mag_regular_01",
+     "slotid_weaponmod_smg_machine_mag"
+    ],
+    [
+     "weaponmod_smg_machine_barrel_regular_01",
+     "slotid_weaponmod_smg_machine_barrel"
+    ],
+    [
+     "weaponmod_smg_machine_trigger_regular_01",
+     "slotid_weaponmod_smg_machine_trigger"
+    ],
+    [
+     "weaponmod_smg_machine_sight_regular_01",
+     "slotid_weaponmod_smg_machine_sight"
+    ],
+    [
+     "weaponmod_smg_machine_bolt_regular_01",
+     "slotid_weaponmod_smg_machine_bolt"
+    ]
+   ]
+  },
+  "weaponspec_shotgun_double_default": {
+   "kit": "weaponkit_shotgun_double_001",
+   "kitSlot": "slotid_weaponkit_shotgun_double",
+   "parts": [
+    [
+     "weaponmod_shotgun_double_forend_regular_01",
+     "slotid_weaponmod_shotgun_double_forend"
+    ],
+    [
+     "weaponmod_shotgun_double_sight_regular_01",
+     "slotid_weaponmod_shotgun_double_sight"
+    ],
+    [
+     "weaponmod_shotgun_double_barrel_regular_01",
+     "slotid_weaponmod_shotgun_double_barrel_default"
+    ],
+    [
+     "weaponmod_shotgun_double_stock_regular_01",
+     "slotid_weaponmod_shotgun_double_stock_default"
+    ],
+    [
+     "weaponmod_shotgun_double_frame_regular_01",
+     "slotid_weaponmod_shotgun_double_frame"
+    ]
+   ]
+  },
+  "weaponspec_shotgun_semiauto_default": {
+   "kit": "weaponkit_shotgun_semiauto_001",
+   "kitSlot": "slotid_weaponkit_shotgun_semiauto",
+   "parts": [
+    [
+     "weaponmod_shotgun_semiauto_sight_regular_01",
+     "slotid_weaponmod_shotgun_semiauto_sight"
+    ],
+    [
+     "weaponmod_shotgun_semiauto_bolt_regular_01",
+     "slotid_weaponmod_shotgun_semiauto_bolt"
+    ],
+    [
+     "weaponmod_shotgun_semiauto_trigger_regular_01",
+     "slotid_weaponmod_shotgun_semiauto_trigger"
+    ],
+    [
+     "weaponmod_shotgun_semiauto_barrel_regular_01",
+     "slotid_weaponmod_shotgun_semiauto_barrel"
+    ],
+    [
+     "weaponmod_shotgun_semiauto_follower_regular_01",
+     "slotid_weaponmod_shotgun_semiauto_follower"
+    ],
+    [
+     "weaponmod_shotgun_semiauto_forend_regular_01",
+     "slotid_weaponmod_shotgun_semiauto_forend"
+    ],
+    [
+     "weaponmod_shotgun_semiauto_frame_regular_01",
+     "slotid_weaponmod_shotgun_semiauto_frame"
+    ],
+    [
+     "weaponmod_shotgun_semiauto_mag_regular_01",
+     "slotid_weaponmod_shotgun_semiauto_magazine"
+    ],
+    [
+     "weaponmod_shotgun_semiauto_stock_regular_01",
+     "slotid_weaponmod_shotgun_semiauto_stock"
+    ]
+   ]
+  },
+  "weaponspec_melee_knife_edc": {
+   "kit": "weaponkit_melee_knife_edc_001",
+   "kitSlot": "slotid_weaponkit_melee_knife_edc",
+   "parts": []
+  },
+  "weaponspec_melee_knife_diver": {
+   "kit": "weaponkit_melee_knife_diver_001",
+   "kitSlot": "slotid_weaponkit_melee_knife_diver",
+   "parts": []
+  },
+  "weaponspec_melee_knife_default": {
+   "kit": "weaponkit_melee_knife_001",
+   "kitSlot": "slotid_weaponkit_melee_knife",
+   "parts": []
+  },
+  "weaponspec_smg_combatpdw_default": {
+   "kit": "weaponkit_smg_combatpdw_001",
+   "kitSlot": "slotid_weaponkit_smg_combatpdw",
+   "parts": [
+    [
+     "weaponmod_smg_combatpdw_stock_regular_01",
+     "slotid_weaponmod_smg_combatpdw_stock"
+    ],
+    [
+     "weaponmod_smg_combatpdw_pgrip_regular_01",
+     "slotid_weaponmod_smg_combatpdw_pgrip"
+    ],
+    [
+     "weaponmod_smg_combatpdw_bolt_regular_01",
+     "slotid_weaponmod_smg_combatpdw_bolt"
+    ],
+    [
+     "weaponmod_smg_combatpdw_barrel_regular_01",
+     "slotid_weaponmod_smg_combatpdw_barrel"
+    ],
+    [
+     "weaponmod_smg_combatpdw_mag_regular_01",
+     "slotid_weaponmod_smg_combatpdw_mag"
+    ],
+    [
+     "weaponmod_smg_combatpdw_trigger_regular_01",
+     "slotid_weaponmod_smg_combatpdw_trigger"
+    ],
+    [
+     "weaponmod_smg_combatpdw_frame_regular_01",
+     "slotid_weaponmod_smg_combatpdw_frame"
+    ],
+    [
+     "weaponmod_smg_combatpdw_sight_regular_01",
+     "slotid_weaponmod_smg_combatpdw_sight"
+    ]
+   ]
+  },
+  "weaponspec_smg_compact_default": {
+   "kit": "weaponkit_smg_compact_001",
+   "kitSlot": "slotid_weaponkit_smg_compact",
+   "parts": [
+    [
+     "weaponmod_smg_compact_hguard_regular_01",
+     "slotid_weaponmod_smg_compact_hguard_default"
+    ],
+    [
+     "weaponmod_smg_compact_barrel_regular_01",
+     "slotid_weaponmod_smg_compact_barrel_default"
+    ],
+    [
+     "weaponmod_smg_compact_pgrip_regular_01",
+     "slotid_weaponmod_smg_compact_pgrip"
+    ],
+    [
+     "weaponmod_smg_compact_trigger_regular_01",
+     "slotid_weaponmod_smg_compact_trigger"
+    ],
+    [
+     "weaponmod_smg_compact_stock_regular_01",
+     "slotid_weaponmod_smg_compact_stock_default"
+    ],
+    [
+     "weaponmod_smg_compact_sight_regular_01",
+     "slotid_weaponmod_smg_compact_sight"
+    ],
+    [
+     "weaponmod_smg_compact_frame_regular_01",
+     "slotid_weaponmod_smg_compact_frame"
+    ],
+    [
+     "weaponmod_smg_compact_bolt_regular_01",
+     "slotid_weaponmod_smg_compact_bolt"
+    ],
+    [
+     "weaponmod_smg_compact_mag_regular_01",
+     "slotid_weaponmod_smg_compact_magazine"
+    ]
+   ]
+  },
+  "weaponspec_smg_heavy_default": {
+   "kit": "weaponkit_smg_heavy_001",
+   "kitSlot": "slotid_weaponkit_smg_heavy",
+   "parts": [
+    [
+     "weaponmod_smg_heavy_mag_regular_01",
+     "slotid_weaponmod_smg_heavy_mag"
+    ],
+    [
+     "weaponmod_smg_heavy_frame_regular_01",
+     "slotid_weaponmod_smg_heavy_frame"
+    ],
+    [
+     "weaponmod_smg_heavy_pgrip_regular_01",
+     "slotid_weaponmod_smg_heavy_pgrip"
+    ],
+    [
+     "weaponmod_smg_heavy_bolt_regular_01",
+     "slotid_weaponmod_smg_heavy_bolt"
+    ],
+    [
+     "weaponmod_smg_heavy_stock_regular_01",
+     "slotid_weaponmod_smg_heavy_stock"
+    ],
+    [
+     "weaponmod_smg_heavy_sight_regular_01",
+     "slotid_weaponmod_smg_heavy_sight"
+    ],
+    [
+     "weaponmod_smg_heavy_trigger_regular_01",
+     "slotid_weaponmod_smg_heavy_trigger"
+    ],
+    [
+     "weaponmod_smg_heavy_hguard_regular_01",
+     "slotid_weaponmod_smg_heavy_hguard"
+    ],
+    [
+     "weaponmod_smg_heavy_barrel_regular_01",
+     "slotid_weaponmod_smg_heavy_barrel"
+    ]
+   ]
+  },
+  "weaponspec_shotgun_combat_default": {
+   "kit": "weaponkit_shotgun_combat_001",
+   "kitSlot": "slotid_weaponkit_shotgun_combat",
+   "parts": [
+    [
+     "weaponmod_shotgun_combat_trigger_regular_01",
+     "slotid_weaponmod_shotgun_combat_trigger"
+    ],
+    [
+     "weaponmod_shotgun_combat_barrel_regular_01",
+     "slotid_weaponmod_shotgun_combat_barrel"
+    ],
+    [
+     "weaponmod_shotgun_combat_follower_regular_01",
+     "slotid_weaponmod_shotgun_combat_follower"
+    ],
+    [
+     "weaponmod_shotgun_combat_mag_regular_01",
+     "slotid_weaponmod_shotgun_combat_mag"
+    ],
+    [
+     "weaponmod_shotgun_combat_bolt_regular_01",
+     "slotid_weaponmod_shotgun_combat_bolt"
+    ],
+    [
+     "weaponmod_shotgun_combat_stock_regular_01",
+     "slotid_weaponmod_shotgun_combat_stock"
+    ],
+    [
+     "weaponmod_shotgun_combat_frame_regular_01",
+     "slotid_weaponmod_shotgun_combat_frame"
+    ],
+    [
+     "weaponmod_shotgun_combat_hguard_regular_01",
+     "slotid_weaponmod_shotgun_combat_hguard"
+    ],
+    [
+     "weaponmod_shotgun_combat_sight_regular_01",
+     "slotid_weaponmod_shotgun_combat_sight"
+    ]
+   ]
+  },
+  "weaponspec_pistol_tactical_default": {
+   "kit": "weaponkit_pistol_tactical_001",
+   "kitSlot": "slotid_weaponkit_pistol_tactical",
+   "parts": [
+    [
+     "weaponmod_pistol_tactical_trigger_regular_01",
+     "slotid_weaponmod_pistol_tactical_trigger"
+    ],
+    [
+     "weaponmod_pistol_tactical_sight_regular_01",
+     "slotid_weaponmod_pistol_tactical_sight"
+    ],
+    [
+     "weaponmod_pistol_tactical_mag_regular_01",
+     "slotid_weaponmod_pistol_tactical_mag"
+    ],
+    [
+     "weaponmod_pistol_tactical_frame_regular_01",
+     "slotid_weaponmod_pistol_tactical_frame"
+    ],
+    [
+     "weaponmod_pistol_tactical_barrel_regular_01",
+     "slotid_weaponmod_pistol_tactical_barrel"
+    ],
+    [
+     "weaponmod_pistol_tactical_slide_regular_01",
+     "slotid_weaponmod_pistol_tactical_slide"
+    ]
+   ]
+  },
+  "weaponspec_melee_knife_fixed": {
+   "kit": "weaponkit_melee_knife_fixed_001",
+   "kitSlot": "slotid_weaponkit_melee_knife_fixed",
+   "parts": []
+  },
+  "weaponspec_pistol_service_default": {
+   "kit": "weaponkit_pistol_service_001",
+   "kitSlot": "slotid_weaponkit_pistol_service",
+   "parts": [
+    [
+     "weaponmod_pistol_service_mag_regular_01",
+     "slotid_weaponmod_pistol_service_magazine"
+    ],
+    [
+     "weaponmod_pistol_service_frame_regular_01",
+     "slotid_weaponmod_pistol_service_frame"
+    ],
+    [
+     "weaponmod_pistol_service_barrel_regular_01",
+     "slotid_weaponmod_pistol_service_barrel"
+    ],
+    [
+     "weaponmod_pistol_service_pgrip_regular_01",
+     "slotid_weaponmod_pistol_service_pgrip"
+    ],
+    [
+     "weaponmod_pistol_service_sight_regular_01",
+     "slotid_weaponmod_pistol_service_sight"
+    ],
+    [
+     "weaponmod_pistol_service_slide_regular_01",
+     "slotid_weaponmod_pistol_service_slide"
+    ],
+    [
+     "weaponmod_pistol_service_trigger_regular_01",
+     "slotid_weaponmod_pistol_service_trigger"
+    ]
+   ]
+  },
+  "weaponspec_pistol_civilian_default": {
+   "kit": "weaponkit_pistol_civilian_001",
+   "kitSlot": "slotid_weaponkit_pistol_civilian",
+   "parts": [
+    [
+     "weaponmod_pistol_civilian_pgrip_regular_01",
+     "slotid_weaponmod_pistol_civilian_pgrip"
+    ],
+    [
+     "weaponmod_pistol_civilian_slide_regular_01",
+     "slotid_weaponmod_pistol_civilian_slide"
+    ],
+    [
+     "weaponmod_pistol_civilian_sight_regular_01",
+     "slotid_weaponmod_pistol_civilian_sight"
+    ],
+    [
+     "weaponmod_pistol_civilian_frame_regular_01",
+     "slotid_weaponmod_pistol_civilian_frame"
+    ],
+    [
+     "weaponmod_pistol_civilian_trigger_regular_01",
+     "slotid_weaponmod_pistol_civilian_trigger"
+    ],
+    [
+     "weaponmod_pistol_civilian_barrel_regular_01",
+     "slotid_weaponmod_pistol_civilian_barrel"
+    ],
+    [
+     "weaponmod_pistol_civilian_magazine_regular_01",
+     "slotid_weaponmod_pistol_civilian_magazine"
+    ]
+   ]
+  },
+  "weaponspec_shotgun_sbs_default": {
+   "kit": "weaponkit_shotgun_sbs_001",
+   "kitSlot": "slotid_weaponkit_shotgun_sbs",
+   "parts": [
+    [
+     "weaponmod_shotgun_sbs_sight_regular_01",
+     "slotid_weaponmod_shotgun_sbs_sight_default"
+    ],
+    [
+     "weaponmod_shotgun_sbs_frame_regular_01",
+     "slotid_weaponmod_shotgun_sbs_frame"
+    ],
+    [
+     "weaponmod_shotgun_sbs_stock_regular_01",
+     "slotid_weaponmod_shotgun_sbs_stock_default"
+    ],
+    [
+     "weaponmod_shotgun_sbs_barrel_regular_01",
+     "slotid_weaponmod_shotgun_sbs_barrel_default"
+    ],
+    [
+     "weaponmod_shotgun_sbs_hguard_regular_01",
+     "slotid_weaponmod_shotgun_sbs_hguard_default"
+    ]
+   ]
+  }
+ },
+ "thrown": {
+  "weaponspec_thrown_bomb_default": {
+   "ammo": "ammo_thrown_bomb",
+   "amount": 4
+  },
+  "weaponspec_thrown_grenade_default": {
+   "ammo": "ammo_thrown_grenade",
+   "amount": 5
+  },
+  "weaponspec_thrown_flashbang_default": {
+   "ammo": "ammo_thrown_flashbang",
+   "amount": 3
+  },
+  "weaponspec_thrown_molotov_default": {
+   "ammo": "ammo_molotov",
+   "amount": 5
+  }
+ },
+ "thrownColumns": {
+  "weaponspec_thrown_flashbang_default": [
+   4152629528,
+   0
+  ],
+  "weaponspec_thrown_molotov_default": [
+   804149064,
+   255
+  ]
+ },
+ "offered": {
+  "lucia": [
+   "weaponspec_melee_knife_default",
+   "weaponspec_melee_knife_diver",
+   "weaponspec_melee_knife_edc",
+   "weaponspec_melee_knife_fixed",
+   "weaponspec_pistol_service_default",
+   "weaponspec_pistol_tactical_default",
+   "weaponspec_revolver_compact_default",
+   "weaponspec_shotgun_combat_default",
+   "weaponspec_shotgun_double_default",
+   "weaponspec_shotgun_sbs_default",
+   "weaponspec_shotgun_semiauto_default",
+   "weaponspec_smg_combatpdw_default",
+   "weaponspec_smg_compact_default",
+   "weaponspec_smg_heavy_default",
+   "weaponspec_smg_machine_default",
+   "weaponspec_thrown_bomb_default",
+   "weaponspec_thrown_grenade_default"
+  ],
+  "jason": [
+   "weaponspec_melee_knife_default",
+   "weaponspec_melee_knife_diver",
+   "weaponspec_melee_knife_edc",
+   "weaponspec_melee_knife_fixed",
+   "weaponspec_pistol_civilian_default",
+   "weaponspec_pistol_service_default",
+   "weaponspec_pistol_tactical_default",
+   "weaponspec_revolver_compact_default",
+   "weaponspec_shotgun_combat_default",
+   "weaponspec_shotgun_double_default",
+   "weaponspec_shotgun_sbs_default",
+   "weaponspec_shotgun_semiauto_default",
+   "weaponspec_smg_combatpdw_default",
+   "weaponspec_smg_compact_default",
+   "weaponspec_smg_heavy_default",
+   "weaponspec_smg_machine_default"
+  ]
+ }
+}

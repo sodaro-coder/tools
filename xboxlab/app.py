@@ -1,4 +1,4 @@
-"""STUMF's Mods for Xbox launcher: starts the local backend and opens the app window.
+"""STUMF's Mods launcher: starts the local backend and opens the app window.
 
 On Windows 11 the window is Microsoft Edge in app mode (WebView-class rendering that ships with Windows), with its own
 private profile, so there is no tab strip, no address bar and nothing extra to install. When Edge is missing it falls
@@ -51,7 +51,7 @@ def main(argv: list[str] | None = None) -> None:
     argv = sys.argv[1:] if argv is None else argv
     httpd = serve(int(os.environ.get("STUMF_PORT", "0")))
     url = f"http://127.0.0.1:{httpd.server_address[1]}/"
-    print(f"STUMF's Mods for Xbox is running at {url}", flush=True)
+    print(f"STUMF's Mods is running at {url}", flush=True)
     if "--no-window" in argv:
         try:
             while True:

@@ -170,7 +170,7 @@ def export_zip(platform: str) -> tuple[bytes, str]:
                 archive.writestr(f"{stem}/{filename}", data)
         archive.writestr(f"{stem}/STUMF-changes.json", session.manifest())
         archive.writestr(f"{stem}/README.txt",
-                         "Edited with STUMF's Mods for Xbox. Keep the original backup (Save Vault) until the edited "
+                         "Edited with STUMF's Mods. Keep the original backup (Save Vault) until the edited "
                          "save has loaded and re-saved in Story Mode.\n")
     return buffer.getvalue(), f"{stem}-{platform}-edited.zip"
 
@@ -359,6 +359,23 @@ def _set_account(q, body):
     with STATE.lock:
         result = STATE.require_session().edit_account(int(d["character"]), str(d["kind"]), int(d["amount"]))
     return {**result, "summary": STATE.session.summary()}
+
+
+@route("GET", "/api/save/arsenal")
+def _arsenal(q, body):
+    return STATE.require_session().arsenal()
+
+
+@route("POST", "/api/save/arsenal")
+def _arsenal_add(q, body):
+    d = json.loads(body)
+    with STATE.lock:
+        session = STATE.require_session()
+        if d.get("kind") == "ammo":
+            result = session.add_ammo(int(d["character"]), list(d["items"]))
+        else:
+            result = session.add_guns(int(d["character"]), list(d["items"]))
+    return {**result, "summary": STATE.session.summary(), "arsenal": STATE.session.arsenal()}
 
 
 @route("POST", "/api/save/raw")
