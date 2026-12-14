@@ -454,3 +454,193 @@ def add_legendary(doc: JsavDocument, character: int, kits: list[str]) -> list[st
         _restore(doc, snap)
         raise
     return added
+
+
+# ------------------------------------------------------------------------------------------------ consumables
+POCKET_SLOT = names.joaat("slotid_pocket")
+
+
+def consumables_view(doc: JsavDocument) -> list[dict]:
+    data = catalog().get("consumables", [])
+    out = []
+    for character, key in enumerate(CHARACTER_KEYS):
+        try:
+            view = InventoryView(doc, character)
+        except EditError as exc:
+            out.append({"index": character, "name": key.title(), "error": str(exc)})
+            continue
+        rows = {}
+        for r in view.rows:
+            if r["list"] == 1 and r["slot"] == POCKET_SLOT and r["parent_guid"] == view.root:
+                rows.setdefault(r["item"], r)
+        items = []
+        for c in data:
+            row = rows.get(int(c["item"], 16))
+            items.append({"key": c["key"], "label": c["label"], "max": c["max"], "experimental": c["experimental"],
+                          "count": row["qty"] if row else 0})
+        out.append({"index": character, "name": key.title(), "items": items})
+    return out
+
+
+def set_consumables(doc: JsavDocument, character: int, wanted: dict[str, int]) -> list[str]:
+    """Set carried consumables: an existing row is changed in place, a missing one is added the way the game adds it
+    (a main-list row under the character at slotid_pocket). Counts never go past what the game itself writes."""
+    table = {c["key"]: c for c in catalog().get("consumables", [])}
+    view = InventoryView(doc, character)
+    writer = _Writer(view)
+    snap = _snapshot(doc)
+    changed = []
+    try:
+        rows = {}
+        for r in view.rows:
+            if r["list"] == 1 and r["slot"] == POCKET_SLOT and r["parent_guid"] == view.root:
+                rows.setdefault(r["item"], r)
+        for key, count in wanted.items():
+            entry = table.get(key)
+            if entry is None:
+                raise EditError("bad_request", f"Unknown consumable {key}.")
+            count = entry["max"] if count == "max" else int(count)
+            if not 0 <= count <= entry["max"]:
+                raise EditError("out_of_range", f"{entry['label']} holds 0 to {entry['max']}.")
+            item = int(entry["item"], 16)
+            row = rows.get(item)
+            if row is None:
+                if count == 0:
+                    continue
+                writer.add_row(1, view.root, item, POCKET_SLOT, count, False)
+            elif row["qty"] != count:
+                if count == 0:
+                    raise EditError("bad_request", f"Use up your last {entry['label']} in game to remove it.")
+                qty_node = view.inv[LISTS[0]][Q]
+                path = writer.base + [LISTS[0], Q] + (["$data"] if isinstance(qty_node, dict) else []) + [row["pos"]]
+                doc.set_value(view.index, path, count, expect=row["qty"])
+                row = dict(row, qty=count)
+                view.rows[view.rows.index(rows[item])]["qty"] = count
+            else:
+                continue
+            changed.append(f"{entry['label']} {count}")
+        _verify(view, writer)
+    except Exception:
+        _restore(doc, snap)
+        raise
+    return changed
+
+
+# ------------------------------------------------------------------------------------------------ story cheats
+CHEAT_BIT = 2
+
+
+def _unlock_entries(doc: JsavDocument) -> dict[int, tuple[int, list, int, int]]:
+    """{item id: (section index, path to its state, state, raw state)} across the save's unlock lists."""
+    out = {}
+    for section_hex in catalog().get("unlockSections", []):
+        section_hash = int(section_hex, 16)
+        if not doc.has(section_hash):
+            continue
+        index = doc.index_of(section_hash)
+        try:
+            block = doc.sections[index].json()[CODE_BLOCK][f"$0x{section_hash:08x}"]
+            ids = [int(x) & M32 for x in _values(block[K_UNLOCK_IDS])]
+            node = block[K_UNLOCK_STATES]
+            states = _values(node)
+        except (KeyError, TypeError, ValueError, EditError):
+            continue
+        if len(ids) != len(states):
+            continue
+        base = [CODE_BLOCK, f"$0x{section_hash:08x}", K_UNLOCK_STATES] + (["$data"] if isinstance(node, dict) else [])
+        for i, item in enumerate(ids):
+            out.setdefault(item, (index, base + [i], int(states[i]), states[i]))
+    return out
+
+
+def cheats_view(doc: JsavDocument) -> dict:
+    entries = _unlock_entries(doc)
+    data = catalog()
+    marker = entries.get(int(data["storyMarker"], 16))
+    cheats = []
+    for c in data.get("cheats", []):
+        e = entries.get(int(c["unlock"], 16))
+        cheats.append({"name": c["name"], "unlock": c["unlock"], "buttons": c["buttons"], "present": e is not None,
+                       "unlocked": bool(e and e[2] & CHEAT_BIT)})
+    return {"cheats": cheats, "storyMarker": None if marker is None else bool(marker[2] & CHEAT_BIT)}
+
+
+def unlock_cheats(doc: JsavDocument, unlock_ids: list[str], story_flag: bool = False) -> list[str]:
+    """Set the unlock bit of each chosen cheat (state | 2), the bit the game sets when it hands a cheat out."""
+    data = catalog()
+    names_by_id = {int(c["unlock"], 16): c["name"] for c in data.get("cheats", [])}
+    entries = _unlock_entries(doc)
+    snap = _snapshot(doc)
+    done = []
+    try:
+        targets = [int(x, 16) for x in unlock_ids]
+        if story_flag:
+            targets.append(int(data["storyMarker"], 16))
+        for item in targets:
+            if item not in names_by_id and item != int(data["storyMarker"], 16):
+                raise EditError("bad_request", "Unknown cheat.")
+            entry = entries.get(item)
+            if entry is None:
+                continue
+            index, path, state, raw = entry
+            if state & CHEAT_BIT:
+                continue
+            doc.set_value(index, path, state | CHEAT_BIT, expect=raw)
+            done.append(names_by_id.get(item, "Use cheats before the ending"))
+    except Exception:
+        _restore(doc, snap)
+        raise
+    return done
+
+
+# ------------------------------------------------------------------------------------------------ gym memberships
+DOCUMENT_SLOT = names.joaat("slotid_document")
+SP_PLAYER = names.joaat("sp_player")
+
+
+def gyms_view(doc: JsavDocument) -> dict:
+    try:
+        view = InventoryView(doc, 0)
+    except EditError as exc:
+        return {"available": False, "reason": str(exc)}
+    owner = [r for r in view.rows if r["item"] == SP_PLAYER]
+    owned = {r["item"] for r in view.rows if r["slot"] == DOCUMENT_SLOT}
+    gyms = [{"id": g["id"], "label": g["label"], "confirmed": g["confirmed"],
+             "owned": names.joaat(f"document_membership_gym_{g['id']}") in owned} for g in catalog().get("gyms", [])]
+    return {"available": len(owner) == 1, "reason": "" if len(owner) == 1 else "The player's documents entry wasn't found.",
+            "gyms": gyms}
+
+
+def add_gyms(doc: JsavDocument, ids: list[str]) -> list[str]:
+    """Gym memberships: a document row per gym under the player's sp_player entry, as the game adds a bought
+    membership, and the memberships-owned counter raised by as many."""
+    from .editors import Stats
+    table = {g["id"]: g for g in catalog().get("gyms", [])}
+    view = InventoryView(doc, 0)
+    owners = [r for r in view.rows if r["item"] == SP_PLAYER]
+    if len(owners) != 1:
+        raise EditError("inventory_layout", "The player's documents entry wasn't found in this save.")
+    owned = {r["item"] for r in view.rows if r["slot"] == DOCUMENT_SLOT}
+    writer = _Writer(view)
+    snap = _snapshot(doc)
+    added = []
+    try:
+        for gym in ids:
+            if gym not in table:
+                raise EditError("bad_request", f"Unknown gym {gym}.")
+            item = names.joaat(f"document_membership_gym_{gym}")
+            if item in owned or any(a[3] == item for a in writer.added):
+                continue
+            writer.add_row(1, owners[0]["guid"], item, DOCUMENT_SLOT, 1, False)
+            added.append(table[gym]["label"])
+        _verify(view, writer)
+        if added:
+            stats = Stats(doc)
+            rows = [r for r in stats.rows() if r.base == "gymmembershipowned"]
+            if len(rows) == 1:
+                lo_hi = 127 if rows[0].kind == "u8" else 2**31 - 1
+                stats.set(rows[0].group, rows[0].row, min(lo_hi, int(rows[0].value) + len(added)), expect=rows[0].value)
+    except Exception:
+        _restore(doc, snap)
+        raise
+    return added

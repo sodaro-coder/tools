@@ -373,11 +373,41 @@ def _arsenal_add(q, body):
         session = STATE.require_session()
         if d.get("kind") == "ammo":
             result = session.add_ammo(int(d["character"]), list(d["items"]))
+        elif d.get("kind") == "consumables":
+            result = session.set_consumables(int(d["character"]), dict(d["items"]))
         elif d.get("kind") == "legendary":
             result = session.add_legendary(int(d["character"]), list(d["items"]))
         else:
             result = session.add_guns(int(d["character"]), list(d["items"]))
     return {**result, "summary": STATE.session.summary(), "arsenal": STATE.session.arsenal()}
+
+
+@route("GET", "/api/save/cheats")
+def _cheats(q, body):
+    return STATE.require_session().cheats()
+
+
+@route("POST", "/api/save/cheats")
+def _cheats_unlock(q, body):
+    d = json.loads(body)
+    with STATE.lock:
+        result = STATE.require_session().unlock_cheats(list(d.get("ids") or []), bool(d.get("storyFlag")))
+    return {**result, "summary": STATE.session.summary(), "cheats": STATE.session.cheats()}
+
+
+@route("POST", "/api/save/map")
+def _map(q, body):
+    with STATE.lock:
+        result = STATE.require_session().reveal_map()
+    return {**result, "summary": STATE.session.summary(), "cheats": STATE.session.cheats()}
+
+
+@route("POST", "/api/save/gyms")
+def _gyms(q, body):
+    d = json.loads(body)
+    with STATE.lock:
+        result = STATE.require_session().add_gyms(list(d.get("ids") or []))
+    return {**result, "summary": STATE.session.summary(), "cheats": STATE.session.cheats()}
 
 
 @route("POST", "/api/save/raw")

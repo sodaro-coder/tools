@@ -297,6 +297,70 @@ class EditorTests(unittest.TestCase):
             self.assertTrue(all(g["owned"] for g in c["guns"]))
             self.assertTrue(all(a["owned"] for a in c["ammo"]))
 
+    def test_consumables_fill_and_set(self):
+        session = SaveSession(asav(), "test", test_keys())
+        session.set_consumables(0, {"adrenaline": "max", "cigarettes": 20})
+        items = {i["key"]: i["count"] for i in session.arsenal()["consumables"][0]["items"]}
+        self.assertEqual((items["adrenaline"], items["cigarettes"]), (3, 20))
+        session.set_consumables(0, {"cigarettes": 40})
+        items = {i["key"]: i["count"] for i in session.arsenal()["consumables"][0]["items"]}
+        self.assertEqual(items["cigarettes"], 40)
+        with self.assertRaises(EditError):
+            session.set_consumables(0, {"cigarettes": 41})
+        with self.assertRaises(EditError):
+            session.set_consumables(0, {"cigarettes": 0})
+        session.set_consumables(1, {c["key"]: "max" for c in session.arsenal()["consumables"][1]["items"] if not c["experimental"]})
+        reopened = SaveSession(session.export_files()["Save Game Data"], "x", test_keys())
+        jason = {i["key"]: i["count"] for i in reopened.arsenal()["consumables"][1]["items"]}
+        self.assertEqual(jason["zombix"], 5)
+
+    def test_story_cheats(self):
+        session = SaveSession(asav(), "test", test_keys())
+        view = session.cheats()
+        present = [c for c in view["cheats"] if c["present"]]
+        self.assertEqual(len(present), 5)
+        self.assertFalse(any(c["unlocked"] for c in present))
+        done = session.unlock_cheats([c["unlock"] for c in view["cheats"]], True)["unlocked"]
+        self.assertEqual(len(done), 6)  # five cheats in this save plus the before-the-ending switch
+        view = session.cheats()
+        self.assertTrue(all(c["unlocked"] for c in view["cheats"] if c["present"]))
+        self.assertTrue(view["storyMarker"])
+        self.assertEqual(session.unlock_cheats([present[0]["unlock"]], False)["unlocked"], [])
+
+    def test_legendary_sets_unlock_state(self):
+        from xboxlab.save import arsenal
+        session = SaveSession(asav(), "test", test_keys())
+        first = arsenal.catalog()["legendary"][0]
+        offer = next(o for o in session.arsenal()["characters"][0]["legendary"] if o["kit"] == first["kit"])
+        if not offer["addable"]:
+            self.skipTest("first legendary needs its gun")
+        session.add_legendary(0, [first["kit"]])
+        state = arsenal._unlock_entries(session.doc)[int(first["kit"], 16)][2]
+        self.assertEqual(state & 15, 15)
+
+    def test_reveal_map(self):
+        session = SaveSession(asav(), "test", test_keys())
+        before = session.cheats()["map"]
+        self.assertEqual((before["revealed"], before["total"], before["visited"]), (2, 889, 1))
+        result = session.reveal_map()
+        self.assertEqual((result["added"], result["visited"]), (887, 1))
+        after = session.cheats()["map"]
+        self.assertEqual((after["revealed"], after["visited"]), (889, 2))
+        self.assertEqual(session.reveal_map(), {"added": 0, "visited": 0})
+        reopened = SaveSession(session.export_files()["Save Game Data"], "x", test_keys())
+        self.assertEqual(reopened.cheats()["map"]["revealed"], 889)
+
+    def test_gym_memberships(self):
+        session = SaveSession(asav(), "test", test_keys())
+        gyms = session.cheats()["gyms"]
+        self.assertTrue(gyms["available"])
+        self.assertEqual(sum(g["owned"] for g in gyms["gyms"]), 1)
+        added = session.add_gyms([g["id"] for g in gyms["gyms"]])["added"]
+        self.assertEqual(len(added), 7)
+        self.assertTrue(all(g["owned"] for g in session.cheats()["gyms"]["gyms"]))
+        stat = next(r for r in session.stats() if r["name"] == "gymmembershipowned")
+        self.assertEqual(stat["value"], 8)
+
     def test_arsenal_refuses_damaged_inventory(self):
         from xboxlab.save import arsenal
         session = SaveSession(asav(), "test", test_keys())

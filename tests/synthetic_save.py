@@ -20,13 +20,15 @@ def test_keys() -> SaveKeys:
 
 def stats_section() -> bytes:
     bases = [joaat("moneyownednowpocket"), joaat("moneyownednow"), joaat("accuracy"), joaat("moneyownednowbank"),
-             joaat("moneyownednowsavings")]
+             joaat("moneyownednowsavings"), 0x0F4A0603, joaat("gymmembershipowned")]
     owners = [0x1, 0x2, 0x3]
     body = {
         "$0x97232209": {"$0x92f37a48": [0, 0, 1, 1, 3, 4], "$0x4d20ff5b": [0, 0, 0, 0, 0, 0],
                         "$0x46be9d78": [1, 2, 1, 2, 1, 1], "$0x450ce2f0": [1500, 300, 6500, 900, 5000, 2000]},
         "$0x0d49085d": {"$0x92f37a48": [2], "$0x4d20ff5b": [0], "$0x46be9d78": [1], "$0x450ce2f0": ["@F1@"]},
-        "$0x50983a95": bases, "$0x592f1d24": [0], "$0xe93457ea": owners,
+        "$0x456ae73c": {"$0x92f37a48": [6], "$0x4d20ff5b": [0], "$0x46be9d78": [0], "$0x450ce2f0": [1]},
+        "$0x77096582": {"$0x92f37a48": [5, 5], "$0x4d20ff5b": [1, 2], "$0x46be9d78": [0, 0], "$0x450ce2f0": [False, True]},
+        "$0x50983a95": bases, "$0x592f1d24": [0, joaat("region_vicecity"), joaat("region_capri")], "$0xe93457ea": owners,
     }
     text = json.dumps({CODE: {"$0x0635cbd9": body}}, separators=(",", ":"))
     return text.replace('"@F1@"', "32.670002").encode()
@@ -58,6 +60,8 @@ def inventory_section() -> bytes:
             (base + 5, base + 4, joaat("currency_cash"), joaat("slotid_currency_cash_20000"), cash, False),
             (base + 6, root, joaat("ammo_pistol"), joaat("slotid_ammo"), ammo, False),
             (base + 8, base + 7, joaat("weaponkit_melee_knife_001"), joaat("slotid_weaponkit_melee_knife"), 1, True),
+            (base + 9, root, joaat("sp_player"), joaat("slotid_sp_player"), 1, False),
+            (base + 10, base + 9, joaat("document_membership_gym_ajax"), joaat("slotid_document"), 1, False),
         ]
         if bank:
             main += [
@@ -95,6 +99,23 @@ def inventory_section() -> bytes:
                       separators=(",", ":")).encode()
 
 
+def unlock_section() -> bytes:
+    """An unlock list (section 0x6df5d2cf) holding a few cheats, the story marker and a legendary finish, all at 0."""
+    import json as _json
+    from pathlib import Path as _Path
+    data = _json.loads((_Path(__file__).resolve().parents[1] / "xboxlab" / "data" / "arsenal.json").read_text())
+    ids = [int(c["unlock"], 16) for c in data["cheats"][:5]] + [int(data["storyMarker"], 16),
+                                                              int(data["legendary"][0]["kit"], 16)]
+    body = {"$0xc17a88eb": {"$content": "int_array", "$data": ids},
+            "$0xd681b464": {"$content": "char_array", "$data": [0] * len(ids)}, "$0x56585b94": 0}
+    return json.dumps({CODE: {"$0x6df5d2cf": body}}, separators=(",", ":")).encode()
+
+
+def fog_section() -> bytes:
+    regions = [{"$0xbf2c8a79": joaat("region_vicecity"), "$0x9e96c714": 2}, {"$0xbf2c8a79": 3191252, "$0x9e96c714": 1}]
+    return json.dumps({CODE: {"$0x6ac593ca": {"$0x3521b964": 9, "$0x31bfd061": regions}}}, separators=(",", ":")).encode()
+
+
 def ledger_section() -> bytes:
     def entry(eid, owner, delta, balance):
         return {"$0x9d8e7980": eid, "$0x6d0bd92f": owner, "$0xa662d8be": delta, "$0x818f6f6d": balance}
@@ -108,21 +129,21 @@ def other_section() -> bytes:
 
 
 def jsav() -> bytes:
-    sections = [(0x0635CBD9, stats_section()), (0xD3F59A5E, inventory_section()), (0x12345678, other_section()),
-                (0x6296C122, ledger_section())]
+    sections = [(0x0635CBD9, stats_section()), (0xD3F59A5E, inventory_section()), (0x6DF5D2CF, unlock_section()),
+                (0x6AC593CA, fog_section()), (0x12345678, other_section()), (0x6296C122, ledger_section())]
     count = len(sections)
-    head = bytearray(b"JSAV" + struct.pack("<3I", 3, 2, 2) + bytes(20 * count))
+    head = bytearray(b"JSAV" + struct.pack("<3I", 3, 4, 2) + bytes(20 * count))
     head += b'{"CodeSaveBlocks":['
     entries = []
     body = bytearray(head)
     for i, (h, text) in enumerate(sections):
         entries.append((h, 1, 0, len(body), len(text)))
         body += text
-        if i == 0:
+        if i in (0, 1, 2):
             body += b","
-        elif i == 1:
+        elif i == 3:
             body += b'],"ScriptSaveBlocks":['
-        elif i == 2:
+        elif i == 4:
             body += b","
     body += b"]}"
     for i, e in enumerate(entries):

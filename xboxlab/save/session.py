@@ -11,7 +11,7 @@ from typing import Any
 
 from . import container
 from .container import SaveFormatError, SaveKeys
-from . import arsenal
+from . import arsenal, world
 from .editors import Inventory, Stats, set_account, set_cash
 from .jsav import EditError, JsavDocument, browse, search
 
@@ -178,8 +178,44 @@ class SaveSession:
             self._record("Legendary", f"{('Lucia', 'Jason')[character]} got {', '.join(added)}", snapshot)
         return {"added": added}
 
+    def set_consumables(self, character: int, wanted: dict) -> dict:
+        snapshot = self._snapshot()
+        changed = arsenal.set_consumables(self.doc, character, wanted)
+        if changed:
+            self._record("Consumables", f"{('Lucia', 'Jason')[character]}: {', '.join(changed)}", snapshot)
+        return {"changed": changed}
+
+    def unlock_cheats(self, ids: list[str], story_flag: bool) -> dict:
+        snapshot = self._snapshot()
+        done = arsenal.unlock_cheats(self.doc, ids, story_flag)
+        if done:
+            self._record("Cheats", f"Unlocked {len(done)}: {', '.join(done[:4])}{'…' if len(done) > 4 else ''}", snapshot)
+        return {"unlocked": done}
+
+    def cheats(self) -> dict:
+        out = arsenal.cheats_view(self.doc)
+        out["map"] = world.map_status(self.doc)
+        out["gyms"] = arsenal.gyms_view(self.doc)
+        return out
+
+    def add_gyms(self, ids: list[str]) -> dict:
+        snapshot = self._snapshot()
+        added = arsenal.add_gyms(self.doc, ids)
+        if added:
+            self._record("Gyms", f"Memberships: {', '.join(added)}", snapshot)
+        return {"added": added}
+
+    def reveal_map(self) -> dict:
+        snapshot = self._snapshot()
+        result = world.reveal_map(self.doc)
+        if result["added"] or result["visited"]:
+            self._record("Map", f"Revealed {result['added']} map regions, {result['visited']} marked visited", snapshot)
+        return result
+
     def arsenal(self) -> dict:
-        return arsenal.offers(self.doc)
+        out = arsenal.offers(self.doc)
+        out["consumables"] = arsenal.consumables_view(self.doc)
+        return out
 
     def edit_raw(self, section: int, path: list, value: Any, expect: Any) -> dict:
         snapshot = self._snapshot()

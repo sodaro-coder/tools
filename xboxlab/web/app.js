@@ -277,7 +277,7 @@ function check(ok, title, text, href, action) {
 }
 
 /* ---------- editor ---------- */
-const EDITOR_TABS = [["money", "Money"], ["arsenal", "Arsenal"], ["inventory", "Ammo & items"], ["stats", "Stats"], ["advanced", "Advanced"], ["history", "Changes"]];
+const EDITOR_TABS = [["money", "Money"], ["arsenal", "Arsenal"], ["inventory", "Ammo & items"], ["cheats", "World & cheats"], ["stats", "Stats"], ["advanced", "Advanced"], ["history", "Changes"]];
 function renderEditor() {
   const s = state.save;
   if (!s) {
@@ -325,7 +325,7 @@ async function refreshEditor() {
   const body = $("#tab-body");
   if (!body || !state.save) return;
   try {
-    ({ money: tabMoney, arsenal: tabArsenal, inventory: tabInventory, stats: tabStats, advanced: tabAdvanced, history: tabHistory }[state.editorTab] || tabMoney)(body);
+    ({ money: tabMoney, arsenal: tabArsenal, inventory: tabInventory, cheats: tabCheats, stats: tabStats, advanced: tabAdvanced, history: tabHistory }[state.editorTab] || tabMoney)(body);
   } catch (e) { fail(e); }
 }
 function afterEdit(result, message) {
@@ -423,7 +423,25 @@ async function tabArsenal(body) {
         <span class="pill ${a.owned ? "ok" : ""}">${a.owned ? "Have" : "Add"}</span></label>`).join("")}</div>
       <div class="row" style="margin-top:12px"><button class="btn primary small" data-add-ammo>${icon("send")}Add selected ammo</button></div>
     </div>`).join("")}</div>
+    <div class="grid-2" style="margin-top:16px">${(data.consumables || []).map((c) => c.error ? "" : `
+      <div class="panel" data-cons="${c.index}">
+        <div class="panel-head"><h2>${esc(c.name)} · consumables</h2><button class="btn small" data-cons-max>Max all</button></div>
+        <table class="data"><tbody>${c.items.map((i) => `<tr><td><div class="cell-name">${esc(i.label)}</div>${i.experimental ? '<div class="cell-sub">experimental</div>' : ""}</td>
+          <td class="right"><input class="input num-in" style="max-width:90px" inputmode="numeric" value="${i.count}" data-key="${esc(i.key)}" data-max="${i.max}" data-exp="${i.experimental ? 1 : 0}" aria-label="${esc(i.label)}"><div class="cell-sub">max ${i.max}</div></td></tr>`).join("")}</tbody></table>
+      </div>`).join("")}</div>
     <div class="note" style="margin-top:16px"><strong>Added guns go where the game keeps owned guns you aren't carrying</strong> (your car's trunk or the weapon locker), with their default parts. Legendary weapons are added as the finish in use on their gun, with the gun added first when needed. Items marked experimental haven't been confirmed on a console yet. Add ammo for a gun separately if you don't have it.</div>`;
+  $$("[data-cons]", body).forEach((panel) => {
+    const who = Number(panel.dataset.cons);
+    const send = async (items) => {
+      try {
+        const r = await api("POST", "/api/save/arsenal", { character: who, kind: "consumables", items });
+        afterEdit(r, r.changed.length ? `Consumables: ${r.changed.join(", ")}.` : "Nothing to change.");
+        tabArsenal(body);
+      } catch (e) { fail(e); }
+    };
+    $$("input[data-key]", panel).forEach((input) => input.onchange = () => send({ [input.dataset.key]: Number(input.value) }));
+    $("[data-cons-max]", panel).onclick = () => send(Object.fromEntries($$("input[data-key]", panel).filter((i) => i.dataset.exp === "0").map((i) => [i.dataset.key, "max"])));
+  });
   $$("[data-char]", body).forEach((panel) => {
     const who = Number(panel.dataset.char);
     $("[data-all-guns]", panel).onclick = () => $$("[data-gun]:not(:disabled)", panel).forEach((x) => { x.checked = true; });
@@ -441,6 +459,55 @@ async function tabArsenal(body) {
     $("[data-add-legend]", panel).onclick = () => add("legendary", "[data-legend]");
     $("[data-all-legend]", panel).onclick = () => $$("[data-legend]:not(:disabled)", panel).forEach((x) => { x.checked = true; });
   });
+}
+
+const ARROW = { UP: "↑", DOWN: "↓", LEFT: "←", RIGHT: "→" };
+async function tabCheats(body) {
+  body.innerHTML = `<div class="panel empty">Loading cheats</div>`;
+  let data;
+  try { data = await api("GET", "/api/save/cheats"); } catch (e) { body.innerHTML = `<div class="panel empty"><h3>Cheats unavailable</h3><p>${esc(e.message)}</p></div>`; return; }
+  const open = data.cheats.filter((c) => c.present && !c.unlocked).length;
+  const m = data.map || {};
+  body.innerHTML = `<div class="panel" style="margin-bottom:16px">
+      <div class="panel-head"><h2>Map</h2>${m.available ? `<span class="pill ${m.revealed === m.total ? "ok" : ""}">${m.revealed} of ${m.total} regions</span>` : ""}</div>
+      ${m.available ? `<div class="bar" style="margin-bottom:14px"><i style="width:${(100 * m.revealed / m.total).toFixed(1)}%"></i></div>
+        <div class="row"><button class="btn primary" id="map-all" ${m.revealed === m.total && m.visited === m.visitedRows ? "disabled" : ""}>Reveal the whole map</button>
+        <span class="small muted">Clears the fog from all ${m.total} regions and marks every named region visited, which is what the map trophy checks.</span></div>`
+        : `<p class="muted">${esc(m.reason || "No map data in this save yet.")}</p>`}
+    </div>
+    ${data.gyms && data.gyms.available ? `<div class="panel" style="margin-bottom:16px">
+      <div class="panel-head"><h2>Gym memberships</h2><span class="pill">${data.gyms.gyms.filter((g) => g.owned).length} of ${data.gyms.gyms.length}</span></div>
+      <div class="chips" style="margin-bottom:12px">${data.gyms.gyms.map((g) => `<span class="pill ${g.owned ? "ok" : g.confirmed ? "" : "warn"}">${esc(g.label)}${g.owned ? "" : g.confirmed ? "" : " · experimental"}</span>`).join("")}</div>
+      <button class="btn primary" id="gym-all" ${data.gyms.gyms.every((g) => g.owned) ? "disabled" : ""}>Get every membership</button>
+    </div>` : ""}
+    <div class="panel">
+      <div class="panel-head"><h2>Story cheats</h2><span class="pill">${data.cheats.filter((c) => c.unlocked).length} of ${data.cheats.length} unlocked</span></div>
+      <div class="row" style="margin-bottom:14px">
+        <button class="btn primary" id="ch-all" ${open || data.storyMarker === false ? "" : "disabled"}>${icon("key")}Unlock every cheat</button>
+        <label class="row small muted"><input type="checkbox" id="ch-story" ${data.storyMarker ? "checked disabled" : ""}> Let me use them before the story ends</label>
+      </div>
+      <div class="table-wrap"><table class="data"><thead><tr><th>Cheat</th><th>Buttons (hold LB + RB with the phone out)</th><th class="right">State</th></tr></thead><tbody>
+      ${data.cheats.map((c) => `<tr><td class="cell-name">${esc(c.name)}</td><td class="num">${c.buttons.map((b) => ARROW[b] || b).join(" ")}</td>
+        <td class="right">${!c.present ? '<span class="pill">Not in this save yet</span>' : c.unlocked ? '<span class="pill ok">Unlocked</span>' : `<button class="btn small" data-cheat="${esc(c.unlock)}">Unlock</button>`}</td></tr>`).join("")}
+      </tbody></table></div></div>
+    <div class="note" style="margin-top:16px"><strong>Using a cheat turns off trophies and saving for that session</strong>, as the game warns. A cheat shows "not in this save yet" until the game has listed it, usually after the first chapters.</div>`;
+  const run = async (ids) => {
+    try {
+      const r = await api("POST", "/api/save/cheats", { ids, storyFlag: $("#ch-story").checked && !$("#ch-story").disabled });
+      afterEdit(r, r.unlocked.length ? `Unlocked ${r.unlocked.length} cheat${r.unlocked.length === 1 ? "" : "s"}.` : "Nothing new to unlock.");
+      tabCheats(body);
+    } catch (e) { fail(e); }
+  };
+  const gymBtn = $("#gym-all");
+  if (gymBtn) gymBtn.onclick = async () => {
+    try { const r = await api("POST", "/api/save/gyms", { ids: data.gyms.gyms.filter((g) => !g.owned).map((g) => g.id) }); afterEdit(r, `Added ${r.added.length} gym memberships.`); tabCheats(body); } catch (e) { fail(e); }
+  };
+  const mapBtn = $("#map-all");
+  if (mapBtn) mapBtn.onclick = async () => {
+    try { const r = await api("POST", "/api/save/map"); afterEdit(r, `Map revealed: ${r.added} regions added, ${r.visited} marked visited.`); tabCheats(body); } catch (e) { fail(e); }
+  };
+  $("#ch-all").onclick = () => run(data.cheats.filter((c) => c.present && !c.unlocked).map((c) => c.unlock));
+  $$("[data-cheat]", body).forEach((b) => b.onclick = () => run([b.dataset.cheat]));
 }
 
 async function tabInventory(body) {
@@ -792,7 +859,7 @@ function palette() {
   const commands = [
     ["Open a save file", openSaveDialog], ["Go to home", () => go("#/home")], ["Edit money", () => go("#/editor/money")],
     ["Add guns and ammo", () => go("#/editor/arsenal")], ["Edit ammo and items", () => go("#/editor/inventory")], ["Edit stats", () => go("#/editor/stats")], ["Advanced editor", () => go("#/editor/advanced")],
-    ["See changes", () => go("#/editor/history")], ["Undo last change", undo], ["Export edited save", exportDialog],
+    ["See changes", () => go("#/editor/history")], ["Unlock story cheats", () => go("#/editor/cheats")], ["Reveal the map", () => go("#/editor/cheats")], ["Undo last change", undo], ["Export edited save", exportDialog],
     ["Xbox cloud", () => go("#/xbox")], ["Save vault", () => go("#/vault")], ["File lab", () => go("#/files")],
     ["Research", () => go("#/research")], ["Settings and keys", () => go("#/settings")],
   ];
