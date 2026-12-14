@@ -1,0 +1,1280 @@
+{
+ "_note": "STUMF character data: named stats with the game's own labels, capacity bars, physique levels, skills and armour. Facts gathered from saves and public research; wording, caps and layout are STUMF's own.",
+ "categories": [
+  {
+   "key": "progress",
+   "label": "Progress"
+  },
+  {
+   "key": "skills",
+   "label": "Skills and buffs"
+  },
+  {
+   "key": "time",
+   "label": "Time and distance"
+  },
+  {
+   "key": "earnings",
+   "label": "Earnings"
+  },
+  {
+   "key": "wanted",
+   "label": "Wanted"
+  },
+  {
+   "key": "records",
+   "label": "Records"
+  },
+  {
+   "key": "trophies",
+   "label": "Trophy counters",
+   "note": "Trophy counters are risky: a trophy can pop or a checklist can disagree with the number. Snapshot first."
+  },
+  {
+   "key": "gadgets",
+   "label": "Gadgets"
+  }
+ ],
+ "stats": [
+  {
+   "key": "overall_pct",
+   "cat": "progress",
+   "label": "100% completion",
+   "help": "The completion figure on the stats screen. Editing it unlocks nothing.",
+   "unit": "percent",
+   "base": "totalprogressmade",
+   "qual": null,
+   "owners": "total",
+   "cap": 100,
+   "risk": "caution"
+  },
+  {
+   "key": "story_pct",
+   "cat": "progress",
+   "label": "Story completion",
+   "help": "The story share of completion. Missions are not skipped by changing it.",
+   "unit": "percent",
+   "base": "totalprogressmade",
+   "qual": "story",
+   "owners": "total",
+   "cap": 100,
+   "risk": "caution"
+  },
+  {
+   "key": "styles_pct",
+   "cat": "progress",
+   "label": "Styles completion",
+   "help": "The styles share of completion.",
+   "unit": "percent",
+   "base": "totalprogressmade",
+   "qual": "styles",
+   "owners": "total",
+   "cap": 100,
+   "risk": "caution"
+  },
+  {
+   "key": "side_tasks",
+   "cat": "progress",
+   "label": "Side tasks completed",
+   "help": "How many side tasks are done.",
+   "unit": "count",
+   "base": "sidetaskscompleted",
+   "qual": null,
+   "owners": "all",
+   "cap": 100,
+   "risk": "caution"
+  },
+  {
+   "key": "overpowers_health",
+   "cat": "skills",
+   "label": "Health overpowers",
+   "help": "The HEALTH OVERPOWERS counter on the skills page.",
+   "unit": "count",
+   "base": "0xdef0d42f",
+   "qual": "health",
+   "owners": "all",
+   "cap": 999,
+   "risk": "caution"
+  },
+  {
+   "key": "overpowers_stamina",
+   "cat": "skills",
+   "label": "Stamina overpowers",
+   "help": "The STAMINA OVERPOWERS counter on the skills page.",
+   "unit": "count",
+   "base": "0xdef0d42f",
+   "qual": "stamina",
+   "owners": "all",
+   "cap": 999,
+   "risk": "caution"
+  },
+  {
+   "key": "overpowers_focus",
+   "cat": "skills",
+   "label": "Focus overpowers",
+   "help": "The FOCUS OVERPOWERS counter on the skills page.",
+   "unit": "count",
+   "base": "0xdef0d42f",
+   "qual": "focus",
+   "owners": "all",
+   "cap": 999,
+   "risk": "caution"
+  },
+  {
+   "key": "buffs_health",
+   "cat": "skills",
+   "label": "Health buffs",
+   "help": "The HEALTH BUFFS counter on the skills page.",
+   "unit": "count",
+   "base": "0x53f5b035",
+   "qual": "health",
+   "owners": "all",
+   "cap": 9999,
+   "risk": "caution"
+  },
+  {
+   "key": "buffs_stamina",
+   "cat": "skills",
+   "label": "Stamina buffs",
+   "help": "The STAMINA BUFFS counter on the skills page.",
+   "unit": "count",
+   "base": "0x53f5b035",
+   "qual": "stamina",
+   "owners": "all",
+   "cap": 9999,
+   "risk": "caution"
+  },
+  {
+   "key": "buffs_focus",
+   "cat": "skills",
+   "label": "Focus buffs",
+   "help": "The FOCUS BUFFS counter on the skills page.",
+   "unit": "count",
+   "base": "0x53f5b035",
+   "qual": "focus",
+   "owners": "all",
+   "cap": 9999,
+   "risk": "caution"
+  },
+  {
+   "key": "workouts",
+   "cat": "skills",
+   "label": "Workouts completed",
+   "help": "Gym sessions finished. The game keeps counting from the value you set.",
+   "unit": "count",
+   "base": "numworkoutscompleted",
+   "qual": null,
+   "owners": "all",
+   "cap": 9999,
+   "risk": "caution"
+  },
+  {
+   "key": "meditations",
+   "cat": "skills",
+   "label": "Meditations",
+   "help": "Meditation sessions finished.",
+   "unit": "count",
+   "base": "totalmeditations",
+   "qual": null,
+   "owners": "all",
+   "cap": 999,
+   "risk": "caution"
+  },
+  {
+   "key": "time_played",
+   "cat": "time",
+   "label": "Time played",
+   "help": "TIME PLAYED. The game total is Lucia and Jason together.",
+   "unit": "ms",
+   "base": "totalplayingtimems",
+   "qual": null,
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "time_onfoot",
+   "cat": "time",
+   "label": "Time on foot",
+   "help": "Time spent outside vehicles.",
+   "unit": "ms",
+   "base": "time",
+   "qual": "travelledfoot",
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "time_invehicle",
+   "cat": "time",
+   "label": "Time in vehicles",
+   "help": "Time spent in any vehicle.",
+   "unit": "ms",
+   "base": "time",
+   "qual": "invehicle",
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "dist_total",
+   "cat": "time",
+   "label": "Distance travelled",
+   "help": "Every metre covered, on foot and driving.",
+   "unit": "distance",
+   "base": "dist",
+   "qual": "travelled",
+   "owners": "all",
+   "cap": 99999000,
+   "risk": "caution"
+  },
+  {
+   "key": "dist_onfoot",
+   "cat": "time",
+   "label": "Distance on foot",
+   "help": "Metres covered outside vehicles.",
+   "unit": "distance",
+   "base": "dist",
+   "qual": "travelledfoot",
+   "owners": "all",
+   "cap": 99999000,
+   "risk": "caution"
+  },
+  {
+   "key": "dist_invehicle",
+   "cat": "time",
+   "label": "Distance in vehicles",
+   "help": "Metres covered in vehicles.",
+   "unit": "distance",
+   "base": "dist",
+   "qual": "invehicle",
+   "owners": "all",
+   "cap": 99999000,
+   "risk": "caution"
+  },
+  {
+   "key": "time_walking",
+   "cat": "time",
+   "label": "Time spent walking",
+   "help": "How long the game recorded for this.",
+   "unit": "ms",
+   "base": "time",
+   "qual": "walking",
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "time_jogging",
+   "cat": "time",
+   "label": "Time spent jogging",
+   "help": "How long the game recorded for this.",
+   "unit": "ms",
+   "base": "time",
+   "qual": "jogging",
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "time_running",
+   "cat": "time",
+   "label": "Time spent running",
+   "help": "How long the game recorded for this.",
+   "unit": "ms",
+   "base": "time",
+   "qual": "running",
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "time_sprinting",
+   "cat": "time",
+   "label": "Time spent sprinting",
+   "help": "How long the game recorded for this.",
+   "unit": "ms",
+   "base": "time",
+   "qual": "sprinting",
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "time_swimming",
+   "cat": "time",
+   "label": "Time spent swimming",
+   "help": "How long the game recorded for this.",
+   "unit": "ms",
+   "base": "time",
+   "qual": "swimming",
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "time_underwater",
+   "cat": "time",
+   "label": "Time spent underwater",
+   "help": "How long the game recorded for this.",
+   "unit": "ms",
+   "base": "time",
+   "qual": "underwater",
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "time_aircraft",
+   "cat": "time",
+   "label": "Time spent flying",
+   "help": "How long the game recorded for this.",
+   "unit": "ms",
+   "base": "time",
+   "qual": "aircraft",
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "time_watercraft",
+   "cat": "time",
+   "label": "Time spent on boats",
+   "help": "How long the game recorded for this.",
+   "unit": "ms",
+   "base": "time",
+   "qual": "watercraft",
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "time_stealth",
+   "cat": "time",
+   "label": "Time spent in stealth",
+   "help": "How long the game recorded for this.",
+   "unit": "ms",
+   "base": "time",
+   "qual": "stealth",
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "time_cover",
+   "cat": "time",
+   "label": "Time spent in cover",
+   "help": "How long the game recorded for this.",
+   "unit": "ms",
+   "base": "time",
+   "qual": "cover",
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "time_parachute",
+   "cat": "time",
+   "label": "Time spent parachuting",
+   "help": "How long the game recorded for this.",
+   "unit": "ms",
+   "base": "time",
+   "qual": "parachute",
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "time_dancing",
+   "cat": "time",
+   "label": "Time spent dancing",
+   "help": "How long the game recorded for this.",
+   "unit": "ms",
+   "base": "time",
+   "qual": "dancing",
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "earned_buckme",
+   "cat": "earnings",
+   "label": "Earned through BuckMe",
+   "help": "A record of earnings only: it adds no money (the Money tab does that).",
+   "unit": "money",
+   "base": "0xd5188146",
+   "qual": "buckme",
+   "owners": "all",
+   "cap": 99999999,
+   "risk": "caution"
+  },
+  {
+   "key": "earned_tasks",
+   "cat": "earnings",
+   "label": "Earned from tasks",
+   "help": "A record of earnings only: it adds no money (the Money tab does that).",
+   "unit": "money",
+   "base": "0xd5188146",
+   "qual": "tasks",
+   "owners": "all",
+   "cap": 99999999,
+   "risk": "caution"
+  },
+  {
+   "key": "earned_robberies",
+   "cat": "earnings",
+   "label": "Earned from robberies",
+   "help": "A record of earnings only: it adds no money (the Money tab does that).",
+   "unit": "money",
+   "base": "0xd5188146",
+   "qual": "robberies",
+   "owners": "all",
+   "cap": 99999999,
+   "risk": "caution"
+  },
+  {
+   "key": "earned_safe",
+   "cat": "earnings",
+   "label": "Taken from safes",
+   "help": "A record of earnings only: it adds no money (the Money tab does that).",
+   "unit": "money",
+   "base": "0xd5188146",
+   "qual": "safe",
+   "owners": "all",
+   "cap": 99999999,
+   "risk": "caution"
+  },
+  {
+   "key": "earned_till",
+   "cat": "earnings",
+   "label": "Taken from tills",
+   "help": "A record of earnings only: it adds no money (the Money tab does that).",
+   "unit": "money",
+   "base": "0xd5188146",
+   "qual": "till",
+   "owners": "all",
+   "cap": 99999999,
+   "risk": "caution"
+  },
+  {
+   "key": "earned_pickups",
+   "cat": "earnings",
+   "label": "Picked up",
+   "help": "A record of earnings only: it adds no money (the Money tab does that).",
+   "unit": "money",
+   "base": "0xd5188146",
+   "qual": "pickups",
+   "owners": "all",
+   "cap": 99999999,
+   "risk": "caution"
+  },
+  {
+   "key": "times_wanted",
+   "cat": "wanted",
+   "label": "Times wanted",
+   "help": "TIMES WANTED on the stats screen.",
+   "unit": "count",
+   "base": "reachedwantedlevel",
+   "qual": "level1",
+   "owners": "all",
+   "cap": 99999,
+   "risk": "caution"
+  },
+  {
+   "key": "stars_gained",
+   "cat": "wanted",
+   "label": "Wanted stars gained",
+   "help": "TOTAL WANTED STARS GAINED.",
+   "unit": "count",
+   "base": "reachedwantedlevel",
+   "qual": "any",
+   "owners": "all",
+   "cap": 99999,
+   "risk": "caution"
+  },
+  {
+   "key": "stars_lost",
+   "cat": "wanted",
+   "label": "Wanted stars lost",
+   "help": "WANTED STARS LOST.",
+   "unit": "count",
+   "base": "evadedwantedlevel",
+   "qual": "any",
+   "owners": "all",
+   "cap": 99999,
+   "risk": "caution"
+  },
+  {
+   "key": "evaded_l1",
+   "cat": "wanted",
+   "label": "Evaded at 1 star",
+   "help": "Escapes at this wanted level.",
+   "unit": "count",
+   "base": "evadedwantedlevel",
+   "qual": "level1",
+   "owners": "all",
+   "cap": 99999,
+   "risk": "caution"
+  },
+  {
+   "key": "evaded_l2",
+   "cat": "wanted",
+   "label": "Evaded at 2 stars",
+   "help": "Escapes at this wanted level.",
+   "unit": "count",
+   "base": "evadedwantedlevel",
+   "qual": "level2",
+   "owners": "all",
+   "cap": 99999,
+   "risk": "caution"
+  },
+  {
+   "key": "evaded_l3",
+   "cat": "wanted",
+   "label": "Evaded at 3 stars",
+   "help": "Escapes at this wanted level.",
+   "unit": "count",
+   "base": "evadedwantedlevel",
+   "qual": "level3",
+   "owners": "all",
+   "cap": 99999,
+   "risk": "caution"
+  },
+  {
+   "key": "evaded_l4",
+   "cat": "wanted",
+   "label": "Evaded at 4 stars",
+   "help": "Escapes at this wanted level.",
+   "unit": "count",
+   "base": "evadedwantedlevel",
+   "qual": "level4",
+   "owners": "all",
+   "cap": 99999,
+   "risk": "caution"
+  },
+  {
+   "key": "evaded_l5",
+   "cat": "wanted",
+   "label": "Evaded at 5 stars",
+   "help": "Escapes at this wanted level.",
+   "unit": "count",
+   "base": "evadedwantedlevel",
+   "qual": "level5",
+   "owners": "all",
+   "cap": 99999,
+   "risk": "caution"
+  },
+  {
+   "key": "evaded_l6",
+   "cat": "wanted",
+   "label": "Evaded at 6 stars",
+   "help": "Escapes at this wanted level.",
+   "unit": "count",
+   "base": "evadedwantedlevel",
+   "qual": "level6",
+   "owners": "all",
+   "cap": 99999,
+   "risk": "caution"
+  },
+  {
+   "key": "wanted_time",
+   "cat": "wanted",
+   "label": "Time wanted",
+   "help": "All time spent with a wanted level.",
+   "unit": "ms",
+   "base": "timeinwantedlevel",
+   "qual": "any",
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "wanted_time_l1",
+   "cat": "wanted",
+   "label": "Time at 1 star",
+   "help": "Time spent at this wanted level.",
+   "unit": "ms",
+   "base": "timeinwantedlevel",
+   "qual": "level1",
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "wanted_time_l2",
+   "cat": "wanted",
+   "label": "Time at 2 stars",
+   "help": "Time spent at this wanted level.",
+   "unit": "ms",
+   "base": "timeinwantedlevel",
+   "qual": "level2",
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "wanted_time_l3",
+   "cat": "wanted",
+   "label": "Time at 3 stars",
+   "help": "Time spent at this wanted level.",
+   "unit": "ms",
+   "base": "timeinwantedlevel",
+   "qual": "level3",
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "wanted_time_l4",
+   "cat": "wanted",
+   "label": "Time at 4 stars",
+   "help": "Time spent at this wanted level.",
+   "unit": "ms",
+   "base": "timeinwantedlevel",
+   "qual": "level4",
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "wanted_time_l5",
+   "cat": "wanted",
+   "label": "Time at 5 stars",
+   "help": "Time spent at this wanted level.",
+   "unit": "ms",
+   "base": "timeinwantedlevel",
+   "qual": "level5",
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "wanted_time_l6",
+   "cat": "wanted",
+   "label": "Time at 6 stars",
+   "help": "Time spent at this wanted level.",
+   "unit": "ms",
+   "base": "timeinwantedlevel",
+   "qual": "level6",
+   "owners": "all",
+   "cap": 2145600000,
+   "risk": "caution"
+  },
+  {
+   "key": "weapon_kills",
+   "cat": "records",
+   "label": "Weapon kills",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "kills",
+   "qual": "armed",
+   "owners": "all",
+   "cap": 99999,
+   "risk": "caution"
+  },
+  {
+   "key": "runover_kills",
+   "cat": "records",
+   "label": "Hit and run kills",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "kills",
+   "qual": "runover",
+   "owners": "all",
+   "cap": 99999,
+   "risk": "caution"
+  },
+  {
+   "key": "driveby_kills",
+   "cat": "records",
+   "label": "Drive-by kills",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "kills",
+   "qual": "driveby",
+   "owners": "all",
+   "cap": 99999,
+   "risk": "caution"
+  },
+  {
+   "key": "vehicleweapon_kills",
+   "cat": "records",
+   "label": "Weaponized vehicle kills",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "kills",
+   "qual": "vehicleweapon",
+   "owners": "all",
+   "cap": 99999,
+   "risk": "caution"
+  },
+  {
+   "key": "kills",
+   "cat": "records",
+   "label": "Kills, all kinds",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "kills",
+   "qual": null,
+   "owners": "all",
+   "cap": 99999,
+   "risk": "caution"
+  },
+  {
+   "key": "headshots",
+   "cat": "records",
+   "label": "Headshots",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "headshots",
+   "qual": null,
+   "owners": "all",
+   "cap": 99999,
+   "risk": "caution"
+  },
+  {
+   "key": "shots",
+   "cat": "records",
+   "label": "Shots fired",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "numused",
+   "qual": "ammo",
+   "owners": "all",
+   "cap": 9999999,
+   "risk": "caution"
+  },
+  {
+   "key": "deaths",
+   "cat": "records",
+   "label": "Deaths",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "deaths",
+   "qual": null,
+   "owners": "all",
+   "cap": 9999,
+   "risk": "caution"
+  },
+  {
+   "key": "busted",
+   "cat": "records",
+   "label": "Times busted",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "busted",
+   "qual": null,
+   "owners": "all",
+   "cap": 9999,
+   "risk": "caution"
+  },
+  {
+   "key": "stolen",
+   "cat": "records",
+   "label": "Vehicles stolen",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "stolen",
+   "qual": "vehicle",
+   "owners": "all",
+   "cap": 99999,
+   "risk": "caution"
+  },
+  {
+   "key": "stolen_slimjim",
+   "cat": "records",
+   "label": "Stolen with a slim jim",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "stolenvehiclesbymethod",
+   "qual": "slimjim",
+   "owners": "all",
+   "cap": 99999,
+   "risk": "caution"
+  },
+  {
+   "key": "stolen_window",
+   "cat": "records",
+   "label": "Stolen by breaking in",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "stolenvehiclesbymethod",
+   "qual": "smashedwindow",
+   "owners": "all",
+   "cap": 99999,
+   "risk": "caution"
+  },
+  {
+   "key": "carjackings",
+   "cat": "records",
+   "label": "Carjackings",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "carjackings",
+   "qual": null,
+   "owners": "all",
+   "cap": 9999,
+   "risk": "caution"
+  },
+  {
+   "key": "holdups",
+   "cat": "records",
+   "label": "Holdups",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "holdups",
+   "qual": null,
+   "owners": "all",
+   "cap": 9999,
+   "risk": "caution"
+  },
+  {
+   "key": "fish",
+   "cat": "records",
+   "label": "Fish caught",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "totalcaught",
+   "qual": "fish",
+   "owners": "all",
+   "cap": 9999,
+   "risk": "caution"
+  },
+  {
+   "key": "photo_animal",
+   "cat": "records",
+   "label": "Animals photographed",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "photographed",
+   "qual": "animal",
+   "owners": "all",
+   "cap": 9999,
+   "risk": "caution"
+  },
+  {
+   "key": "rentals",
+   "cat": "records",
+   "label": "Vehicles rented",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "numpurchased",
+   "qual": "rentals",
+   "owners": "all",
+   "cap": 9999,
+   "risk": "caution"
+  },
+  {
+   "key": "taxis",
+   "cat": "records",
+   "label": "Taxi rides",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "numpurchased",
+   "qual": "taxis",
+   "owners": "all",
+   "cap": 9999,
+   "risk": "caution"
+  },
+  {
+   "key": "masks",
+   "cat": "records",
+   "label": "Masks equipped",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "numtimesused",
+   "qual": "masks",
+   "owners": "all",
+   "cap": 9999,
+   "risk": "caution"
+  },
+  {
+   "key": "armor",
+   "cat": "records",
+   "label": "Armor equipped",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "numtimesused",
+   "qual": "armor",
+   "owners": "all",
+   "cap": 9999,
+   "risk": "caution"
+  },
+  {
+   "key": "fenced_packages",
+   "cat": "records",
+   "label": "Packages fenced",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "fenced",
+   "qual": "packages",
+   "owners": "all",
+   "cap": 999,
+   "risk": "caution"
+  },
+  {
+   "key": "fenced_doubloons",
+   "cat": "records",
+   "label": "Doubloons fenced",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "fenced",
+   "qual": "doubloons",
+   "owners": "all",
+   "cap": 999,
+   "risk": "caution"
+  },
+  {
+   "key": "fenced_meteorites",
+   "cat": "records",
+   "label": "Meteorites fenced",
+   "help": "A record on the stats screen.",
+   "unit": "count",
+   "base": "fenced",
+   "qual": "meteorites",
+   "owners": "all",
+   "cap": 999,
+   "risk": "caution"
+  },
+  {
+   "key": "stunts_total",
+   "cat": "trophies",
+   "label": "Stunts completed, repeats included",
+   "help": "A trophy counter. The map and checklists keep their own records, so this number alone may not unlock or show anything.",
+   "unit": "count",
+   "base": "stuntscompleted",
+   "qual": "totalstunts",
+   "owners": "total",
+   "cap": 397,
+   "risk": "danger"
+  },
+  {
+   "key": "stunt_jumps",
+   "cat": "trophies",
+   "label": "Stunt jumps",
+   "help": "A trophy counter. The map and checklists keep their own records, so this number alone may not unlock or show anything.",
+   "unit": "count",
+   "base": "stuntscompleted",
+   "qual": "stuntjumps",
+   "owners": "total",
+   "cap": 130,
+   "risk": "danger"
+  },
+  {
+   "key": "base_jumps",
+   "cat": "trophies",
+   "label": "Base jumps",
+   "help": "A trophy counter. The map and checklists keep their own records, so this number alone may not unlock or show anything.",
+   "unit": "count",
+   "base": "stuntscompleted",
+   "qual": "basejumps",
+   "owners": "total",
+   "cap": 25,
+   "risk": "danger"
+  },
+  {
+   "key": "knife_flights",
+   "cat": "trophies",
+   "label": "Knife flights",
+   "help": "A trophy counter. The map and checklists keep their own records, so this number alone may not unlock or show anything.",
+   "unit": "count",
+   "base": "stuntscompleted",
+   "qual": "knifeflights",
+   "owners": "total",
+   "cap": 40,
+   "risk": "danger"
+  },
+  {
+   "key": "under_bridges",
+   "cat": "trophies",
+   "label": "Under the bridge",
+   "help": "A trophy counter. The map and checklists keep their own records, so this number alone may not unlock or show anything.",
+   "unit": "count",
+   "base": "stuntscompleted",
+   "qual": "underthebridge",
+   "owners": "total",
+   "cap": 202,
+   "risk": "danger"
+  },
+  {
+   "key": "challenges",
+   "cat": "trophies",
+   "label": "Challenges completed",
+   "help": "A trophy counter. The map and checklists keep their own records, so this number alone may not unlock or show anything.",
+   "unit": "count",
+   "base": "challengescompleted",
+   "qual": null,
+   "owners": "total",
+   "cap": 80,
+   "risk": "danger"
+  },
+  {
+   "key": "discoverables",
+   "cat": "trophies",
+   "label": "Discoverables found",
+   "help": "A trophy counter. The map and checklists keep their own records, so this number alone may not unlock or show anything.",
+   "unit": "count",
+   "base": "discoverablesfound",
+   "qual": null,
+   "owners": "total",
+   "cap": 999,
+   "risk": "danger"
+  },
+  {
+   "key": "collectibles",
+   "cat": "trophies",
+   "label": "Collectibles picked up",
+   "help": "A trophy counter. The map and checklists keep their own records, so this number alone may not unlock or show anything.",
+   "unit": "count",
+   "base": "numcollected",
+   "qual": "collectibles",
+   "owners": "total",
+   "cap": 999,
+   "risk": "danger"
+  },
+  {
+   "key": "collectible_cards",
+   "cat": "trophies",
+   "label": "Collectible cards",
+   "help": "A trophy counter. The map and checklists keep their own records, so this number alone may not unlock or show anything.",
+   "unit": "count",
+   "base": "numcollected",
+   "qual": "collectiblecards",
+   "owners": "total",
+   "cap": 480,
+   "risk": "danger"
+  },
+  {
+   "key": "collectible_sets",
+   "cat": "trophies",
+   "label": "Complete card sets",
+   "help": "A trophy counter. The map and checklists keep their own records, so this number alone may not unlock or show anything.",
+   "unit": "count",
+   "base": "numcollected",
+   "qual": "allsets",
+   "owners": "total",
+   "cap": 18,
+   "risk": "danger"
+  },
+  {
+   "key": "vaults",
+   "cat": "trophies",
+   "label": "Vaults robbed",
+   "help": "A trophy counter. The map and checklists keep their own records, so this number alone may not unlock or show anything.",
+   "unit": "count",
+   "base": "robbedvaults",
+   "qual": null,
+   "owners": "total",
+   "cap": 8,
+   "risk": "danger"
+  },
+  {
+   "key": "gadget_metaldetector",
+   "cat": "gadgets",
+   "label": "Metal detector acquired",
+   "help": "Whether the game counts this gadget as picked up.",
+   "unit": "flag",
+   "base": "acquired",
+   "qual": "metaldetector",
+   "owners": "all",
+   "cap": 1,
+   "risk": "caution"
+  },
+  {
+   "key": "gadget_binoculars",
+   "cat": "gadgets",
+   "label": "Binoculars acquired",
+   "help": "Whether the game counts this gadget as picked up.",
+   "unit": "flag",
+   "base": "acquired",
+   "qual": "binoculars",
+   "owners": "all",
+   "cap": 1,
+   "risk": "caution"
+  },
+  {
+   "key": "gadget_flashlight",
+   "cat": "gadgets",
+   "label": "Flashlight acquired",
+   "help": "Whether the game counts this gadget as picked up.",
+   "unit": "flag",
+   "base": "acquired",
+   "qual": "flashlight",
+   "owners": "all",
+   "cap": 1,
+   "risk": "caution"
+  },
+  {
+   "key": "gadget_masks",
+   "cat": "gadgets",
+   "label": "Masks acquired",
+   "help": "Whether the game counts this gadget as picked up.",
+   "unit": "flag",
+   "base": "acquired",
+   "qual": "masks",
+   "owners": "all",
+   "cap": 1,
+   "risk": "caution"
+  },
+  {
+   "key": "gadget_headphones",
+   "cat": "gadgets",
+   "label": "Headphones acquired",
+   "help": "Whether the game counts this gadget as picked up.",
+   "unit": "flag",
+   "base": "acquired",
+   "qual": "headphones",
+   "owners": "all",
+   "cap": 1,
+   "risk": "caution"
+  }
+ ],
+ "bars": [
+  {
+   "key": "health",
+   "label": "Health",
+   "qual": "healthmax",
+   "slot": 0
+  },
+  {
+   "key": "stamina",
+   "label": "Stamina",
+   "qual": "staminamax",
+   "slot": 1
+  },
+  {
+   "key": "melee",
+   "label": "Melee stamina",
+   "qual": "meleestaminamax",
+   "slot": 2
+  },
+  {
+   "key": "special",
+   "label": "Special ability",
+   "qual": "specialabilitymax",
+   "slot": 3
+  }
+ ],
+ "barMirror": 30,
+ "barMax": 100,
+ "levels": [
+  {
+   "key": "strength",
+   "label": "Strength",
+   "stat": "muscle",
+   "level": "$0x2c4379f2",
+   "points": "$0x6d5fdcac",
+   "meter": "$0x9e5680ec",
+   "max": {
+    "lucia": 4,
+    "jason": 3
+   }
+  },
+  {
+   "key": "cardio",
+   "label": "Cardio",
+   "stat": "cardio",
+   "level": "$0x381bd0ae",
+   "points": "$0xbbacaf36",
+   "meter": "$0x62d12a89",
+   "max": {
+    "lucia": 3,
+    "jason": 3
+   },
+   "counters": true
+  },
+  {
+   "key": "focus",
+   "label": "Focus",
+   "stat": "focus",
+   "level": "$0xd3de8c6b",
+   "points": "$0x168792d9",
+   "max": {
+    "lucia": 3,
+    "jason": 3
+   },
+   "counters": true
+  },
+  {
+   "key": "weight",
+   "label": "Weight",
+   "stat": "weight",
+   "level": "$0x1f03ac22",
+   "points": "$0x08afad69",
+   "max": {
+    "lucia": 3,
+    "jason": 3
+   },
+   "counters": true
+  }
+ ],
+ "physique": {
+  "section": "46f14889",
+  "records": {
+   "lucia": "$0x149f1b42",
+   "jason": "$0x6e3c5198"
+  },
+  "body": "$0x98a91935"
+ },
+ "look": {
+  "muscleSlot": 29,
+  "weightSlot": 14,
+  "muscle": {
+   "lucia": [
+    40,
+    60,
+    80,
+    90,
+    100
+   ],
+   "jason": [
+    40,
+    60,
+    80,
+    100
+   ]
+  },
+  "weight": [
+   40,
+   60,
+   80,
+   100
+  ]
+ },
+ "skills": {
+  "slots": [
+   9,
+   10,
+   13,
+   15,
+   19,
+   20,
+   35
+  ],
+  "max": 99,
+  "meterSlot": 24,
+  "meterMax": 100
+ },
+ "attributes": {
+  "section": "22a87829",
+  "count": 37
+ },
+ "armour": {
+  "vestPart": 1,
+  "armour": 150.0,
+  "vests": {
+   "lucia": [
+    "garment_s01_armortorsomilitary_fr1_000_001",
+    "garment_s01_armortorsomilitary_fr1_000_002",
+    "garment_s01_armortorsomilitary_fr1_000_003",
+    "garment_s01_armortorsomilitary_fr1_000_004"
+   ],
+   "jason": [
+    "garment_s01_armortorsomilitary_mr1_000_001",
+    "garment_s01_armortorsomilitary_mr1_000_002",
+    "garment_s01_armortorsomilitary_mr1_000_003",
+    "garment_s01_armortorsomilitary_mr1_000_004"
+   ]
+  }
+ }
+}
