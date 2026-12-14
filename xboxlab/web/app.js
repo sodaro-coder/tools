@@ -410,6 +410,12 @@ async function tabArsenal(body) {
         <span><span class="cell-name">${esc(g.label)}</span><span class="cell-sub" style="display:block">${g.thrown ? "Thrown, comes with its ammo" : g.parts ? `${g.parts} default parts` : "Melee"}</span></span>
         <span class="pill ${g.owned ? "ok" : ""}">${g.owned ? "Owned" : "Add"}</span></label>`).join("")}</div>
       <div class="row" style="margin:12px 0 20px"><button class="btn primary small" data-add-guns ${c.hasContainer ? "" : "disabled"}>${icon("send")}Add selected guns</button><button class="btn ghost small" data-all-guns>Select all</button></div>
+      <div class="tag" style="color:var(--warn);margin-bottom:8px">Legendary weapons</div>
+      <div class="list" style="max-height:340px">${c.legendary.map((l) => `<label class="pick ${l.held ? "owned" : ""}">
+        <input type="checkbox" value="${esc(l.kit)}" data-legend ${l.held ? "checked disabled" : ""} ${l.addable || l.held ? "" : "disabled"}>
+        <span><span class="cell-name" style="color:${l.held ? "inherit" : "#ffd27a"}">${esc(l.label)}</span><span class="cell-sub" style="display:block">${esc(l.gun)}${l.gunOwned ? "" : l.addable ? ", gun added too" : ", get the gun in game first"}${l.edition ? ", edition" : ""}</span></span>
+        <span class="pill ${l.held ? "ok" : l.experimental ? "warn" : ""}">${l.held ? "Have" : l.experimental ? "Experimental" : "Add"}</span></label>`).join("")}</div>
+      <div class="row" style="margin:12px 0 20px"><button class="btn primary small" data-add-legend>${icon("send")}Add selected legendaries</button><button class="btn ghost small" data-all-legend>Select every one</button></div>
       <div class="tag" style="color:var(--ink-3);margin-bottom:8px">Ammo types</div>
       <div class="list" style="max-height:none">${c.ammo.map((a) => `<label class="pick ${a.owned ? "owned" : ""}">
         <input type="checkbox" value="${esc(a.type)}" data-ammo ${a.owned ? "checked disabled" : ""}>
@@ -417,7 +423,7 @@ async function tabArsenal(body) {
         <span class="pill ${a.owned ? "ok" : ""}">${a.owned ? "Have" : "Add"}</span></label>`).join("")}</div>
       <div class="row" style="margin-top:12px"><button class="btn primary small" data-add-ammo>${icon("send")}Add selected ammo</button></div>
     </div>`).join("")}</div>
-    <div class="note" style="margin-top:16px"><strong>Added guns go where the game keeps owned guns you aren't carrying</strong> (your car's trunk or the weapon locker), with their default parts. Only guns seen added this exact way in real game saves are offered for each character. Add ammo for a gun separately if you don't have it yet.</div>`;
+    <div class="note" style="margin-top:16px"><strong>Added guns go where the game keeps owned guns you aren't carrying</strong> (your car's trunk or the weapon locker), with their default parts. Legendary weapons are added as the finish in use on their gun, with the gun added first when needed. Items marked experimental haven't been confirmed on a console yet. Add ammo for a gun separately if you don't have it.</div>`;
   $$("[data-char]", body).forEach((panel) => {
     const who = Number(panel.dataset.char);
     $("[data-all-guns]", panel).onclick = () => $$("[data-gun]:not(:disabled)", panel).forEach((x) => { x.checked = true; });
@@ -426,12 +432,14 @@ async function tabArsenal(body) {
       if (!items.length) { toast("Tick what you want to add first.", "bad"); return; }
       try {
         const r = await api("POST", "/api/save/arsenal", { character: who, kind, items });
-        afterEdit(r, r.added.length ? `Added ${r.added.join(", ")}.` : "Nothing new to add.");
+        afterEdit(r, !r.added.length ? "Nothing new to add." : r.added.length > 3 ? `Added ${r.added.length} items: ${r.added.slice(0, 3).join(", ")} and more.` : `Added ${r.added.join(", ")}.`);
         tabArsenal(body);
       } catch (e) { fail(e); }
     };
     $("[data-add-guns]", panel).onclick = () => add("guns", "[data-gun]");
     $("[data-add-ammo]", panel).onclick = () => add("ammo", "[data-ammo]");
+    $("[data-add-legend]", panel).onclick = () => add("legendary", "[data-legend]");
+    $("[data-all-legend]", panel).onclick = () => $$("[data-legend]:not(:disabled)", panel).forEach((x) => { x.checked = true; });
   });
 }
 

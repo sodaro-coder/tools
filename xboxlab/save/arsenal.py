@@ -46,6 +46,15 @@ def catalog() -> dict:
     return json.loads(DATA.read_text(encoding="utf-8"))
 
 
+def _h(value: Any) -> int:
+    """A hash from either an identifier name or a number (recipes store both)."""
+    if isinstance(value, int):
+        return value & M32
+    if isinstance(value, str) and value.startswith("0x"):
+        return int(value, 16)
+    return names.joaat(value)
+
+
 def _values(node: Any) -> list:
     if isinstance(node, list):
         return node
@@ -126,6 +135,7 @@ class _Writer:
         self.next_guid = view.next_guid
         self.lengths = {li: sum(1 for r in view.rows if r["list"] == li) for li in range(1, 6)}
         self.added: list[tuple] = []
+        self.positions: dict[int, tuple[int, int]] = {}
 
     def _array_path(self, path: list) -> list:
         text = self.doc.text(self.index)
@@ -186,6 +196,7 @@ class _Writer:
             self._append(self.base + [LISTS[li - 1], column], token)
         pos = self.lengths[li]
         self.lengths[li] += 1
+        self.positions[guid] = (li, pos)
         self._append(self.base + [K_ITEMS], str((pos << 4) | li))
         self.added.append((li, guid, parent_guid, item & M32, slot & M32, qty))
         return guid
@@ -205,6 +216,42 @@ def _snapshot(doc: JsavDocument) -> list[bytes]:
 def _restore(doc: JsavDocument, snap: list[bytes]) -> None:
     for section, text in zip(doc.sections, snap):
         section.text = text
+
+
+def _write_gun(writer: "_Writer", view: InventoryView, gun: int, recipe: dict, inv_id: int) -> int:
+    """One owned gun: weapons-list row, its default kit and parts (equipped), and its history entry."""
+    weapon = writer.add_row(3, view.container, gun, OWNED_SLOT, 1, False, {
+        DAMAGE: 0, ATTACH: M32, X73: 0, LOCATIONS: 0, SOURCES: inv_id, FAVOURITE: True, X08: True, X59: False})
+    if recipe.get("kit"):
+        kit = writer.add_row(1, weapon, _h(recipe["kit"]), _h(recipe["kitSlot"]), 1, True)
+        for part, slot in recipe["parts"]:
+            writer.add_row(1, kit, _h(part), _h(slot), 1, True)
+    writer._insert_history(gun)
+    return weapon
+
+
+def _gun_recipe(character: int, gun_name: str) -> tuple[dict | None, bool]:
+    """(recipe, experimental) for adding a gun to this character, or (None, False) when none is known."""
+    data = catalog()
+    if gun_name in data["offered"][CHARACTER_KEYS[character]] and gun_name in data["guns"]:
+        return data["guns"][gun_name], False
+    if gun_name in data["guns"]:
+        return data["guns"][gun_name], True
+    if gun_name in data.get("experimentalGuns", {}):
+        return data["experimentalGuns"][gun_name], True
+    return None, False
+
+
+def _owned_weapon_rows(view: InventoryView) -> dict[int, dict]:
+    out: dict[int, dict] = {}
+    for r in view.rows:
+        if r["list"] == 3 and r["parent_guid"] == view.container and r["slot"] == OWNED_SLOT:
+            out.setdefault(r["item"], r)
+    return out
+
+
+def _kits_under(view: InventoryView, weapon_guid: int) -> list[dict]:
+    return [r for r in view.rows if r["list"] == 1 and r["parent_guid"] == weapon_guid]
 
 
 # ------------------------------------------------------------------------------------------------ views
@@ -227,8 +274,19 @@ def offers(doc: JsavDocument) -> dict:
                          "parts": 0 if thrown else len(data["guns"][spec]["parts"])})
         ammo = [{"type": a["type"], "item": a["item"], "label": a["label"], "full": a["full"], "tier": a["tier"],
                  "owned": names.joaat(a["item"]) in view.ammo} for a in data["ammo"]]
+        owned_rows = _owned_weapon_rows(view)
+        legendary = []
+        for entry in data.get("legendary", []):
+            kit, gun = int(entry["kit"], 16), int(entry["gunHash"], 16)
+            row = owned_rows.get(gun)
+            held = bool(row) and any(k["item"] == kit for k in _kits_under(view, row["guid"]))
+            recipe, experimental = _gun_recipe(character, entry["gun"])
+            legendary.append({"kit": entry["kit"], "label": entry["label"], "gun": names.label(gun, "items"),
+                              "held": held, "gunOwned": bool(row), "addable": bool(row) or recipe is not None,
+                              "experimental": experimental or not entry["gameWritten"], "edition": entry["edition"]})
         out["characters"].append({"index": character, "name": key.title(), "guns": guns, "ammo": ammo,
-                                  "hasContainer": view.container is not None, "items": len(view.items)})
+                                  "legendary": legendary, "hasContainer": view.container is not None,
+                                  "items": len(view.items)})
     return out
 
 
@@ -284,17 +342,114 @@ def add_guns(doc: JsavDocument, character: int, specs: list[str]) -> list[str]:
                     FAVOURITE: True, X08: True, X59: False})
                 writer.add_row(1, view.root, ammo_item, AMMO_SLOT, int(ammo["amount"]), False)
             else:
-                recipe = data["guns"][spec]
-                weapon = writer.add_row(3, view.container, h, OWNED_SLOT, 1, False, {
-                    DAMAGE: 0, ATTACH: M32, X73: 0, LOCATIONS: 0, SOURCES: inv_id,
-                    FAVOURITE: True, X08: True, X59: False})
-                if recipe["kit"]:
-                    kit = writer.add_row(1, weapon, names.joaat(recipe["kit"]), names.joaat(recipe["kitSlot"]), 1, True)
-                    for part, slot in recipe["parts"]:
-                        writer.add_row(1, kit, names.joaat(part), names.joaat(slot), 1, True)
-                writer._insert_history(h)
+                _write_gun(writer, view, h, data["guns"][spec], inv_id)
             added.append(names.label(h, "items"))
         _verify(view, writer)
+    except Exception:
+        _restore(doc, snap)
+        raise
+    return added
+
+
+K_AWARDS, K_AWARD_IDS, K_AWARD_COUNTS = "$0x767f4a33", "$0x1234eb01", "$0x1085b437"
+K_UNLOCK_IDS, K_UNLOCK_STATES = "$0xc17a88eb", "$0xd681b464"
+
+
+def _mark_unlocked(doc: JsavDocument, item: int) -> bool:
+    """Set the owned-variant state (| 15) for an item in the save's unlock lists, as the game does for owned kits."""
+    for section_hex in catalog().get("unlockSections", []):
+        section_hash = int(section_hex, 16)
+        if not doc.has(section_hash):
+            continue
+        index = doc.index_of(section_hash)
+        base = [CODE_BLOCK, f"$0x{section_hash:08x}"]
+        try:
+            block = doc.sections[index].json()[CODE_BLOCK][f"$0x{section_hash:08x}"]
+            ids = [int(x) & M32 for x in _values(block[K_UNLOCK_IDS])]
+            states_node = block[K_UNLOCK_STATES]
+            states = _values(states_node)
+        except (KeyError, TypeError, ValueError, EditError):
+            continue
+        if item not in ids or len(ids) != len(states):
+            continue
+        i = ids.index(item)
+        old = int(states[i])
+        if old | 15 != old:
+            path = base + [K_UNLOCK_STATES] + (["$data"] if isinstance(states_node, dict) else []) + [i]
+            doc.set_value(index, path, old | 15, expect=states[i])
+        return True
+    return False
+
+
+def add_legendary(doc: JsavDocument, character: int, kits: list[str]) -> list[str]:
+    """Give legendary (standout) weapons: the gun first when missing, then the finish's kit row under it, equipped,
+    with the gun's other kits unequipped, its award recorded and its unlock state set the way the game sets it."""
+    data = catalog()
+    table = {e["kit"].lower(): e for e in data.get("legendary", [])}
+    view = InventoryView(doc, character)
+    if view.container is None:
+        raise EditError("inventory_layout", "This character has no weapon locker in this save yet.")
+    writer = _Writer(view)
+    snap = _snapshot(doc)
+    inv_id = INVENTORY_ID[character]
+    owned_rows = _owned_weapon_rows(view)
+    added, award_ids, unequip = [], [], []
+    new_weapons: dict[int, int] = {}
+    last_new: dict[int, int] = {}
+    try:
+        for kit_hex in kits:
+            entry = table.get(kit_hex.lower())
+            if entry is None:
+                raise EditError("bad_request", f"Unknown legendary weapon {kit_hex}.")
+            kit, gun, slot = int(entry["kit"], 16), int(entry["gunHash"], 16), int(entry["slot"], 16)
+            row = owned_rows.get(gun)
+            if row is not None and any(k["item"] == kit for k in _kits_under(view, row["guid"])):
+                continue
+            if row is not None:
+                weapon_guid = row["guid"]
+                unequip += [k for k in _kits_under(view, weapon_guid) if k not in unequip]
+            elif gun in new_weapons:
+                weapon_guid = new_weapons[gun]
+            else:
+                recipe, _ = _gun_recipe(character, entry["gun"])
+                if recipe is None:
+                    raise EditError("not_offered", f"{entry['label']} needs its base gun, which can't be added yet. "
+                                                   "Get the gun in game first.")
+                weapon_guid = _write_gun(writer, view, gun, recipe, inv_id)
+                new_weapons[gun] = weapon_guid
+            previous = last_new.get(weapon_guid)
+            if previous is not None:  # several finishes for one gun: the last one is the one in use
+                _, pos = writer.positions[previous]
+                doc.set_value(view.index, writer.base + [LISTS[0], F, pos], False, expect=True)
+            last_new[weapon_guid] = writer.add_row(1, weapon_guid, kit, slot, 1, True)
+            if entry.get("award"):
+                award_ids.append(int(entry["award"]))
+            added.append(entry["label"])
+        # the finish is the one in use: every other kit on that gun goes back in the case
+        main_flags = _values(view.inv[LISTS[0]][F])
+        for k in unequip:
+            if main_flags[k["pos"]]:
+                doc.set_value(view.index, writer.base + [LISTS[0], F, k["pos"]], False, expect=True)
+        for gun, weapon_guid in new_weapons.items():
+            after = InventoryView(doc, character)
+            for k in after.rows:
+                if k["list"] == 1 and k["parent_guid"] == weapon_guid and not any(
+                        k["item"] == int(e["kit"], 16) for e in table.values()):
+                    flags = _values(after.inv[LISTS[0]][F])
+                    if flags[k["pos"]]:
+                        doc.set_value(view.index, writer.base + [LISTS[0], F, k["pos"]], False, expect=True)
+        if award_ids and K_AWARDS in view.inv:
+            have = {int(x) & M32 for x in _values(view.inv[K_AWARDS][K_AWARD_IDS])}
+            for award in award_ids:
+                if award & M32 not in have:
+                    writer._append(writer.base + [K_AWARDS, K_AWARD_COUNTS], "1")
+                    writer._append(writer.base + [K_AWARDS, K_AWARD_IDS], str(award))
+                    have.add(award & M32)
+        _verify(view, writer)
+        for kit_hex in kits:
+            entry = table.get(kit_hex.lower())
+            if entry and entry["label"] in added:
+                _mark_unlocked(doc, int(entry["kit"], 16))
     except Exception:
         _restore(doc, snap)
         raise

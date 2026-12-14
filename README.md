@@ -14,7 +14,7 @@ Story Mode only. STUMF has no GTA Online features and never will.
 | Area | What it does |
 |---|---|
 | Money | Lucia's and Jason's wallet cash (up to the game's $20,000 wallet capacity), BuckMe checking, Family Savings and the safehouse stash. Accounts fill the money slots the game has already given you, in the game's own order, so the limit grows with your progress. Balance stats and the bank ledger's newest entry are updated with every change. |
-| Arsenal | Add guns each protagonist doesn't own yet, with their default kit and parts, plus grenades and sticky bombs, and add any missing ammo type at a full load. Only guns seen added this exact way in game-written saves are offered for each character. |
+| Arsenal | Add guns each protagonist doesn't own yet, with their default kit and parts, plus grenades and sticky bombs, and add any missing ammo type at a full load. Give any of the 64 legendary (standout) weapons as the finish in use on its gun, with the gun added first when needed. Only guns seen added this exact way in game-written saves are offered without the experimental label. |
 | Ammo & items | Ammo counts (up to 9,999) and other stackable items. Containers and single items are locked so the inventory's structure can't break. |
 | Stats | Every row of the save's stats table, named from public research and filterable by character and type. Money stats are protected and kept in sync by the Money editor. |
 | Advanced | Browse every section of the save as a tree, search names and values across the whole save, and change any number or on/off value. |
@@ -85,6 +85,10 @@ GitHub Actions runs the tests on Linux and Windows for every push and uploads a 
 - The engine is tested end to end on synthetic saves: encryption, integrity trailer, LZ4, JSAV index rebuild, edits, export and the Xbox cloud protocol against a simulated service. Each feature is labelled VERIFIED only after a real console round trip is recorded in the experiment ledger.
 - Account editing only changes money slots that already exist. It never adds inventory rows, so an account the game hasn't opened for you yet can't be filled.
 - An autosave can't grow without limit. Keep edits modest and test one change at a time.
+
+## Roadmap
+
+See [ROADMAP.md](ROADMAP.md) for every Save Garage feature and where STUMF's Mods stands on each.
 
 ## Credits
 

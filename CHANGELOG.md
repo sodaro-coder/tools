@@ -1,9 +1,11 @@
 # Changelog
 
-## 1.2.0 — Arsenal
+## 1.3.0 — Arsenal and legendary weapons
 
 - Rebranded as **STUMF's Mods**, STUMF's mod menu, keeping the STUMF theme.
 - New Arsenal tab: add guns a character doesn't own (default kit and parts, owned-weapons history) and thrown weapons with their ammo, and add any missing ammo type at a full load.
+- Legendary weapons: all 64 standout finishes. Each is written as the finish in use on its gun, other kits are unequipped, and its award id and unlock state are set the way the game sets them. The base gun is added first when a recipe is known.
+- ROADMAP.md tracks every Save Garage feature.
 - New inventory engine. Before writing it checks the inventory is intact (unique IDs, every row registered once, every parent present), then only appends. Afterwards it confirms the result is exactly the old inventory plus the new rows, and leaves the save untouched if not.
 - The test saves now use the game's real five-list inventory layout.
 

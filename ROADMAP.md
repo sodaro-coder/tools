@@ -1,0 +1,68 @@
+# STUMF's Mods — feature roadmap
+
+Goal: every feature Save Garage has, written as STUMF's own code in STUMF's UI, plus features it doesn't have.
+Facts about how the game stores things come from public research (Save Garage's notes, gta6-hash-database,
+gta6-ps5-to-victory). STUMF writes its own code. Save Garage's code is never copied (it is GPL-3.0; STUMF is MIT).
+
+Status: ✅ done · 🟡 partial · ⬜ to do. "Tested" means confirmed on a real console. Until then every feature is
+synthetic-tested only.
+
+Save Garage tracked at commit `4232e85` (1.60.1). Check https://github.com/NotHGM/save-garage/releases for newer releases.
+
+## Platform and safety
+- ✅ Xbox Series container (ASAV v2) read/write, Save Game Header blob, PS5 container convert
+- ✅ Xbox cloud: pull, edit, send back with lock, unchanged check and read-back (experimental, not yet run on a real Xbox)
+- ✅ Auto-backup to the Save Vault, verify, export, reopen
+- ✅ Undo, revert all, change history
+- ⬜ "Put the originals back" in one click after a send (restore the cloud copy from the vault)
+- ⬜ PS5 GarlicSaves flow / jailbroken PS5 helper
+- ⬜ VIctory / Whiplash emulator saves
+- ⬜ Signed releases and in-app update check
+
+## Money
+- ✅ Cash, BuckMe checking, Family Savings, safehouse stash with stat and ledger mirroring
+- ⬜ Checking past the tier's own boxes (new box rows when the game hasn't added them)
+- ⬜ $85,000 stacks (experimental in Save Garage; players couldn't spend them)
+- ⬜ BuckMe pending deposits
+- ⬜ Bank repair (Family Savings boxes left under checking by other editors)
+
+## Guns, ammo, consumables
+- ✅ Refill/edit ammo counts; add missing ammo types at full loads (incl. special and non-lethal)
+- ✅ Add guns (verified recipes per character) and thrown weapons with their ammo
+- ✅ Legendary / standout weapons (64), base gun added first when a recipe is known; unlock state and award id written
+- ⬜ Weapon parts and finishes (camos, kits) for owned guns; full attachment catalogue
+- ⬜ Character and edition weapon variants (Donnie's H&L .38, ...)
+- ⬜ Weapons compendium discovery when a gun is added
+- ⬜ Consumables tab: fill Adrenaline, Zombix, cigarettes, cigars, vape, joint, manifesticks to carry limits
+- ⬜ View guns in 3D
+
+## Stats and character
+- ✅ Every stat in the save (named where research knows it)
+- 🟡 Friendly stat screen: the 90 named stats with the game's own labels and caps, the trophy counters
+- ⬜ Health, armour, strength, cardio, focus levels, skills and the four bars
+
+## Completion and story
+- ⬜ 100% checklist view with the figure worked out like the game
+- ⬜ Stunts, collectibles, gyms, robberies/vaults, hoops, ranges, races, Bret's Target Decks, compendium
+- ⬜ 62 story cheats
+- ⬜ Missed events, story fixes (Raul's Plan softlock), gang hideout watches
+- ⬜ Map reveal; teleport
+
+## Garage and vehicles
+- ⬜ Add cars/bikes to free garage spots (up to 40), edition cars, police/emergency looks, standout vehicles
+- ⬜ Remove tracker, plates, paint finish, trunks, liveries, Car Editor Studio, condition/performance
+- ⬜ Garages and properties; vehicle share codes
+
+## Wardrobe and looks
+- ⬜ Clothing catalogue (add items), unlock all clothing, saved outfits, outfit editor, share codes
+- ⬜ Hair, make-up, tattoos, piercings, nails; barber; fix look after story hairstyle
+- ⬜ Play as another character (Vicki, Mandy, ...)
+- ⬜ 3D wardrobe
+
+## STUMF's Mods extras (not in Save Garage)
+- ✅ One app window in STUMF's theme with command palette and keyboard shortcuts
+- ✅ Zero-dependency runtime (Windows CNG crypto), single exe
+- ✅ Advanced editor: browse and search every value in the whole save, edit any number or switch
+- ✅ Research tools: name/hash lookup, datasets, file scan, experiment ledger, file compare
+- ⬜ Save diff: compare two saves value by value with names
+- ⬜ Presets: one-click "story start kit" (cash, bank, ammo, guns) applied safely

@@ -247,6 +247,56 @@ class EditorTests(unittest.TestCase):
         self.assertTrue(session.undo() and session.undo())
         self.assertNotIn(arsenal.names.joaat(pistol), arsenal.InventoryView(session.doc, 0).weapons)
 
+    def test_legendary_weapons(self):
+        from xboxlab.save import arsenal
+        session = SaveSession(asav(), "test", test_keys())
+        legend = arsenal.catalog()["legendary"]
+        # one finish whose base gun has a verified recipe for Lucia, two finishes of one gun, one for an owned gun
+        verified = set(arsenal.catalog()["offered"]["lucia"])
+        pick = next(e for e in legend if e["gun"] in verified)
+        same_gun = [e for e in legend if e["gun"] == pick["gun"]]
+        offers = {o["kit"]: o for o in session.arsenal()["characters"][0]["legendary"]}
+        self.assertTrue(offers[pick["kit"]]["addable"])
+        kits = [e["kit"] for e in same_gun]
+        session_result = arsenal.add_legendary(session.doc, 0, kits)
+        self.assertEqual(len(session_result), len(kits))
+        view = arsenal.InventoryView(session.doc, 0)
+        gun = int(pick["gunHash"], 16)
+        weapon = next(r for r in view.rows if r["list"] == 3 and r["item"] == gun)
+        kids = [r for r in view.rows if r["list"] == 1 and r["parent_guid"] == weapon["guid"]]
+        flags = arsenal._values(view.inv[arsenal.LISTS[0]][arsenal.F])
+        equipped = [k for k in kids if flags[k["pos"]]]
+        self.assertEqual([k["item"] for k in equipped], [int(kits[-1], 16)])  # only the last finish is in use
+        self.assertTrue(all(any(k["item"] == int(x, 16) for k in kids) for x in kits))
+        self.assertEqual(arsenal.add_legendary(session.doc, 0, kits), [])  # already held: nothing added
+        reopened = SaveSession(session.export_files()["Save Game Data"], "x", test_keys())
+        self.assertIn(gun, arsenal.InventoryView(reopened.doc, 0).weapons)
+
+    def test_every_legendary_for_both_characters(self):
+        from xboxlab.save import arsenal
+        session = SaveSession(asav(), "test", test_keys())
+        for character in (0, 1):
+            offers = session.arsenal()["characters"][character]["legendary"]
+            addable = [o["kit"] for o in offers if o["addable"] and not o["held"]]
+            self.assertGreater(len(addable), 40)
+            added = session.add_legendary(character, addable)["added"]
+            self.assertEqual(len(added), len(addable))
+            again = session.arsenal()["characters"][character]["legendary"]
+            self.assertTrue(all(o["held"] for o in again if o["kit"] in addable))
+        reopened = SaveSession(session.export_files()["Save Game Data"], "x", test_keys())
+        arsenal.InventoryView(reopened.doc, 0)
+        arsenal.InventoryView(reopened.doc, 1)
+
+    def test_every_gun_and_ammo_for_both_characters(self):
+        session = SaveSession(asav(), "test", test_keys())
+        for character in (0, 1):
+            c = session.arsenal()["characters"][character]
+            session.add_guns(character, [g["spec"] for g in c["guns"] if not g["owned"]])
+            session.add_ammo(character, [a["type"] for a in c["ammo"] if not a["owned"]])
+            c = session.arsenal()["characters"][character]
+            self.assertTrue(all(g["owned"] for g in c["guns"]))
+            self.assertTrue(all(a["owned"] for a in c["ammo"]))
+
     def test_arsenal_refuses_damaged_inventory(self):
         from xboxlab.save import arsenal
         session = SaveSession(asav(), "test", test_keys())

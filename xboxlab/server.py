@@ -373,6 +373,8 @@ def _arsenal_add(q, body):
         session = STATE.require_session()
         if d.get("kind") == "ammo":
             result = session.add_ammo(int(d["character"]), list(d["items"]))
+        elif d.get("kind") == "legendary":
+            result = session.add_legendary(int(d["character"]), list(d["items"]))
         else:
             result = session.add_guns(int(d["character"]), list(d["items"]))
     return {**result, "summary": STATE.session.summary(), "arsenal": STATE.session.arsenal()}

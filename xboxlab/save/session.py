@@ -171,6 +171,13 @@ class SaveSession:
             self._record("Arsenal", f"{('Lucia', 'Jason')[character]} got {', '.join(added)}", snapshot)
         return {"added": added}
 
+    def add_legendary(self, character: int, kits: list[str]) -> dict:
+        snapshot = self._snapshot()
+        added = arsenal.add_legendary(self.doc, character, kits)
+        if added:
+            self._record("Legendary", f"{('Lucia', 'Jason')[character]} got {', '.join(added)}", snapshot)
+        return {"added": added}
+
     def arsenal(self) -> dict:
         return arsenal.offers(self.doc)
 
