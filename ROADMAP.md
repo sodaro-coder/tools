@@ -21,26 +21,26 @@ Save Garage tracked at commit `4232e85` (1.60.1). Check https://github.com/NotHG
 
 ## Money
 - ✅ Cash, BuckMe checking, Family Savings, safehouse stash with stat and ledger mirroring
-- ⬜ Checking past the tier's own boxes (new box rows when the game hasn't added them)
-- ⬜ $85,000 stacks (experimental in Save Garage; players couldn't spend them)
-- ⬜ BuckMe pending deposits
-- ⬜ Bank repair (Family Savings boxes left under checking by other editors)
+- ✅ Checking past the tier's own boxes: pick a tier and STUMF adds the missing Silver/Gold/Black box rows with their money slots (1.8.0, experimental, synthetic-tested only)
+- 🟡 $85,000 stacks: up to 100 extra money rows of $85,000 under the Silver box (1.8.0). Experimental and clearly labelled: players of another editor reported the game shows them but may not let you spend them
+- ✅ BuckMe pending deposits: the pending account's money row and its deposit queue, in the game's chunk size (1.8.0, experimental, synthetic-tested only)
+- ✅ Bank repair: moves money out of Family Savings boxes (and loose money rows) left under checking by other editors into checking's own boxes, then removes them (1.8.0, synthetic-tested only)
 
 ## Guns, ammo, consumables
 - ✅ Refill/edit ammo counts; add missing ammo types at full loads (incl. special and non-lethal)
 - ✅ Add guns (verified recipes per character, 51 more experimental) and thrown weapons with their ammo
 - ✅ Legendary / standout weapons (64), base gun added first when a recipe is known; unlock state and award id written
 - ✅ Finishes (61 kits) for owned guns, with owned-variant unlock state
-- ⬜ Extra weapon parts beyond the default ones; full attachment catalogue
-- 🟡 Character and edition weapon variants (the ones seen in saves are in Finishes; the rest to do)
-- ⬜ Weapons compendium discovery when a gun is added
+- ✅ Extra weapon parts beyond the default ones, fitting one part per slot, camos and finishes; full catalogue of 1,572 parts (1.8.0). Parts seen in a game-written save are offered normally; the rest (most of the catalogue) are behind the experimental switch. Synthetic-tested only; many parts have no friendly name yet
+- 🟡 Every character, edition and standout weapon variant (130, with award ids where known) under Arsenal → Weapon gear (1.8.0). Most were only seen in edited saves, so they sit behind the experimental switch; synthetic-tested only
+- ✅ Weapons compendium discovery when a gun, legendary or variant is added, plus a "discover every weapon you own" button; studied counters and the weapons-discovered percentage follow (1.8.0, synthetic-tested only)
 - ✅ Consumables: fill or set all 9 game-written ones (+5 experimental) to carry limits
-- ⬜ View guns in 3D
+- ⬜ View guns in 3D (out of scope for now: needs game models STUMF can't ship)
 
 ## Stats and character
 - ✅ Every stat in the save (named where research knows it)
-- 🟡 Friendly stat screen: the 90 named stats with the game's own labels and caps, the trophy counters
-- ⬜ Health, armour, strength, cardio, focus levels, skills and the four bars
+- ✅ Friendly stat screen (Editor → Character): 91 named stats in 8 groups with the game's labels, STUMF's help text and caps, per-character values that can move the game total, and the trophy counters marked (1.8.0). Trophy counters can disagree with the game's own checklists
+- 🟡 The four bars (health, stamina, melee stamina, special ability; every copy set alike), body armour (needs the vest), strength, cardio, focus and weight levels, skills and the special meter (1.8.0). Bars and armour follow what another editor's players confirmed on a PS5; levels, skills and the meter are experimental. All synthetic-tested only in STUMF
 
 ## Completion and story
 - ✅ 100% checklist view with the figure worked out like the game (1.7.0)

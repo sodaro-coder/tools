@@ -277,7 +277,7 @@ function check(ok, title, text, href, action) {
 }
 
 /* ---------- editor ---------- */
-const EDITOR_TABS = [["money", "Money"], ["arsenal", "Arsenal"], ["garage", "Garage"], ["wardrobe", "Wardrobe"], ["completion", "Completion"], ["inventory", "Ammo & items"], ["cheats", "World & cheats"], ["stats", "Stats"], ["advanced", "Advanced"], ["history", "Changes"]];
+const EDITOR_TABS = [["money", "Money"], ["arsenal", "Arsenal"], ["garage", "Garage"], ["wardrobe", "Wardrobe"], ["inventory", "Ammo & items"], ["completion", "Completion"], ["cheats", "World & cheats"], ["character", "Character"], ["stats", "Stats"], ["advanced", "Advanced"], ["history", "Changes"]];
 function renderEditor() {
   const s = state.save;
   if (!s) {
@@ -325,7 +325,7 @@ async function refreshEditor() {
   const body = $("#tab-body");
   if (!body || !state.save) return;
   try {
-    ({ money: tabMoney, arsenal: tabArsenal, garage: tabGarage, wardrobe: tabWardrobe, completion: tabCompletion, inventory: tabInventory, cheats: tabCheats, stats: tabStats, advanced: tabAdvanced, history: tabHistory }[state.editorTab] || tabMoney)(body);
+    ({ money: tabMoney, arsenal: tabArsenal, garage: tabGarage, wardrobe: tabWardrobe, character: tabCharacter, inventory: tabInventory, completion: tabCompletion, cheats: tabCheats, stats: tabStats, advanced: tabAdvanced, history: tabHistory }[state.editorTab] || tabMoney)(body);
   } catch (e) { fail(e); }
 }
 function afterEdit(result, message) {
@@ -385,6 +385,7 @@ function tabMoney(body) {
     };
   });
   $$("[data-acct-max]", body).forEach((btn) => btn.onclick = () => { const input = $(`[data-acct="${btn.dataset.acctMax}"]`, body); input.value = btn.dataset.max; input.classList.add("changed"); });
+  if (typeof bankPanel === "function") bankPanel(body);
 }
 function acctBlock(i, kind, label, a) {
   if (!a) return `<div class="acct"><div class="acct-head"><span class="muted">${label}</span><span class="small muted">Not in this save yet</span></div></div>`;
@@ -468,6 +469,7 @@ async function tabArsenal(body) {
     if (af) { af.onclick = () => add("finishes", "[data-finish]"); $("[data-all-finish]", panel).onclick = () => $$("[data-finish]:not(:disabled)", panel).forEach((x) => { x.checked = true; }); }
     $("[data-all-legend]", panel).onclick = () => $$("[data-legend]:not(:disabled)", panel).forEach((x) => { x.checked = true; });
   });
+  if (typeof gearPanel === "function") gearPanel(body);
 }
 
 const ARROW = { UP: "↑", DOWN: "↓", LEFT: "←", RIGHT: "→" };

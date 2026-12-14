@@ -327,6 +327,7 @@ class SaveSession:
             done = out.get("done") or []
             self._record("Completion", f"{label}: " + ("; ".join(done[:3]) + ("…" if len(done) > 3 else "")
                                                         if done else "updated"), snapshot)
+        return out
 
     def bank(self) -> dict:
         return bank.view(self.doc)

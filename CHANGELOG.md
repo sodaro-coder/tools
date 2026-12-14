@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.8.0 — Bank extras, weapon gear and the Character screen
+
+- Money tab → Bank extras: pick a checking tier and STUMF adds the box rows the game hasn't given you yet; $85,000 stacks past the boxes (experimental, clearly labelled: they may not be spendable in game); BuckMe pending deposits with the game's deposit queue (experimental); Family Savings up to $2,000,000 with its missing boxes; and Repair bank, which moves money out of savings boxes other editors left under checking.
+- Arsenal tab → Weapon gear: every part, camo and finish for each gun you own, grouped by slot, with Fit to choose the one fitted per slot (at most 5 per slot, 34 per gun). Parts seen in a game-written save are offered normally; edited-only parts need the experimental switch.
+- Every character, edition and standout weapon variant (130), written as a kit row with its unlock state and award id. Most are edited-only, so they're experimental.
+- Weapons compendium: guns, legendaries and variants you add are discovered in the compendium with its studied counters and weapons-discovered percentage, and one button discovers every weapon you own.
+- New Character tab: 91 named stats in 8 groups with the game's labels, help text and caps (times in hours, distances in kilometres), the trophy counters marked; the four bars (every copy set alike); strength, cardio, focus and weight levels with the body and look values the game works out; skills and the special meter (experimental); and body armour for owners of the vest.
+- Every change goes through the batched, verified writer and shows in Changes, so it can be undone.
+- All of it is synthetic-tested only: none of 1.8.0 has been confirmed on a real console yet.
+
 ## 1.7.0 — Completion and story
 
 - New Completion tab. The 100% checklist shows all 35 lines with their weight, count, cached percentage and what each adds, and works the overall figure out the way the game does (each line's share of its total, weighted and added up in single precision). It compares that with the figure in the save and can write the worked-out one.
