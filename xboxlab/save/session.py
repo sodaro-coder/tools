@@ -11,7 +11,7 @@ from typing import Any
 
 from . import container
 from .container import SaveFormatError, SaveKeys
-from . import arsenal, garage, wardrobe, world
+from . import arsenal, completion, garage, wardrobe, world
 from .editors import Inventory, Stats, set_account, set_cash
 from .jsav import EditError, JsavDocument, browse, search
 
@@ -295,6 +295,29 @@ class SaveSession:
             raise EditError("bad_request", "Unknown wardrobe action.")
         if any(a.text != b for a, b in zip(self.doc.sections, snapshot)):
             self._record("Wardrobe", label, snapshot)
+        return out
+
+    def completion(self) -> dict:
+        return completion.view(self.doc)
+
+    def completion_edit(self, d: dict) -> dict:
+        """One completion change (a checklist category, a story fix, teleport), recorded for undo when it changed
+        the save. Collectibles found 'now' are stamped with the save's own time when the header has one."""
+        snapshot = self._snapshot()
+        feature = str(d.get("feature", ""))
+        opts = dict(d.get("options") or {})
+        opts["experimental"] = bool(d.get("experimental"))
+        if self.header is not None and getattr(self.header, "saved_at", 0):
+            opts.setdefault("now", int(self.header.saved_at))
+        out = completion.apply(self.doc, feature, opts)
+        if any(a.text != b for a, b in zip(self.doc.sections, snapshot)):
+            label = completion.FEATURES.get(feature, {}).get("label") or {"all": "Every safe category",
+                                                                            "overall": "Overall figure",
+                                                                            "hideouts": "Gang hideout watches"}.get(
+                feature, feature)
+            done = out.get("done") or []
+            self._record("Completion", f"{label}: " + ("; ".join(done[:3]) + ("…" if len(done) > 3 else "")
+                                                        if done else "updated"), snapshot)
         return out
 
     def arsenal(self) -> dict:

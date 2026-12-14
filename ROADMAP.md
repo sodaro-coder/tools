@@ -4,7 +4,7 @@ Goal: every feature Save Garage has, written as STUMF's own code in STUMF's UI, 
 Facts about how the game stores things come from public research (Save Garage's notes, gta6-hash-database,
 gta6-ps5-to-victory). STUMF writes its own code. Save Garage's code is never copied (it is GPL-3.0; STUMF is MIT).
 
-Status: ✅ done · 🟡 partial · ⬜ to do. "Tested" means confirmed on a real console. Until then every feature is
+Status: ✅ done · 🟡 partial · ⬜ to do · ✖ not planned. "Tested" means confirmed on a real console. Until then every feature is
 synthetic-tested only.
 
 Save Garage tracked at commit `4232e85` (1.60.1). Check https://github.com/NotHGM/save-garage/releases for newer releases.
@@ -15,7 +15,7 @@ Save Garage tracked at commit `4232e85` (1.60.1). Check https://github.com/NotHG
 - ✅ Auto-backup to the Save Vault, verify, export, reopen
 - ✅ Undo, revert all, change history
 - ⬜ "Put the originals back" in one click after a send (restore the cloud copy from the vault)
-- ⬜ PS5 GarlicSaves flow / jailbroken PS5 helper
+- ✖ PS5 GarlicSaves flow / jailbroken PS5 helper (not planned: Aj doesn't need PS5 support)
 - ⬜ VIctory / Whiplash emulator saves
 - ⬜ Signed releases and in-app update check
 
@@ -43,13 +43,13 @@ Save Garage tracked at commit `4232e85` (1.60.1). Check https://github.com/NotHG
 - ⬜ Health, armour, strength, cardio, focus levels, skills and the four bars
 
 ## Completion and story
-- ⬜ 100% checklist view with the figure worked out like the game
+- ✅ 100% checklist view with the figure worked out like the game (1.7.0)
 - ✅ Gym memberships (8)
-- ⬜ Stunts, collectibles, robberies/vaults, hoops, ranges, races, Bret's Target Decks, compendium
+- 🟡 Stunts, collectibles, robberies/vaults, hoops, ranges, races, Bret's Target Decks, compendium (1.7.0). Only rows the save already holds are changed; anything the game hasn't written yet is reported, not made up. Left out: content-pool result records for races, ranges and drones, and the Discovery map categories for hoops. Experimental: race challenges, Bret's Target Decks, compendium vehicles, cards, flamingos, street art, every large bank's vault, and map state for robbery locations the save has none for.
 - ✅ 62 story cheats (unlock bit; option to use before the ending)
-- ⬜ Missed events, story fixes (Raul's Plan softlock), gang hideout watches
+- 🟡 Missed events, story fixes (Raul's Plan softlock), gang hideout watches (1.7.0). The 1010 x Grotti collab post can be offered again; Raul's Plan, the Dumpster Lawyer cooldown and the hideout watch repair are experimental.
 - ✅ Map reveal (889 regions, named regions marked visited)
-- ⬜ Teleport
+- ✅ Teleport to the 28 save spots; custom position experimental (1.7.0)
 
 ## Garage and vehicles
 - ✅ Add cars/bikes to free garage spots (up to 40), edition cars, police/emergency looks, standout vehicles (1.5.0)

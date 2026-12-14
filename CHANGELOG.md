@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.7.0 — Completion and story
+
+- New Completion tab. The 100% checklist shows all 35 lines with their weight, count, cached percentage and what each adds, and works the overall figure out the way the game does (each line's share of its total, weighted and added up in single precision). It compares that with the figure in the save and can write the worked-out one.
+- Category editors, each with its own panel: stunt jumps, base jumps, under-the-bridge and knife flights; basketball hoops by county; meditation spots; the four arcade games (with their cheat unlocks); races and race groups; shooting ranges (gold on every course, medal counts per range, venue and total); pool; mini golf; drone time trials; challenges (the eight menu categories); the compendium (animals, standard weapons and kits; vehicles experimental); robberies and vaults (banks, payday loans, smash and grabs, stick-ups, the five known vaults); and collectibles (magazines and watches; cards, flamingos and street art experimental). "Complete every safe category" runs every non-experimental one as a single change.
+- The engine is data-driven (data/completion.json) and only changes stats, list entries and records the save already holds. Anything the game hasn't written yet is listed after the edit instead of being made up, and the checklist line and overall figure are refreshed from the counters. Per-event race, range and drone result records are left alone.
+- Story fixes and missed events: the Raul's Plan softlock (Raul never calls Lucia after Heavy Lifting; experimental), offering the missed 1010 x Grotti collab post again, letting the Dumpster Lawyer encounter come back (experimental), and a repair for gang hideout watches that can't be picked up because the watch is already in the wardrobe (experimental).
+- Teleport: move the player to any of 28 save spots, or to a custom position within the map's bounds (experimental). The player position and the last save position are both set.
+- Every completion edit goes through the batched writer, is read back and checked against the plan, leaves the save untouched if anything doesn't match, and shows up in Changes with undo.
+- ROADMAP: the PS5 GarlicSaves flow is marked not planned (not needed), with a new "✖ not planned" status.
+- Everything here is synthetic-tested only: none of it has been confirmed on a real console save yet. docs/COMPLETION.md explains the layout.
+
 ## 1.6.0 — Wardrobe, barber, tattoos and saved outfits
 
 - New Wardrobe tab for Lucia and Jason: search 5,145 garments, make-up, nails, grillz, piercings and phone mods by name, colour or id, add or remove them, or unlock every item of a kind within the 4,095-item limit. Owned garments hidden in the wardrobe are shown again.

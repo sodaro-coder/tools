@@ -252,10 +252,13 @@ def other_section() -> bytes:
     return json.dumps({"$0x12345678": {"$0x9abcdef0": True, "$0x0bad0bad": [1, 2, 3]}}, separators=(",", ":")).encode()
 
 
-def jsav() -> bytes:
-    code = [(0x0635CBD9, stats_section()), (0xD3F59A5E, inventory_section()), (0x6DF5D2CF, unlock_section()),
-            (0x6AC593CA, fog_section()), (0x7E56D644, vehicles_section()), (0x9653B39D, looks_section())]
-    script = [(0x12345678, other_section()), (0x6296C122, ledger_section())]
+def jsav(code: list | None = None, script: list | None = None) -> bytes:
+    """A JSAV v3 body. With no arguments it holds the standard test sections; completion_save.jsav() passes its own."""
+    if code is None:
+        code = [(0x0635CBD9, stats_section()), (0xD3F59A5E, inventory_section()), (0x6DF5D2CF, unlock_section()),
+                (0x6AC593CA, fog_section()), (0x7E56D644, vehicles_section()), (0x9653B39D, looks_section())]
+    if script is None:
+        script = [(0x12345678, other_section()), (0x6296C122, ledger_section())]
     count = len(code) + len(script)
     body = bytearray(b"JSAV" + struct.pack("<3I", 3, len(code), len(script)) + bytes(20 * count))
     body += b'{"CodeSaveBlocks":['

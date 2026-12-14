@@ -397,6 +397,19 @@ def _garage_edit(q, body):
     return {**result, "summary": STATE.session.summary(), "garage": STATE.session.garage()}
 
 
+@route("GET", "/api/save/completion")
+def _completion(q, body):
+    return STATE.require_session().completion()
+
+
+@route("POST", "/api/save/completion")
+def _completion_edit(q, body):
+    d = json.loads(body)
+    with STATE.lock:
+        result = STATE.require_session().completion_edit(d)
+    return {**result, "summary": STATE.session.summary(), "completion": STATE.session.completion()}
+
+
 @route("GET", "/api/save/wardrobe")
 def _wardrobe(q, body):
     return STATE.require_session().wardrobe()
