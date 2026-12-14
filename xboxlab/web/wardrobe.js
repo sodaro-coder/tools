@@ -19,7 +19,6 @@ async function tabWardrobe(body) {
       ${data.characters.map((c) => `<button class="btn small ${c.key === who ? "primary" : "ghost"}" data-who="${c.key}">${c.key === "lucia" ? "Lucia" : "Jason"}</button>`).join("")}
       <span class="pill ${ch.items > ch.limit ? "warn" : ""}">${ch.items} of ${ch.limit} items</span>
       <span class="pill">${ch.owned.clothing || 0} garments</span><span class="pill">${ch.tattoos.length} tattoo${ch.tattoos.length === 1 ? "" : "s"}</span><span class="pill">${used} of 10 outfits</span>
-      <label class="row small muted" style="margin-left:auto"><input type="checkbox" id="w-exp" ${wardrobeUi.exp ? "checked" : ""}> Experimental (items not seen in a game-written save, past ${ch.limit} items)</label>
     </div>
     <div class="grid-2">
       <div class="panel">
@@ -72,7 +71,6 @@ async function tabWardrobe(body) {
     } catch (e) { fail(e); }
   };
   $$("[data-who]", body).forEach((b) => b.onclick = () => { wardrobeUi.who = b.dataset.who; tabWardrobe(body); });
-  $("#w-exp").onchange = (e) => { wardrobeUi.exp = e.target.checked; tabWardrobe(body); };
   wardrobeExtras($("#w-extras", body), who, wardrobeUi.exp, () => tabWardrobe(body));
 
   let timer = null;

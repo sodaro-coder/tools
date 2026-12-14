@@ -154,7 +154,7 @@ async function tabDiff(body) {
   $$("[data-goto]", body).forEach((b) => b.onclick = () => {
     const r = d.rows[Number(b.dataset.goto)];
     state.tree = { section: r.section, path: r.path.slice(0, -1) };
-    location.hash = "#/editor/advanced";
+    location.hash = "#/edit/advanced";
   });
 }
 
@@ -210,7 +210,7 @@ function renderPorts() {
         <button class="btn primary small" data-pt="${s.index}">${icon("edit")}Open and edit</button></div>`).join("")}</div></div>`;
     $$("[data-pt]", out).forEach((b) => b.onclick = async () => {
       if (state.save?.changes.length && !(await confirmBox("Replace the open save?", "Your unsaved changes to the current save will be discarded.", "Open anyway", { danger: true }))) return;
-      try { setSave(await api("POST", "/api/ports/open", { index: Number(b.dataset.pt) })); toast("Opened. An untouched backup is in your vault."); go("#/editor/money"); }
+      try { setSave(await api("POST", "/api/ports/open", { index: Number(b.dataset.pt) })); toast("Opened. An untouched backup is in your vault."); go(`#/edit/${state.editorTab}`); }
       catch (e) { e.code === "keys_missing" ? (toast("Add your save keys first.", "bad"), go("#/settings")) : fail(e); }
     });
   };
@@ -254,26 +254,62 @@ async function drawPortExport(out) {
   });
 }
 
-/* ---------- update check (Settings) ---------- */
+/* ---------- update check and one-click update (Settings) ---------- */
+const UPDATE_ERRORS = {
+  no_release: "No release is published yet, so there's nothing to update to.",
+  not_newer: "You already have the newest version.",
+  no_asset: "The newest release has no Windows app file to download.",
+  no_checksum: "The newest release has no checksum file, so STUMF won't install it.",
+  bad_checksum_file: "The release's checksum file couldn't be read, so STUMF won't install it.",
+  bad_checksum: "The download didn't match the release's checksum, so STUMF deleted it. Try again later.",
+  bad_host: "The update file isn't hosted on GitHub, so STUMF won't download it.",
+  not_frozen: "This copy runs from source, so it can't replace itself. Run git pull in the repository folder, then start STUMF again.",
+  offline: "Couldn't reach GitHub. Check your connection and try again.",
+};
+const updateFail = (e) => toast(UPDATE_ERRORS[e.code] || e.message || String(e), "bad");
 function updateResult(r) {
   if (r.skipped) return "";
+  const action = !r.newer ? ""
+    : r.selfUpdate === false ? `<a class="btn small" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Open release page</a>`
+    : `<button class="btn primary small" id="u-go">${icon("download")}Update now</button><a class="btn small" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Release page</a>`;
   return `<div class="check ${r.newer ? "todo" : "ok"}" style="margin-top:12px">${icon(r.newer ? "alert" : "check")}<div style="flex:1"><strong>${esc(r.message)}</strong>
-    <div class="muted small">This version ${esc(r.current)}${r.latest ? `, newest ${esc(r.latest)}` : ""}${r.published ? `, published ${esc(when(r.published))}` : ""}.</div></div>
-    ${r.newer ? `<a class="btn small" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Open release page</a>` : ""}</div>`;
+    <div class="muted small">This version ${esc(r.current)}${r.latest ? `, newest ${esc(r.latest)}` : ""}${r.published ? `, published ${esc(when(r.published))}` : ""}.</div>
+    ${r.newer && r.selfUpdate === false ? `<div class="muted small">You're running STUMF from source: run <code>git pull</code> in the repository folder to update.</div>` : ""}</div>
+    <div class="row">${action}</div></div>`;
+}
+async function runUpdate(r) {
+  const ok = await confirmBox(`Update to ${r.latest}?`,
+    `STUMF downloads the Windows app from this release on GitHub, checks it against the release's SHA-256 checksum, then closes and starts the new version. Your old copy is kept next to it as <code>.old</code>. Save your edits first.`,
+    "Update now");
+  if (!ok) return;
+  const b = busy("Updating STUMF", "Asking GitHub");
+  try {
+    await runJob(api("POST", "/api/update/download"), (stage) => b.stage(stage));
+    b.stage("Restarting STUMF");
+    const done = await api("POST", "/api/update/apply");
+    b.close();
+    modal(`<h2>Restarting STUMF</h2><div class="muted">The download checked out. STUMF closes now, swaps in version ${esc(done.version)} and opens again in a new window; you can close this one.</div>`);
+    setTimeout(() => window.close(), 4000);
+  } catch (e) { b.close(); updateFail(e); }
 }
 async function drawUpdatePanel(box) {
   if (!box) return;
   let s = { enabled: false };
   try { s = await api("GET", "/api/update/settings"); } catch (e) { /* keep the default: off */ }
   box.innerHTML = `<div class="panel"><div class="panel-head"><h2>Updates</h2><span class="pill ${s.enabled ? "ok" : ""}">${s.enabled ? "Checks at start" : "Off"}</span></div>
-    <p class="muted small" style="margin-top:0">Off unless you turn it on. A check is one anonymous, read-only request to GitHub's public releases list for sodaro-coder/tools. STUMF never downloads or runs an update: if there's a newer version it links to the release page for you to look at.</p>
+    <p class="muted small" style="margin-top:0">Off unless you turn it on. A check is one anonymous, read-only request to GitHub's public releases list for sodaro-coder/tools. Nothing is downloaded until you press Update now: then STUMF fetches the release's Windows app from GitHub only, checks its SHA-256 checksum and restarts into it.</p>
     <div class="row"><label class="row small"><input type="checkbox" id="u-on" ${s.enabled ? "checked" : ""}> Check for a new version when STUMF starts</label>
       <button class="btn small" id="u-now" style="margin-left:auto">Check now</button></div><div id="u-out"></div>
     <p class="small muted">Releases aren't code-signed yet, so Windows SmartScreen may warn on first run. Get STUMF only from the repository's own Releases or Actions pages.</p></div>`;
   $("#u-on").onchange = async (e) => { try { await api("POST", "/api/update/settings", { enabled: e.target.checked }); drawUpdatePanel(box); } catch (err) { fail(err); } };
   $("#u-now").onclick = async () => {
     $("#u-out").innerHTML = `<p class="small muted">Asking GitHub…</p>`;
-    try { $("#u-out").innerHTML = updateResult(await api("POST", "/api/update/check", { manual: true })); } catch (e) { $("#u-out").innerHTML = ""; fail(e); }
+    try {
+      const r = await api("POST", "/api/update/check", { manual: true });
+      $("#u-out").innerHTML = updateResult(r);
+      const go = $("#u-go");
+      if (go) go.onclick = async () => { go.disabled = true; try { await runUpdate(r); } finally { go.disabled = false; } };
+    } catch (e) { $("#u-out").innerHTML = ""; updateFail(e); }
   };
 }
 window.addEventListener("load", () => {
@@ -281,7 +317,7 @@ window.addEventListener("load", () => {
   setTimeout(async () => {
     try {
       const r = await api("POST", "/api/update/check", { manual: false });
-      if (r.newer) toast(`${r.message} See Settings for the release page.`);
+      if (r.newer) toast(`${r.message} Update from Settings.`);
     } catch (e) { /* a failed background check stays quiet */ }
   }, 5000);
 });

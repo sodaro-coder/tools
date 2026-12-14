@@ -16,7 +16,7 @@ Save Garage tracked at commit `4232e85` (1.60.1). Check https://github.com/NotHG
 - ✅ Undo, revert all, change history
 - ✅ "Put the originals back" in one click after a send: restore points per pull, re-verified vault copies, same-account check, current cloud copy backed up first, same guarded upload (1.9.0; experimental, synthetic-tested only, not yet run on a real Xbox)
 - 🟡 VIctory / Whiplash emulator saves: find and open story saves in a VIctory export zip, the save folder or a slot file; download a VIctory import zip or a slot folder with a new version (1.9.0; same ASAV v2 container; experimental, synthetic-tested only, not tested on either port; see docs/PC_PORTS.md)
-- 🟡 In-app update check: opt-in, read-only against GitHub's public releases API, never downloads or runs anything (1.9.0)
+- 🟡 In-app update: opt-in check against GitHub's public releases API (1.9.0); downloads only when you press Update now, checked by SHA-256, then restarts into it (1.11.0, the Windows swap not yet run on a real PC)
 - ⬜ Signed releases: needs a code-signing certificate and private key that the project doesn't have; nothing is signed and no key is kept in the repo
 - ✖ PS5 GarlicSaves flow / jailbroken PS5 helper (not planned: Aj doesn't need PS5 support)
 
@@ -66,6 +66,8 @@ Save Garage tracked at commit `4232e85` (1.60.1). Check https://github.com/NotHG
 
 ## STUMF's Mods extras (not in Save Garage)
 - ✅ One app window in STUMF's theme with command palette and keyboard shortcuts
+- ✅ Step-by-step layout: Get a save → Edit → Review → Save & send, grouped areas, one Experimental switch, a save strip that always shows the backup and Put originals back (1.11.0)
+- ✅ One-click update from a published GitHub release, checked by SHA-256, old exe kept (1.11.0, the Windows swap itself not yet run on a real PC)
 - ✅ Zero-dependency runtime (Windows CNG crypto), single exe
 - ✅ Advanced editor: browse and search every value in the whole save, edit any number or switch
 - ✅ Research tools: name/hash lookup, datasets, file scan, experiment ledger, file compare

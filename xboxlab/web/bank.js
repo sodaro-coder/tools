@@ -12,8 +12,7 @@ async function bankPanel(body) {
   try { data = await api("GET", "/api/save/bank"); } catch (e) { host.innerHTML = `<div class="panel empty"><h3>Bank details unavailable</h3><p>${esc(e.message)}</p></div>`; return; }
   const num = (v) => Number(String(v).replace(/\D/g, ""));
   host.innerHTML = `
-    <div class="panel-head" style="margin:0 0 10px"><h2>Bank extras</h2>
-      <label class="row small muted"><input type="checkbox" id="bank-exp" ${bankUi.exp ? "checked" : ""}> Experimental (new tiers, stacks)</label></div>
+    <div class="panel-head" style="margin:0 0 10px"><h2>Bank extras</h2></div>
     <div class="grid-2">${data.characters.map((c) => c.error ? `<div class="panel"><h2>${esc(c.name)}</h2><p class="muted">${esc(c.error)}</p></div>` : bankCard(c, data)).join("")}</div>
     <div class="note" style="margin-top:16px"><strong>What's safe and what isn't.</strong> Filling the boxes your story has given you is what the game itself does.
       Raising the tier adds the next checking boxes before the story does, and $85,000 stacks are extra money rows under the Silver box:
@@ -21,7 +20,6 @@ async function bankPanel(body) {
       BuckMe pending deposits follow the game's own queue and were reported working on a PS5 with another editor; in STUMF they are synthetic-tested only.
       Repair moves money left in Family Savings boxes under checking (by other editors) into checking's own boxes.</div>`;
 
-  $("#bank-exp", host).onchange = (e) => { bankUi.exp = e.target.checked; host.remove(); bankPanel(body); };
   const send = async (payload, message) => {
     try {
       const r = await api("POST", "/api/save/bank", payload);

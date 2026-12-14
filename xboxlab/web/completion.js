@@ -96,8 +96,7 @@ async function tabCompletion(body) {
       ${c.available ? `<div class="row" style="margin-bottom:12px;flex-wrap:wrap">
           <button class="btn primary small" id="c-all">${icon("send")}Complete every safe category</button>
           <button class="btn ghost small" id="c-overall" ${c.inStep ? "disabled" : ""}>Write the worked-out figure</button>
-          ${ch.known ? `<span class="pill">${ch.chapter ? `Chapter ${ch.chapter}` : "Story not started"}</span>` : ""}
-          <label class="row small muted" style="margin-left:auto"><input type="checkbox" id="c-exp" ${compUi.exp ? "checked" : ""}> Experimental (story fixes, custom teleport, unconfirmed categories)</label></div>
+          ${ch.known ? `<span class="pill">${ch.chapter ? `Chapter ${ch.chapter}` : "Story not started"}</span>` : ""}</div>
         <div class="table-wrap"><table class="data"><thead><tr><th>Line</th><th>Page</th><th class="right">Weight</th><th class="right">Count</th><th>Done</th><th class="right">Adds</th><th class="right"></th></tr></thead><tbody>
         ${c.lines.map((l) => `<tr><td><div class="cell-name">${esc(l.label)}</div>${l.hasRow ? "" : '<div class="cell-sub">not in this save yet</div>'}</td><td class="small muted">${esc(l.page)}</td>
           <td class="num right">${l.weight}%</td><td class="num right">${l.total ? `${countText(l.shown)} / ${l.total}${l.derived ? "*" : ""}` : "–"}</td>
@@ -176,7 +175,6 @@ async function tabCompletion(body) {
   };
 
   if (!c.available) return;
-  $("#c-exp").onchange = (e) => { compUi.exp = e.target.checked; tabCompletion(body); };
   $("#c-all").onclick = () => send({ feature: "all" }, "Completed");
   $("#c-overall").onclick = () => send({ feature: "overall" }, "Overall figure");
   $$("[data-goto]", body).forEach((b) => b.onclick = () => { const el = $(`#c-panel-${b.dataset.goto}`); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); });

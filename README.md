@@ -34,20 +34,28 @@ Every edit replaces exactly one value in the game's own JSON text, so nothing el
 
 It uses STUMF's look: the holographic boot sequence, cyan HUD panels, Orbitron headings and mono readouts. The fonts (Orbitron, Inter, JetBrains Mono, all under the SIL Open Font License) are bundled, so it works offline.
 
-- **Home** – drop a save anywhere in the window, or pick one of the three ways in.
-- **Save editor** – the open save is shown as a plate with its slot, title, platform and story completion. Tabs: Money, Arsenal, Garage, Wardrobe, Completion, Ammo & items, World & cheats, Character, Stats, Presets, Compare, Advanced and Changes.
-- **Xbox cloud** – connect the Xbox app, see your GTA VI cloud slots, and pull one to edit. A bar at the bottom offers **Send to Xbox** while there are unsaved edits. **Put the originals back** restores a slot to the copy pulled before a send.
+The app works in four steps, shown in the bar at the top, so there's always one clear next thing to do:
+
+1. **Get a save** – pull one from Xbox cloud, open a file (or drop it anywhere in the window), or reopen a backup. The first time, this step also asks for your save keys.
+2. **Edit** – pick an area from the list on the left. Areas are grouped: Money & items (Money, Weapons, Ammo & items), Vehicles (Garage & properties), Looks (Wardrobe), Progress (Completion, Character, World & cheats), Shortcuts (Presets) and Expert (All stats, Save tree). Every area has the same layout, and one **Experimental** switch in its header covers everything not yet confirmed on a console.
+3. **Review** – every unsaved change in order with undo, plus Compare to check the save value by value against how it was opened, another save or a backup.
+4. **Save & send** – send it back to Xbox (for saves pulled from the cloud), download it as a zip, or download it for a PC port.
+
+While a save is open, the strip under the top bar always shows its slot, that its original is backed up, the number of unsaved changes, **Undo**, **Discard all**, links to the **Save vault** and **Put originals back**, and the button for the next step. The **More** menu holds Xbox cloud, the Save vault, Put originals back, PC ports, the File lab, Research and Settings & updates.
+
+- **Xbox cloud** – connect the Xbox app, see your GTA VI cloud slots, and pull one to edit.
+- **Put originals back** – restore a cloud slot to the copy pulled before a send.
 - **Save vault** – every backup, re-verified against its fingerprint before it can be opened or exported.
 - **PC ports** – open VIctory and Whiplash story saves (experimental): a VIctory export zip, the game's save folder or one slot file. Download the edited save as a VIctory import zip or a slot folder.
 - **File lab** – inspect any file (identifies GTA VI saves without keys), compare two files byte by byte, or validate JSON.
 - **Research** – look up names and hashes, download the public research datasets, scan folders for leads, see what works on Xbox, and keep an experiment ledger.
-- **Settings** – manage your save keys, and turn on the optional update check.
+- **Settings & updates** – manage your save keys, and turn on the optional update check. Once a newer release is published on GitHub, **Update now** downloads it, checks it and restarts into it.
 
 Keyboard: `Ctrl K` command palette, `Ctrl O` open, `Ctrl Z` undo, `Ctrl E` export.
 
 ## Save keys
 
-GTA VI encrypts every story save with four fixed values. **STUMF doesn't include them.** In Settings you can download them from their public source or load a key file. They're checked against a one-way fingerprint and stored only in your local app data folder. Opening a save also works without keys for identification (slot, title, platform, completion %).
+GTA VI encrypts every story save with four fixed values. **STUMF doesn't include them.** In step 1 (or Settings) you can download them from their public source or load a key file. They're checked against a one-way fingerprint and stored only in your local app data folder. Opening a save also works without keys for identification (slot, title, platform, completion %).
 
 ## Xbox cloud sync (experimental)
 
@@ -92,7 +100,7 @@ GitHub Actions runs the tests on Linux and Windows for every push and uploads a 
 - The backend listens on `127.0.0.1` only. Every request needs a random per-launch token, and other websites are refused.
 - No Microsoft password, token or cookie is ever requested or stored. Xbox requests are signed inside the Xbox app's own package, and only GTA VI storage for your own account is allowed.
 - The save keys, the vault, your presets and the downloaded research data stay on your PC.
-- The update check is off unless you turn it on. It's one anonymous, read-only request to GitHub's public releases API; STUMF never downloads or runs an update by itself. Releases aren't code-signed yet.
+- The update check is off unless you turn it on. It's one anonymous, read-only request to GitHub's public releases API. STUMF downloads an update only when you press **Update now**: it takes the release's Windows exe from GitHub's own hosts only, refuses it unless its SHA-256 matches the release's `.sha256` file, then restarts into it and keeps your old exe as `.old`. Running from source, update with `git pull` instead. Releases aren't code-signed yet.
 
 ## Status and limits
 

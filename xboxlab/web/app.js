@@ -96,36 +96,133 @@ function busy(title, stage = "Working") {
   return { close, stage: (s) => setStage && setStage(s) };
 }
 
-/* ---------- navigation ---------- */
-const PAGES = [
-  ["home", "Home", "home"],
-  ["editor", "Save editor", "edit"],
-  ["xbox", "Xbox cloud", "cloud"],
-  ["vault", "Save vault", "vault"],
-  ["ports", "PC ports", "folder"],
-  ["files", "File lab", "file"],
-  ["research", "Research", "research"],
-  ["settings", "Settings", "settings"],
+/* ---------- navigation: four steps in order, a More menu, and the save strip ---------- */
+const STEPS = [["start", "Get a save"], ["edit", "Edit"], ["review", "Review"], ["send", "Save & send"]];
+const MORE = [
+  ["xbox", "Xbox cloud", "cloud", "Pull saves and send them back"],
+  ["vault", "Save vault", "vault", "Every original, backed up"],
+  ["restore", "Put originals back", "undo", "Undo a send to Xbox"],
+  ["ports", "PC ports", "folder", "VIctory and Whiplash saves"],
+  ["files", "File lab", "file", "Look inside any file"],
+  ["research", "Research", "research", "Save names and sections"],
+  ["settings", "Settings & updates", "settings", "Keys, version, updates"],
 ];
-function renderNav(active) {
-  $("#nav").innerHTML = PAGES.map(([id, label, ic]) => {
-    let pill = "";
-    if (id === "editor" && state.save && state.save.changes.length) pill = `<span class="pill hot">${state.save.changes.length}</span>`;
-    if (id === "xbox" && state.status?.xbox.connected) pill = `<span class="pill ok"><span class="dot"></span></span>`;
-    return `<a class="nav-item" href="#/${id}" ${id === active ? 'aria-current="page"' : ""}>${icon(ic)}<span>${label}</span>${pill}</a>`;
+const AREA_GROUPS = [
+  ["Money & items", [
+    ["money", "Money", "Cash, bank, savings and stash for Lucia and Jason.", "New bank tiers and $85,000 stacks."],
+    ["arsenal", "Weapons", "Guns, legendaries, finishes, parts, ammo types and consumables.", "Parts and variants only seen in edited saves, camos on any gun, more variants than the game keeps."],
+    ["inventory", "Ammo & items", "Ammo counts and every item in the inventory.", ""]]],
+  ["Vehicles", [
+    ["garage", "Garage & properties", "Cars in free spots, looks, plates, trunks, garages and share codes.", "Safehouse parking, models not seen in a game save, paint and the car editor."]]],
+  ["Looks", [
+    ["wardrobe", "Wardrobe", "Clothes, outfits, hair, makeup, tattoos and playing as someone else.", "Items not seen in a game save, going past the item limit, playing as someone else and taking off all clothes."]]],
+  ["Progress", [
+    ["completion", "Completion", "Stunts, collectibles, robberies, races, the 100% checklist and story fixes.", "Story fixes, custom teleport and categories not yet confirmed."],
+    ["character", "Character", "Health, armour, strength, cardio, skills and named stats.", "Raising skills."],
+    ["cheats", "World & cheats", "Story cheats and revealing the map.", ""]]],
+  ["Shortcuts", [
+    ["presets", "Presets", "Apply a saved set of edits in one go.", ""]]],
+  ["Expert", [
+    ["stats", "All stats", "Every stat the game tracks, by its raw name.", ""],
+    ["advanced", "Save tree", "Browse and edit the raw save, field by field.", ""]]],
+];
+const AREAS = Object.fromEntries(AREA_GROUPS.flatMap(([group, list]) => list.map(([id, label, about, exp]) => [id, { id, label, about, exp, group }])));
+const SOURCE = { xbox: "Xbox cloud", vault: "Save vault", file: "File", port: "PC port" };
+
+/* One Experimental switch for the whole app. Each area file still reads its own `exp` flag, so those flags now
+   point at this one switch. It starts off every time the app opens. */
+const stumfExp = { on: sessionStorage.getItem("stumf-exp") === "1" };
+for (const ui of [typeof bankUi === "object" && bankUi, typeof garageUi === "object" && garageUi, typeof wardrobeUi === "object" && wardrobeUi,
+  typeof compUi === "object" && compUi, typeof charUi === "object" && charUi, typeof gearUi === "object" && gearUi].filter(Boolean)) {
+  Object.defineProperty(ui, "exp", { get: () => stumfExp.on, set: (v) => setExperimental(v), enumerable: true, configurable: true });
+}
+function setExperimental(on) {
+  stumfExp.on = !!on;
+  sessionStorage.setItem("stumf-exp", stumfExp.on ? "1" : "0");
+  document.body.classList.toggle("exp-on", stumfExp.on);
+}
+
+function hashParts() {
+  let [page, sub] = (location.hash.replace(/^#\//, "") || "start").split("/");
+  if (page === "editor" && (sub === "history" || sub === "diff")) page = "review";
+  page = { home: "start", editor: "edit" }[page] || page;
+  return [page, sub];
+}
+function renderTop(page) {
+  const at = STEPS.findIndex(([id]) => id === page);
+  const n = state.save?.changes.length || 0;
+  $("#stepper").innerHTML = STEPS.map(([id, label], i) => {
+    const locked = id !== "start" && !state.save;
+    const cls = i === at ? "current" : (at > i || (at < 0 && state.save && i === 0)) ? "done" : "";
+    const badge = id === "review" && n ? `<span class="pill hot">${n}</span>` : "";
+    return `<li><button class="step ${cls} ${locked ? "locked" : ""}" data-step="${id}" ${i === at ? 'aria-current="step"' : ""}>
+      <span class="step-n">${cls === "done" ? icon("check") : i + 1}</span><span class="step-label">${label}</span>${badge}</button></li>`;
   }).join("");
+  $$("[data-step]").forEach((b) => b.onclick = () => {
+    if (b.classList.contains("locked")) { toast("Get a save first. Step 1 shows the ways to open one.", "bad"); go("#/start"); return; }
+    go(b.dataset.step === "edit" ? `#/edit/${state.editorTab}` : `#/${b.dataset.step}`);
+  });
+  const s = state.status || {};
+  $("#chip-keys").innerHTML = `<span class="dot ${s.keys ? "ok" : "warn"}"></span>Keys ${s.keys ? "ready" : "needed"}`;
+  $("#chip-xbox").innerHTML = `<span class="dot ${s.xbox?.connected ? "ok" : ""}"></span>${s.xbox?.connected ? esc(s.xbox.gamertag || "Xbox online") : "Xbox offline"}`;
+  $("#more-btn").setAttribute("aria-current", MORE.some(([id]) => id === page) ? "page" : "false");
+}
+function toggleMore(force) {
+  const menu = $("#more-menu"), open = force ?? menu.hidden;
+  if (open) {
+    menu.innerHTML = MORE.map(([id, label, ic, about]) => `<a class="menu-item" href="#/${id}" role="menuitem">${icon(ic)}<span><b>${label}</b><small>${about}</small></span></a>`).join("")
+      + `<button class="menu-item" data-palette role="menuitem">${icon("research")}<span><b>Find a command</b><small>Ctrl K</small></span></button>`;
+    $("[data-palette]", menu).onclick = () => { toggleMore(false); palette(); };
+    $$("a", menu).forEach((a) => a.addEventListener("click", () => toggleMore(false)));
+  }
+  menu.hidden = !open;
+  $("#more-btn").setAttribute("aria-expanded", String(open));
+}
+document.addEventListener("click", (e) => { if (!e.target.closest("#more-menu, #more-btn") && !$("#more-menu").hidden) toggleMore(false); });
+
+function renderStrip(page) {
+  const strip = $("#savestrip");
+  const s = state.save;
+  if (!s) {
+    strip.className = "savestrip empty";
+    strip.innerHTML = `<span>${icon("alert")}No save open.</span>${page === "start" ? "" : `<a href="#/start">Get a save</a>`}
+      <span class="strip-safe">Backups are always here: <a href="#/vault">${icon("vault")}Save vault</a><a href="#/restore">${icon("undo")}Put originals back</a></span>`;
+    return;
+  }
+  const info = s.info, n = s.changes.length;
+  const pct = info.kind === "asav" && info.completion !== undefined ? ` · ${Number(info.completion).toFixed(1)}% complete` : "";
+  const next = { start: ["Edit this save", `#/edit/${state.editorTab}`], edit: [n ? `Review ${n} ${n === 1 ? "change" : "changes"}` : "Review changes", "#/review"], review: ["Save & send", "#/send"] }[page]
+    || (page === "send" ? null : ["Back to editing", `#/edit/${state.editorTab}`]);
+  strip.className = "savestrip";
+  strip.innerHTML = `
+    <div class="strip-id"><b class="strip-slot">${esc(info.slot || s.name)}</b>
+      <span class="small muted">${esc(info.title || (info.kind === "jsav" ? "Decrypted save" : "Story save"))} · from ${esc(SOURCE[s.source] || s.source)}${pct}</span></div>
+    <div class="strip-safe"><span class="pill ok">${icon("check")}Original backed up</span><a href="#/vault">Vault</a><a href="#/restore">Put originals back</a></div>
+    <div class="strip-count ${n ? "hot" : ""}"><b class="num">${n}</b><span>${n === 1 ? "change" : "changes"}<br>not saved yet</span></div>
+    <div class="strip-actions">
+      <button class="btn ghost small" data-strip="undo" ${n ? "" : "disabled"} title="Ctrl Z">${icon("undo")}Undo</button>
+      <button class="btn ghost small" data-strip="discard" ${n ? "" : "disabled"}>Discard all</button>
+      <button class="btn ghost small" data-strip="close">${icon("x")}Close</button>
+      ${next ? `<a class="btn primary small" href="${next[1]}">${esc(next[0])} →</a>` : ""}
+    </div>`;
+  $('[data-strip="undo"]', strip).onclick = undo;
+  $('[data-strip="discard"]', strip).onclick = discardAll;
+  $('[data-strip="close"]', strip).onclick = closeSave;
 }
 function route() {
-  const [page, sub] = (location.hash.replace(/^#\//, "") || "home").split("/");
-  if (sub && page === "editor") state.editorTab = sub;
-  renderNav(page);
-  const render = { home: renderHome, editor: renderEditor, xbox: renderXbox, vault: renderVault, files: renderFiles, research: renderResearch, settings: renderSettings, ports: renderPorts }[page] || renderHome;
-  if (homeHolo && page !== "home") { homeHolo(); homeHolo = null; }
+  let [page, sub] = hashParts();
+  if (page === "edit" && sub && AREAS[sub]) state.editorTab = sub;
+  if (!AREAS[state.editorTab]) state.editorTab = "money";
+  if (["edit", "review", "send"].includes(page) && !state.save) page = "start";
+  state.page = page;
+  renderTop(page);
+  renderStrip(page);
+  const render = { start: renderStart, edit: renderEditor, review: renderReview, send: renderSend, xbox: renderXbox, restore: renderRestore, vault: renderVault, files: renderFiles, research: renderResearch, settings: renderSettings, ports: renderPorts }[page] || renderStart;
+  if (homeHolo && page !== "start") { homeHolo(); homeHolo = null; }
   view.innerHTML = "";
   render();
   view.focus({ preventScroll: true });
   $("#stage").scrollTop = 0;
-  renderChangeBar();
 }
 window.addEventListener("hashchange", route);
 const go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
@@ -134,16 +231,14 @@ const go = (hash) => { if (location.hash === hash) route(); else location.hash =
 async function refreshStatus() {
   state.status = await api("GET", "/api/status");
   state.save = state.status.save;
-  $("#hud-keys").textContent = state.status.keys ? "Ready" : "Needed";
-  $("#hud-xbox").textContent = state.status.xbox.connected ? state.status.xbox.gamertag || "Online" : "Offline";
+  if (state.page) renderTop(state.page);
 }
 function setSave(summary) {
   state.save = summary;
   state.stats = null;
   state.inventory = null;
   state.sections = null;
-  renderNav(location.hash.replace(/^#\//, "").split("/")[0] || "home");
-  renderChangeBar();
+  if (state.page) { renderTop(state.page); renderStrip(state.page); }
 }
 async function openFromBlob(file) {
   const b = busy("Opening save", `Reading ${file.name}`);
@@ -152,12 +247,12 @@ async function openFromBlob(file) {
     setSave(summary);
     b.close();
     toast(`Opened ${file.name}. An untouched backup is in your vault.`);
-    go("#/editor/money");
+    go(`#/edit/${state.editorTab}`);
   } catch (err) {
     b.close();
     if (err.code === "keys_missing") {
-      const ok = await confirmBox("Save keys needed", "This save is encrypted. STUMF needs your GTA VI save keys once before it can open encrypted saves. They stay on this PC.", "Set up keys");
-      if (ok) go("#/settings");
+      const ok = await confirmBox("Save keys needed", "This save is encrypted. STUMF needs your GTA VI save keys once before it can open encrypted saves. They stay on this PC.", "Add keys");
+      if (ok) go("#/start");
     } else fail(err);
   }
 }
@@ -175,26 +270,22 @@ async function pickPath(kind, title) {
 }
 async function openSaveDialog() { const f = await pickFile(); if (f) openFromBlob(f); }
 
-/* ---------- change bar ---------- */
-function renderChangeBar() {
-  const bar = $("#changebar");
-  const changes = state.save?.changes || [];
-  if (!changes.length) { bar.classList.remove("show"); return; }
-  const fromXbox = state.save.source === "xbox";
-  bar.innerHTML = `<span class="count num">${changes.length}</span>
-    <span class="what">${changes.length === 1 ? "change" : "changes"} not saved yet. Latest: ${esc(changes[changes.length - 1].detail)}</span>
-    <button class="btn ghost small" data-act="undo">${icon("undo")}Undo</button>
-    <button class="btn small" data-act="export">${icon("download")}Export</button>
-    ${fromXbox ? `<button class="btn primary small" data-act="send">${icon("send")}Send to Xbox</button>` : ""}
-    ${state.save.source === "port" ? `<a class="btn primary small" href="#/ports">${icon("download")}Download for PC port</a>` : ""}`;
-  bar.classList.add("show");
-  $('[data-act="undo"]', bar).onclick = undo;
-  $('[data-act="export"]', bar).onclick = exportDialog;
-  const send = $('[data-act="send"]', bar);
-  if (send) send.onclick = sendToXbox;
+/* ---------- undo, discard and close (used by the save strip and the review step) ---------- */
+function afterUndo(message) {
+  if (state.page === "edit") refreshEditor(); else if (state.page === "review") route();
+  toast(message);
 }
 async function undo() {
-  try { setSave(await api("POST", "/api/save/undo")); refreshEditor(); toast("Undid the last change."); } catch (e) { fail(e); }
+  try { setSave(await api("POST", "/api/save/undo")); afterUndo("Undid the last change."); } catch (e) { fail(e); }
+}
+async function discardAll() {
+  if (!(await confirmBox("Discard every change?", "The save goes back exactly to how it was when you opened it. The original in your vault isn't touched.", "Discard all", { danger: true }))) return;
+  try { setSave(await api("POST", "/api/save/revert")); afterUndo("All changes discarded."); } catch (e) { fail(e); }
+}
+async function closeSave() {
+  const n = state.save?.changes.length;
+  if (n && !(await confirmBox("Close this save?", `Your ${n} unsaved ${n === 1 ? "change" : "changes"} will be lost. The original stays in the vault.`, "Close without saving", { danger: true }))) return;
+  try { await api("POST", "/api/save/close"); setSave(null); go("#/start"); } catch (e) { fail(e); }
 }
 function exportDialog() {
   if (!state.save) return;
@@ -228,106 +319,109 @@ function exportDialog() {
     } });
 }
 
-/* ---------- home ---------- */
+/* ---------- step 1: get a save ---------- */
 let homeHolo = null;
-function renderHome() {
-  const s = state.status || {};
+const KEY_BUTTONS = (s) => `<button class="btn primary" data-k="fetch">${icon("download")}Get keys from the public source</button>
+  <button class="btn" data-k="file">${icon("key")}Use a key file</button>${s.keys ? `<button class="btn danger" data-k="forget">Remove keys</button>` : ""}`;
+function wireKeys(root, after) {
+  const done = () => { toast("Save keys verified and stored on this PC."); refreshStatus().then(after || route); };
+  $$("[data-k]", root).forEach((b) => b.onclick = async () => {
+    if (b.dataset.k === "fetch") {
+      const m = busy("Getting save keys", "Downloading and checking the fingerprint");
+      try { state.status = await api("POST", "/api/keys/fetch"); m.close(); done(); } catch (e) { m.close(); fail(e); }
+    } else if (b.dataset.k === "file") {
+      const f = await pickFile(".py,.json,.txt");
+      if (!f) return;
+      try { state.status = await api("POST", "/api/keys", f); done(); } catch (e) { fail(e); }
+    } else if (await confirmBox("Remove save keys?", "Encrypted saves won't open until you add them again.", "Remove", { danger: true })) {
+      state.status = await api("DELETE", "/api/keys");
+      route();
+    }
+  });
+}
+function renderStart() {
+  const s = state.status || {}, x = s.xbox || {}, open = state.save;
   view.innerHTML = `
-    <section class="panel bay" id="bay">
-      <div>
-        <span class="tag">GTA VI · Story Mode · Xbox Series</span>
-        <h1>Drop a save here to start editing.</h1>
-        <p class="lede">Every save you open is backed up untouched first. Every edit can be undone, and nothing is written back until you choose to.</p>
+    <div class="page-head start-head">
+      <div><span class="tag">Step 1 of 4</span><h1>Get a save</h1>
+        <p class="lede">Choose where your GTA VI Story Mode save is. Before anything else, STUMF keeps an untouched copy in your vault, so you can always go back.</p></div>
+      <div class="start-holo"><canvas class="holo" id="home-holo" aria-hidden="true"></canvas></div>
+    </div>
+    ${open ? `<div class="panel callout"><div><h3>${esc(open.info.slot || open.name)} is open${open.changes.length ? ` with ${open.changes.length} unsaved ${open.changes.length === 1 ? "change" : "changes"}` : ""}.</h3>
+      <p class="muted small">Opening another save replaces it. Its original stays in the vault either way.</p></div>
+      <a class="btn primary" href="#/edit/${state.editorTab}">Keep editing →</a></div>` : ""}
+    ${s.keys ? "" : `<div class="panel callout warn"><div><span class="tag">Do this once</span><h3>Add your GTA VI save keys</h3>
+      <p class="muted small">Saves from Xbox and the PS5 are encrypted. STUMF doesn't ship the keys: you add them once, they're checked against a fingerprint, and they stay on this PC. A decrypted JSAV opens without them.</p></div>
+      <div class="row" id="start-keys">${KEY_BUTTONS(s)}</div></div>`}
+    <div class="sources">
+      <div class="panel source">
+        <div class="source-n">A</div>${icon("cloud")}<h3>From Xbox cloud</h3>
+        <p class="muted small">Pull a save through the Xbox app on this PC, edit it, then send it back. STUMF never sees your password.</p>
+        ${!x.available ? `<p class="small" style="color:var(--warn)">Needs Windows with the Xbox app signed in.</p>`
+          : x.connected ? `<p class="small"><span class="pill ok"><span class="dot"></span>${esc(x.gamertag)}</span> Your saves are listed below.</p>`
+          : `<button class="btn primary" id="s-conn">${icon("cloud")}Connect the Xbox app</button>`}
       </div>
-      <div class="bay-holo"><canvas class="holo" id="home-holo" aria-hidden="true"></canvas></div>
-      <div class="routes">
-        <button class="route" data-go="open">${icon("upload")}<strong>Open a save</strong><span>A "Save Game Data" file, a PS5 container or a decrypted JSAV.</span></button>
-        <button class="route" data-go="xbox">${icon("cloud")}<strong>Pull from Xbox</strong><span>Download through the Xbox app on this PC, edit, and send it back.</span></button>
-        <button class="route" data-go="vault">${icon("vault")}<strong>Reopen a backup</strong><span>Every save you've opened, checked by SHA-256.</span></button>
+      <div class="panel source drop" id="bay">
+        <div class="source-n">B</div>${icon("upload")}<h3>Open a file</h3>
+        <p class="muted small">Drop it anywhere in this window, or choose it: a "Save Game Data" file, a PS5 container or a decrypted JSAV.</p>
+        <button class="btn primary" id="s-open">${icon("upload")}Choose a save file</button>
       </div>
-    </section>
-    <div class="grid-2" style="margin-top:16px">
-      <div class="panel">
-        <div class="panel-head"><h2>Systems</h2></div>
-        <div class="checklist">
-          ${check(s.keys, "Save keys", s.keys ? "Ready. Encrypted saves open directly." : "Needed once to open encrypted saves.", "#/settings", "Set up")}
-          ${check(s.crypto && s.crypto !== "unavailable", "Encryption engine", s.crypto && s.crypto !== "unavailable" ? `${s.crypto}, built into this PC.` : "Not available on this machine.")}
-          ${check(s.xbox?.connected, "Xbox app link", s.xbox?.connected ? `Signed in as ${esc(s.xbox.gamertag)}.` : s.xbox?.available ? "Connect when you want to sync with the cloud." : "Windows only.", "#/xbox", "Connect")}
-          ${check(true, "Name library", `${(s.names || 0).toLocaleString()} known save names, offline.`)}
-        </div>
+      <div class="panel source">
+        <div class="source-n">C</div>${icon("vault")}<h3>Reopen a backup</h3>
+        <p class="muted small">Every save you've opened or pulled, checked by its SHA-256 fingerprint before it can be used.</p>
+        <a class="btn" href="#/vault">${icon("vault")}Open the vault</a>
       </div>
-      <div class="panel">
-        <div class="panel-head"><h2>Safe route</h2></div>
-        <ol class="steps">
-          <li><div><strong>Quit the game fully</strong><div class="muted small">Close it from Quick Resume too, then wait for cloud sync.</div></div></li>
-          <li><div><strong>Pull the save and change one thing</strong><div class="muted small">Start small: cash or an ammo count.</div></div></li>
-          <li><div><strong>Send it back and load it</strong><div class="muted small">STUMF reads the cloud copy back to confirm every byte.</div></div></li>
-          <li><div><strong>Save again in game</strong><div class="muted small">Then reload. If anything's off, restore from the vault.</div></div></li>
-        </ol>
-      </div>
-    </div>`;
+    </div>
+    <p class="small muted" style="margin:12px 2px 0">Playing on PC with VIctory or Whiplash? <a href="#/ports">Open a PC port save</a>.</p>
+    <div id="saves" style="margin-top:18px"></div>
+    <div class="panel" style="margin-top:18px"><div class="panel-head"><h2>How it works</h2></div>
+      <ol class="flow">
+        <li><b>Get a save</b><span>Quit GTA VI fully first (Quick Resume too) and let it sync.</span></li>
+        <li><b>Edit</b><span>Pick an area on the left and change what you want. Start small.</span></li>
+        <li><b>Review</b><span>See every change in order. Undo any of them.</span></li>
+        <li><b>Save & send</b><span>Send it back to Xbox or download it. STUMF checks every byte.</span></li>
+      </ol>
+      <p class="small muted" style="margin:14px 0 0">If something looks wrong in game, <a href="#/restore">put the originals back</a> or reopen the copy in your <a href="#/vault">vault</a>.</p></div>`;
+  if (!s.keys) wireKeys($("#start-keys"));
   if (homeHolo) homeHolo();
-  homeHolo = window.StumfHolo ? window.StumfHolo.mount($("#home-holo"), { scale: 0.26 }) : null;
+  homeHolo = window.StumfHolo ? window.StumfHolo.mount($("#home-holo"), { scale: 0.2 }) : null;
   const bay = $("#bay");
   bay.addEventListener("dragover", (e) => { e.preventDefault(); bay.classList.add("drag"); });
   bay.addEventListener("dragleave", () => bay.classList.remove("drag"));
   bay.addEventListener("drop", (e) => { e.preventDefault(); e.stopPropagation(); bay.classList.remove("drag"); const f = e.dataTransfer.files[0]; if (f) openFromBlob(f); });
-  $$("[data-go]", view).forEach((b) => b.onclick = () => ({ open: openSaveDialog, xbox: () => go("#/xbox"), vault: () => go("#/vault") }[b.dataset.go]()));
-}
-function check(ok, title, text, href, action) {
-  return `<div class="check ${ok ? "ok" : "todo"}">${icon(ok ? "check" : "alert")}<div style="flex:1"><strong>${title}</strong><div class="muted small">${text}</div></div>${!ok && href ? `<a class="btn small" href="${href}">${action}</a>` : ""}</div>`;
+  $("#s-open").onclick = openSaveDialog;
+  const conn = $("#s-conn");
+  if (conn) conn.onclick = connectXbox;
+  drawSaves();
 }
 
-/* ---------- editor ---------- */
-const EDITOR_TABS = [["money", "Money"], ["arsenal", "Arsenal"], ["garage", "Garage"], ["wardrobe", "Wardrobe"], ["inventory", "Ammo & items"], ["completion", "Completion"], ["cheats", "World & cheats"], ["character", "Character"], ["stats", "Stats"], ["presets", "Presets"], ["diff", "Compare"], ["advanced", "Advanced"], ["history", "Changes"]];
+/* ---------- step 2: edit, one area at a time ---------- */
 function renderEditor() {
-  const s = state.save;
-  if (!s) {
-    view.innerHTML = `<div class="page-head"><div><span class="tag">Editor</span><h1>Save editor</h1><p class="lede">Open a save to see its money, ammo, items and every stat the game tracks.</p></div></div>
-      <div class="panel empty"><h3>No save open</h3><p>Drop a file on the home screen, pull one from Xbox cloud, or reopen a backup.</p>
-      <div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" id="open">${icon("upload")}Open a save file</button><a class="btn" href="#/xbox">${icon("cloud")}Xbox cloud</a></div></div>`;
-    $("#open").onclick = openSaveDialog;
-    return;
-  }
-  const info = s.info;
-  const pct = Math.max(0, Math.min(100, Number(info.completion || 0)));
-  const slot = info.slot || s.name;
+  const a = AREAS[state.editorTab];
   view.innerHTML = `
-    <section class="panel plate">
-      <div class="plate-top">
-        <div>
-          <span class="tag">${info.autosave ? "Autosave" : "Story save"}</span>
-          <div class="plate-slot">${esc(slot)}</div>
-          <div class="plate-title">${esc(info.title || (info.kind === "jsav" ? "Decrypted save" : "Story save"))}</div>
+    <div class="edit-layout">
+      <nav class="areas" aria-label="Areas to edit">${AREA_GROUPS.map(([group, list]) => `<div class="area-group"><span class="tag">${group}</span>
+        ${list.map(([id, label, about]) => `<a class="area" href="#/edit/${id}" ${id === a.id ? 'aria-current="page"' : ""}><b>${label}</b><span>${about}</span></a>`).join("")}</div>`).join("")}</nav>
+      <section class="area-main">
+        <div class="area-head">
+          <div><span class="tag">Step 2 of 4 · ${a.group}</span><h1>${a.label}</h1><p class="lede">${a.about}</p></div>
+          ${a.exp ? `<label class="exp-switch" title="Experimental items haven't been confirmed on a console yet.">
+            <input type="checkbox" id="exp-on" ${stumfExp.on ? "checked" : ""}><span class="exp-track" aria-hidden="true"></span>
+            <span><b>Experimental ${stumfExp.on ? "on" : "off"}</b><small>${esc(a.exp)}</small></span></label>` : ""}
         </div>
-        <div class="plate-actions">
-          <button class="btn small" id="exp">${icon("download")}Export</button>
-          <button class="btn ghost small" id="close">${icon("x")}Close</button>
-        </div>
-      </div>
-      <div class="plate-meta">
-        <div><span>Platform</span><b>${esc(info.platform || "Decrypted JSAV")}</b></div>
-        <div><span>Saved</span><b>${esc(when(info.savedAt))}</b></div>
-        <div><span>Source</span><b>${esc({ xbox: "Xbox cloud", vault: "Save vault", file: "File", port: "PC port" }[s.source] || s.source)}</b></div>
-        <div><span>Content</span><b>${bytes(s.jsavBytes)} · ${s.sections} sections</b></div>
-      </div>
-      ${info.kind === "asav" ? `<div class="meter"><div class="meter-top"><span>Story completion</span><b>${pct.toFixed(1)}%</b></div><div class="bar" role="img" aria-label="Story completion ${pct.toFixed(1)} percent"><i style="width:${pct}%"></i></div></div>` : '<div style="height:22px"></div>'}
-    </section>
-    <div class="tabs" role="tablist">${EDITOR_TABS.map(([id, label]) => `<button class="tab" role="tab" aria-selected="${id === state.editorTab}" data-tab="${id}">${label}${id === "history" && s.changes.length ? ` <span class="pill hot">${s.changes.length}</span>` : ""}</button>`).join("")}</div>
-    <div id="tab-body"></div>`;
-  $("#exp").onclick = exportDialog;
-  $("#close").onclick = async () => {
-    if (s.changes.length && !(await confirmBox("Close this save?", "Your unsaved changes will be discarded. The original stays in the vault.", "Close without saving", { danger: true }))) return;
-    await api("POST", "/api/save/close"); setSave(null); route();
-  };
-  $$("[data-tab]").forEach((t) => t.onclick = () => { location.hash = `#/editor/${t.dataset.tab}`; });
+        ${a.exp && stumfExp.on ? `<div class="note warn-note"><strong>Experimental is on.</strong> Items marked <span class="pill warn">Experimental</span> haven't been confirmed on a console yet. Your original is in the vault if anything goes wrong.</div>` : ""}
+        <div id="tab-body"></div>
+      </section>
+    </div>`;
+  const sw = $("#exp-on");
+  if (sw) sw.onchange = () => { setExperimental(sw.checked); renderEditor(); };
   refreshEditor();
 }
 async function refreshEditor() {
   const body = $("#tab-body");
   if (!body || !state.save) return;
   try {
-    ({ money: tabMoney, arsenal: tabArsenal, garage: tabGarage, wardrobe: tabWardrobe, character: tabCharacter, inventory: tabInventory, completion: tabCompletion, cheats: tabCheats, stats: tabStats, presets: tabPresets, diff: tabDiff, advanced: tabAdvanced, history: tabHistory }[state.editorTab] || tabMoney)(body);
+    ({ money: tabMoney, arsenal: tabArsenal, garage: tabGarage, wardrobe: tabWardrobe, character: tabCharacter, inventory: tabInventory, completion: tabCompletion, cheats: tabCheats, stats: tabStats, presets: tabPresets, advanced: tabAdvanced }[state.editorTab] || tabMoney)(body);
   } catch (e) { fail(e); }
 }
 function afterEdit(result, message) {
@@ -335,8 +429,53 @@ function afterEdit(result, message) {
   state.stats = null;
   state.inventory = null;
   toast(message);
-  const tabCount = $('[data-tab="history"]');
-  if (tabCount) tabCount.innerHTML = `Changes <span class="pill hot">${state.save.changes.length}</span>`;
+}
+
+/* ---------- step 3: review ---------- */
+function renderReview() {
+  view.innerHTML = `<div class="page-head"><div><span class="tag">Step 3 of 4</span><h1>Review your changes</h1>
+      <p class="lede">Everything you changed, newest first. Undo one at a time or discard them all. Nothing is written anywhere until step 4.</p></div></div>
+    <div id="rev-list"></div>
+    <div id="rev-diff" style="margin-top:16px"></div>
+    <div class="row spread step-foot"><a class="btn ghost" href="#/edit/${state.editorTab}">← Back to editing</a>
+      <a class="btn primary" href="#/send">Save & send →</a></div>`;
+  tabHistory($("#rev-list"));
+  tabDiff($("#rev-diff"));
+}
+
+/* ---------- step 4: save and send ---------- */
+function renderSend() {
+  const s = state.save, n = s.changes.length, fromXbox = s.source === "xbox", fromPort = s.source === "port";
+  view.innerHTML = `<div class="page-head"><div><span class="tag">Step 4 of 4</span><h1>Save & send</h1>
+      <p class="lede">STUMF rebuilds the save, checks it reads back to exactly your edits, then sends or downloads it. The original stays in your vault.</p></div></div>
+    ${n ? "" : `<div class="panel callout"><div><h3>No changes yet</h3><p class="muted small">There's nothing new to send. Make an edit first.</p></div><a class="btn" href="#/edit/${state.editorTab}">← Back to editing</a></div>`}
+    <div class="sources">
+      <div class="panel source ${fromXbox ? "best" : "off"}">${icon("send")}<h3>Send back to Xbox</h3>
+        <p class="muted small">${fromXbox ? "Writes your changes to the cloud save you pulled, then reads it back to confirm every byte. Quit GTA VI on the console first." : "Only for saves pulled from Xbox cloud. To change a cloud save, pull it in step 1."}</p>
+        <button class="btn ${fromXbox ? "primary" : ""}" id="sd-xbox" ${fromXbox && n && state.status?.xbox.connected ? "" : "disabled"}>${icon("send")}Send to Xbox</button>
+        ${fromXbox && !state.status?.xbox.connected ? `<p class="small" style="color:var(--warn)">Connect the Xbox app on the <a href="#/xbox">Xbox cloud</a> page first.</p>` : ""}
+      </div>
+      <div class="panel source ${fromXbox || fromPort ? "" : "best"}">${icon("download")}<h3>Download the edited save</h3>
+        <p class="muted small">A zip with the rebuilt save, ready to put back yourself. Pick Xbox or a decrypted JSAV.</p>
+        <button class="btn ${fromXbox || fromPort ? "" : "primary"}" id="sd-export" ${s.features?.export === false && s.info.kind !== "jsav" ? "disabled" : ""}>${icon("download")}Download zip</button>
+      </div>
+      ${fromPort ? `<div class="panel source best">${icon("folder")}<h3>Put it back in the PC port</h3>
+        <p class="muted small">Download a VIctory import zip or the slot folder, with every other save kept.</p>
+        <a class="btn primary" href="#/ports">${icon("download")}Download for the PC port</a></div>` : ""}
+    </div>
+    <div class="note" style="margin-top:18px"><strong>After you load it in game, save again in game.</strong> If anything is wrong, <a href="#/restore">put the originals back</a> (for Xbox) or reopen the untouched copy from the <a href="#/vault">vault</a>.</div>
+    <div class="row step-foot"><a class="btn ghost" href="#/review">← Back to review</a></div>`;
+  $("#sd-xbox").onclick = sendToXbox;
+  $("#sd-export").onclick = exportDialog;
+}
+
+/* ---------- put originals back ---------- */
+function renderRestore() {
+  view.innerHTML = `<div class="page-head"><div><span class="tag">Safety</span><h1>Put originals back</h1>
+      <p class="lede">Every pull from Xbox keeps the cloud copy. If a send didn't work out in game, put the copy from before it back. For saves from a file or a PC port, reopen the untouched copy from the <a href="#/vault">vault</a>.</p></div>
+      <div class="row">${state.status?.xbox.connected ? "" : `<a class="btn" href="#/xbox">${icon("cloud")}Connect Xbox</a>`}</div></div>
+    <div id="restore"></div>`;
+  drawRestorePoints($("#restore"));
 }
 
 const ACCOUNTS = [["checking", "BuckMe checking"], ["savings", "Family Savings"], ["stash", "Safehouse stash"]];
@@ -540,7 +679,7 @@ async function tabInventory(body) {
     const rows = state.inventory.filter((r) => (state.invFilter.cat === "all" || r.category === state.invFilter.cat) && (!q || `${r.label} ${r.item} ${r.slot}`.toLowerCase().includes(q)));
     $("#inv-table").innerHTML = rows.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Item</th><th>Who</th><th>Kind</th><th>Inside</th><th class="right">Quantity</th></tr></thead><tbody>
       ${rows.slice(0, 400).map((r) => `<tr><td><div class="cell-name">${esc(r.label)}</div><div class="cell-sub">${esc(r.item)}</div></td><td>${esc(r.character)}</td><td>${esc(r.category)}</td><td class="cell-sub">${esc(r.parent)}</td>
-        <td class="right">${r.category === "money" ? `<a href="#/editor/money" class="small">Edit in Money</a>` : !r.editable ? `<span class="num">${r.quantity.toLocaleString()}</span>` : `<input class="input num-in" inputmode="numeric" value="${r.quantity}" data-id="${r.id}" aria-label="${esc(r.label)} quantity"><div class="cell-sub">max ${r.max.toLocaleString()}</div>`}</td></tr>`).join("")}
+        <td class="right">${r.category === "money" ? `<a href="#/edit/money" class="small">Edit in Money</a>` : !r.editable ? `<span class="num">${r.quantity.toLocaleString()}</span>` : `<input class="input num-in" inputmode="numeric" value="${r.quantity}" data-id="${r.id}" aria-label="${esc(r.label)} quantity"><div class="cell-sub">max ${r.max.toLocaleString()}</div>`}</td></tr>`).join("")}
       </tbody></table></div>${rows.length > 400 ? `<p class="muted small">Showing 400 of ${rows.length}. Narrow the search to see more.</p>` : ""}` : `<div class="panel empty"><h3>No matching items</h3></div>`;
     $$("#inv-table input[data-id]").forEach((input) => {
       input.onchange = async () => {
@@ -642,15 +781,12 @@ async function searchTree(q) {
 function tabHistory(body) {
   const changes = state.save.changes;
   body.innerHTML = changes.length ? `<div class="panel"><div class="panel-head"><h2>${changes.length} unsaved ${changes.length === 1 ? "change" : "changes"}</h2>
-      <div class="row"><button class="btn small" id="undo1">${icon("undo")}Undo last</button><button class="btn danger small" id="revert">Discard all</button></div></div>
-      <div class="table-wrap"><table class="data"><thead><tr><th>What</th><th>Change</th><th>When</th></tr></thead><tbody>${changes.slice().reverse().map((c) => `<tr><td>${esc(c.label)}</td><td>${esc(c.detail)}</td><td class="cell-sub">${when(c.at)}</td></tr>`).join("")}</tbody></table></div></div>`
-    : `<div class="panel empty"><h3>No changes yet</h3><p>Edits you make show up here, in order, and each one can be undone.</p></div>`;
+      <div class="row"><button class="btn small" id="undo1">${icon("undo")}Undo the last one</button><button class="btn danger small" id="revert">Discard all</button></div></div>
+      <div class="table-wrap"><table class="data"><thead><tr><th>Area</th><th>Change</th><th>When</th></tr></thead><tbody>${changes.slice().reverse().map((c, i) => `<tr${i === 0 ? ' class="latest"' : ""}><td>${esc(c.label)}</td><td>${esc(c.detail)}</td><td class="cell-sub">${when(c.at)}</td></tr>`).join("")}</tbody></table></div></div>`
+    : `<div class="panel empty"><h3>No changes yet</h3><p>Edits you make show up here, in order, and each one can be undone.</p><div class="row" style="justify-content:center;margin-top:14px"><a class="btn primary" href="#/edit/${state.editorTab}">← Back to editing</a></div></div>`;
   if (!changes.length) return;
   $("#undo1").onclick = undo;
-  $("#revert").onclick = async () => {
-    if (!(await confirmBox("Discard every change?", "The save goes back exactly to how it was when you opened it.", "Discard all", { danger: true }))) return;
-    try { setSave(await api("POST", "/api/save/revert")); refreshEditor(); toast("All changes discarded."); } catch (e) { fail(e); }
-  };
+  $("#revert").onclick = discardAll;
 }
 
 /* ---------- xbox ---------- */
@@ -696,8 +832,8 @@ async function drawSaves() {
     const s = saves[Number(b.dataset.dl)];
     if (state.save?.changes.length && !(await confirmBox("Replace the open save?", "Your unsaved changes to the current save will be discarded.", "Pull anyway", { danger: true }))) return;
     const m = busy(`Pulling ${s.slot}`, "Starting");
-    try { const summary = await runJob(api("POST", "/api/xbox/download", { name: s.name }), m.stage); setSave(summary); m.close(); toast(`${s.slot} downloaded and backed up.`); go("#/editor/money"); }
-    catch (e) { m.close(); e.code === "keys_missing" ? (toast("Add your save keys first.", "bad"), go("#/settings")) : fail(e); }
+    try { const summary = await runJob(api("POST", "/api/xbox/download", { name: s.name }), m.stage); setSave(summary); m.close(); toast(`${s.slot} downloaded and backed up.`); go(`#/edit/${state.editorTab}`); }
+    catch (e) { m.close(); e.code === "keys_missing" ? (toast("Add your save keys first.", "bad"), go("#/start")) : fail(e); }
   });
 }
 async function sendToXbox() {
@@ -709,8 +845,9 @@ async function sendToXbox() {
   try {
     await runJob(api("POST", "/api/xbox/upload"), b.stage);
     b.close();
-    toast("Sent and verified. Load the save on your Xbox, then save again in game. If it isn't right, Put the originals back is on the Xbox cloud page.");
+    toast("Sent and verified. Load the save on your Xbox, then save again in game. If it isn't right, Put originals back is on the save strip at the top.");
     setSave(await api("POST", "/api/save/revert"));
+    route();
   } catch (e) { b.close(); fail(e); }
 }
 
@@ -728,7 +865,7 @@ async function renderVault() {
       <td>${b.valid ? '<span class="pill ok">Verified</span>' : '<span class="pill bad">Failed, do not use</span>'}</td>
       <td class="right"><div class="row" style="justify-content:flex-end"><button class="btn small" data-open="${i}" ${b.valid ? "" : "disabled"}>Open</button><button class="btn ghost small" data-export="${i}" ${b.valid ? "" : "disabled"}>Export copy</button></div></td></tr>`).join("")}
       </tbody></table></div>` : `<div class="panel empty"><h3>Nothing backed up yet</h3><p>Open or pull a save and its original lands here automatically.</p></div>`);
-    $$("[data-open]", box).forEach((b) => b.onclick = async () => { try { setSave(await api("POST", "/api/vault/open", { path: backups[Number(b.dataset.open)].path })); toast("Backup opened."); go("#/editor/money"); } catch (e) { fail(e); } });
+    $$("[data-open]", box).forEach((b) => b.onclick = async () => { try { setSave(await api("POST", "/api/vault/open", { path: backups[Number(b.dataset.open)].path })); toast("Backup opened."); go(`#/edit/${state.editorTab}`); } catch (e) { fail(e); } });
     $$("[data-export]", box).forEach((b) => b.onclick = async () => {
       const dest = await pickPath("save", "Export a verified copy");
       if (!dest) return;
@@ -846,11 +983,7 @@ function renderSettings() {
   view.innerHTML = `<div class="page-head"><div><span class="tag">Config</span><h1>Settings</h1></div></div>
     <div class="panel"><div class="panel-head"><h2>GTA VI save keys</h2>${s.keys ? '<span class="pill ok">Ready</span>' : '<span class="pill warn">Not set</span>'}</div>
       <p class="lede" style="margin-top:0">GTA VI encrypts every save with the same four values. STUMF doesn't ship them: you add them once, they're checked against a one-way fingerprint, and they're kept only on this PC.</p>
-      <div class="row" style="margin-top:14px">
-        <button class="btn primary" id="k-fetch">${icon("download")}Download from the public source</button>
-        <button class="btn" id="k-file">${icon("key")}Use a key file</button>
-        ${s.keys ? `<button class="btn danger" id="k-forget">Remove keys</button>` : ""}
-      </div>
+      <div class="row" style="margin-top:14px" id="set-keys">${KEY_BUTTONS(s)}</div>
       <p class="muted small">Public source: ${esc(s.keysSource || "")}. A key file can be that script or a STUMF keys.json.</p></div>
     <div class="panel"><div class="panel-head"><h2>This PC</h2></div><dl class="kv">
       <dt>Version</dt><dd>${esc(s.version)}</dd><dt>Encryption engine</dt><dd>${esc(s.crypto)}</dd>
@@ -858,29 +991,21 @@ function renderSettings() {
     <div id="upd"></div>
     <div class="panel"><div class="panel-head"><h2>Credits</h2></div><p class="muted" style="margin:0">STUMF's save engine and app are original code. The save format and Xbox storage behaviour were learned from public research: gta6-ps5-to-victory (format notes, MIT), the gta6-hash-database (names, MIT), xbox-cloud-save-downloader (MIT) and Save Garage's documentation. Not affiliated with Rockstar Games, Take-Two or Microsoft.</p></div>`;
   drawUpdatePanel($("#upd"));
-  $("#k-fetch").onclick = async () => {
-    const b = busy("Getting save keys", "Downloading and checking the fingerprint");
-    try { state.status = await api("POST", "/api/keys/fetch"); b.close(); toast("Save keys verified and stored on this PC."); route(); } catch (e) { b.close(); fail(e); }
-  };
-  $("#k-file").onclick = async () => {
-    const f = await pickFile(".py,.json,.txt");
-    if (!f) return;
-    try { state.status = await api("POST", "/api/keys", f); toast("Save keys verified and stored on this PC."); route(); } catch (e) { fail(e); }
-  };
-  const forget = $("#k-forget");
-  if (forget) forget.onclick = async () => { if (await confirmBox("Remove save keys?", "Encrypted saves won't open until you add them again.", "Remove", { danger: true })) { state.status = await api("DELETE", "/api/keys"); route(); } };
+  wireKeys($("#set-keys"));
 }
 
 /* ---------- command palette ---------- */
 function palette() {
   const commands = [
-    ["Open a save file", openSaveDialog], ["Go to home", () => go("#/home")], ["Edit money", () => go("#/editor/money")],
-    ["Add guns and ammo", () => go("#/editor/arsenal")], ["Edit ammo and items", () => go("#/editor/inventory")], ["Edit stats", () => go("#/editor/stats")], ["Advanced editor", () => go("#/editor/advanced")],
-    ["See changes", () => go("#/editor/history")], ["Unlock story cheats", () => go("#/editor/cheats")], ["Reveal the map", () => go("#/editor/cheats")], ["Undo last change", undo], ["Export edited save", exportDialog],
-    ["Apply a preset", () => go("#/editor/presets")], ["Compare saves", () => go("#/editor/diff")], ["Put the originals back", () => go("#/xbox")], ["PC ports (VIctory, Whiplash)", () => go("#/ports")], ["Check for updates", () => go("#/settings")],
-    ["Xbox cloud", () => go("#/xbox")], ["Save vault", () => go("#/vault")], ["File lab", () => go("#/files")],
-    ["Research", () => go("#/research")], ["Settings and keys", () => go("#/settings")],
-  ];
+    ["Step 1: get a save", () => go("#/start")], ["Open a save file", openSaveDialog], ["Pull a save from Xbox cloud", () => go("#/xbox")], ["Reopen a backup from the vault", () => go("#/vault")],
+    ...AREA_GROUPS.flatMap(([, list]) => list.map(([id, label]) => [`Edit: ${label}`, () => go(`#/edit/${id}`)])),
+    ["Unlock story cheats", () => go("#/edit/cheats")], ["Reveal the map", () => go("#/edit/cheats")],
+    ["Step 3: review changes", () => go("#/review")], ["Compare saves", () => go("#/review")], ["Undo last change", undo], ["Discard all changes", discardAll],
+    ["Step 4: save and send", () => go("#/send")], ["Export edited save", exportDialog], ["Send to Xbox", sendToXbox],
+    ["Put the originals back", () => go("#/restore")], ["Turn Experimental on or off", () => { setExperimental(!stumfExp.on); route(); toast(`Experimental is ${stumfExp.on ? "on" : "off"}.`); }],
+    ["PC ports (VIctory, Whiplash)", () => go("#/ports")], ["File lab", () => go("#/files")], ["Research", () => go("#/research")],
+    ["Settings and keys", () => go("#/settings")], ["Check for updates", () => go("#/settings")], ["Close this save", closeSave],
+  ].filter(([label]) => state.save || !/^(Step [34]|Edit:|Undo|Discard|Export|Send to|Compare|Close this|Unlock|Reveal)/.test(label));
   modal(`<input class="input" placeholder="Type a command" aria-label="Command"><div class="palette-list" role="listbox"></div>`, {
     onMount: (m, close) => {
       m.classList.add("palette");
@@ -900,6 +1025,7 @@ function palette() {
 document.addEventListener("keydown", (e) => {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === "k") { e.preventDefault(); palette(); }
+  if (e.key === "Escape" && !$("#more-menu").hidden) toggleMore(false);
   if (mod && e.key.toLowerCase() === "o") { e.preventDefault(); openSaveDialog(); }
   if (mod && e.key.toLowerCase() === "z" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && state.save?.changes.length) { e.preventDefault(); undo(); }
   if (mod && e.key.toLowerCase() === "e" && state.save) { e.preventDefault(); exportDialog(); }
@@ -908,7 +1034,7 @@ document.addEventListener("dragover", (e) => e.preventDefault());
 document.addEventListener("drop", (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) openFromBlob(f); });
 
 /* ---------- boot ---------- */
-const clock = () => { const t = new Date().toLocaleTimeString("en-GB"); $("#hud-clock").textContent = t; const b = $("#boot-clock"); if (b) b.textContent = t; };
+const clock = () => { const b = $("#boot-clock"); if (b) b.textContent = new Date().toLocaleTimeString("en-GB"); };
 async function bootSequence() {
   const bootEl = $("#boot"), log = $("#boot-log"), bar = $("#boot-bar"), pct = $("#boot-pct");
   const quick = window.matchMedia("(prefers-reduced-motion: reduce)").matches || sessionStorage.getItem("stumf-booted");
@@ -922,7 +1048,7 @@ async function bootSequence() {
   step(42); await wait(240);
   if (state.status) {
     line(state.status.crypto !== "unavailable" ? `Crypto core <b>${esc(state.status.crypto)}</b>` : "No crypto core on this PC", state.status.crypto !== "unavailable" ? "" : "bad"); step(60); await wait(220);
-    line(state.status.keys ? "Save keys <b>verified</b>" : "Save keys not set: add them in Settings", state.status.keys ? "" : "warn"); step(78); await wait(220);
+    line(state.status.keys ? "Save keys <b>verified</b>" : "Save keys not set: add them in step 1", state.status.keys ? "" : "warn"); step(78); await wait(220);
     line(`Name library <b>${state.status.names.toLocaleString()}</b> entries`); step(90); await wait(200);
     line(state.status.xbox.available ? "Xbox bridge <b>standing by</b>" : "Xbox bridge: Windows only", state.status.xbox.available ? "" : "warn");
   }
@@ -937,6 +1063,10 @@ async function bootSequence() {
   clock();
   setInterval(clock, 1000);
   $("#boot").addEventListener("click", () => $("#boot").classList.add("done"));
+  setExperimental(stumfExp.on);
+  $("#more-btn").onclick = () => toggleMore();
+  $("#chip-keys").onclick = () => go(state.status?.keys ? "#/settings" : "#/start");
+  $("#chip-xbox").onclick = () => go("#/xbox");
   await bootSequence();
   route();
   setInterval(() => api("POST", "/api/ping").catch(() => {}), 10000);

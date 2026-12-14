@@ -19,8 +19,7 @@ async function tabGarage(body) {
   body.innerHTML = `
     <div class="panel" style="margin-bottom:16px">
       <div class="panel-head"><h2>Your cars</h2><span class="pill ${data.count >= data.max ? "warn" : ""}">${data.count} of ${data.max} vehicles</span></div>
-      <div class="row" style="margin-bottom:12px"><span class="pill">${data.freeSpots} free garage spot${data.freeSpots === 1 ? "" : "s"}</span><span class="pill">${owned.length} propert${owned.length === 1 ? "y" : "ies"}</span>
-        <label class="row small muted" style="margin-left:auto"><input type="checkbox" id="g-exp" ${garageUi.exp ? "checked" : ""}> Experimental (safehouse parking, unseen models, paint, car editor)</label></div>
+      <div class="row" style="margin-bottom:12px"><span class="pill">${data.freeSpots} free garage spot${data.freeSpots === 1 ? "" : "s"}</span><span class="pill">${owned.length} propert${owned.length === 1 ? "y" : "ies"}</span></div>
       ${data.cars.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Car</th><th>Where</th><th>Plate</th><th>Trunk</th><th class="right"></th></tr></thead><tbody>
       ${data.cars.map((c) => `<tr><td><div class="cell-name">${esc(c.label)}</div><div class="cell-sub">${esc(c.class || "")}${c.paint ? ` · ${esc(c.paint)}` : ""}${c.trackers.length ? ` · <span style="color:var(--warn)">${c.trackers.join(" + ")} tracker</span>` : ""}${c.noRecord ? " · not driven yet" : ""}</div></td>
         <td>${esc(c.where)}</td><td class="num">${esc(c.plate || "–")}</td><td class="num">${c.trunk ? `${c.trunk} slots` : "–"}</td>
@@ -62,7 +61,6 @@ async function tabGarage(body) {
       return r;
     } catch (e) { fail(e); }
   };
-  $("#g-exp").onchange = (e) => { garageUi.exp = e.target.checked; tabGarage(body); };
   let picked = null;
   const drawModels = () => {
     const q = garageUi.q.toLowerCase();

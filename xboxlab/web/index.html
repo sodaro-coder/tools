@@ -28,25 +28,26 @@
   </div>
 
   <div class="shell">
-    <nav class="rail" aria-label="Main">
-      <div class="brand">
+    <header class="topbar">
+      <a class="brand" href="#/start" aria-label="STUMF's Mods, start">
         <div class="brand-mark" aria-hidden="true"><i></i><i></i><b></b></div>
-        <div class="brand-name">STUMF'S MODS<small>MOD MENU · XBOX</small></div>
+        <div class="brand-name">STUMF'S MODS<small>GTA VI · XBOX</small></div>
+      </a>
+      <nav aria-label="Steps"><ol class="stepper" id="stepper"></ol></nav>
+      <div class="top-right">
+        <button class="chip" id="chip-keys" title="Save keys"></button>
+        <button class="chip" id="chip-xbox" title="Xbox app link"></button>
+        <div class="more">
+          <button class="btn ghost small" id="more-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu">More ▾</button>
+          <div class="menu" id="more-menu" role="menu" hidden></div>
+        </div>
       </div>
-      <div id="nav"></div>
-      <div class="rail-gap"></div>
-      <div class="rail-foot">
-        <div class="hud-line"><span>Keys</span><b id="hud-keys">Checking</b></div>
-        <div class="hud-line"><span>Xbox link</span><b id="hud-xbox">Offline</b></div>
-        <div class="hud-line"><span>Clock</span><b id="hud-clock">--:--:--</b></div>
-        <div class="row small muted"><span class="kbd">Ctrl K</span> Commands</div>
-      </div>
-    </nav>
+    </header>
+    <div class="savestrip empty" id="savestrip" role="region" aria-label="Open save"></div>
     <main class="stage" id="stage">
       <div class="view" id="view" tabindex="-1"></div>
     </main>
   </div>
-  <div class="changebar" id="changebar" role="region" aria-label="Unsaved changes"></div>
   <div class="toasts" id="toasts" aria-live="polite"></div>
   <input type="file" id="file-picker" hidden>
   <script src="holo.js"></script>

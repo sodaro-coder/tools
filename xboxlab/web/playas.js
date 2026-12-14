@@ -29,7 +29,7 @@ async function wardrobeExtras(host, who, exp, refresh) {
       ${keepOk ? `<label class="row small"><input type="checkbox" id="pa-keep" ${playasUi.keep ? "checked" : ""}> Keep Lucia's own clothes (only the face, hair and body change)</label>`
         : `<p class="small muted">${esc(lookName)}'s look is modelled on a real person, so it is only worn with its own clothes.</p>`}
       <div class="row" style="margin-top:12px"><button class="btn primary small" id="pa-wear" ${pa.available && exp ? "" : "disabled"}>Play as ${esc(lookName)}</button>
-        ${exp ? "" : `<span class="small muted">Tick Experimental above first.</span>`}</div>
+        ${exp ? "" : `<span class="small muted">Turn on Experimental at the top of this area first.</span>`}</div>
       <p class="small muted" style="margin-top:10px">Written the way working community saves do it: Lucia stays Lucia to the game and wears the other character's face, hair, body and clothes. STUMF keeps her own look on this PC so you can put it back. Experimental: tested by STUMF on a test save only, not yet on a console.</p></div>`;
   }
   host.innerHTML = `${playPanel}
@@ -37,7 +37,7 @@ async function wardrobeExtras(host, who, exp, refresh) {
       <div class="panel-head"><h2>Take off all clothes</h2></div>
       <p class="small">Takes every piece of clothing off ${name}: garments come out of every look the game draws, and no wardrobe garment stays marked worn. Hair, tattoos and make-up stay, saved outfits stay as saved, and nothing new is added, so the game's own base body shows.</p>
       ${who === "lucia" && realOn ? `<p class="small muted" style="margin-top:12px">Not available while Lucia wears ${esc(pa.wearingName)}'s look, which is modelled on a real person. Put Lucia back first.</p>`
-        : `<div class="row" style="margin-top:12px"><button class="btn danger small" id="w-undress" ${exp ? "" : "disabled"}>Take off all clothes</button>${exp ? "" : `<span class="small muted">Tick Experimental above first.</span>`}</div>`}
+        : `<div class="row" style="margin-top:12px"><button class="btn danger small" id="w-undress" ${exp ? "" : "disabled"}>Take off all clothes</button>${exp ? "" : `<span class="small muted">Turn on Experimental at the top of this area first.</span>`}</div>`}
       <p class="small muted" style="margin-top:10px">Experimental: the game may dress ${name} again when the save loads. Undo it from Changes.</p></div>`;
 
   const post = async (url, payload) => {

@@ -23,7 +23,6 @@ function gearDraw(host, data) {
   host.innerHTML = `
     <div class="row" style="margin-bottom:12px">
       ${data.characters.map((x) => `<button class="btn small ${x.index === gearUi.who ? "primary" : "ghost"}" data-gw="${x.index}">${esc(x.name)}</button>`).join("")}
-      <label class="row small muted" style="margin-left:auto"><input type="checkbox" id="g-exp" ${gearUi.exp ? "checked" : ""}> Experimental (parts and variants only seen in edited saves, any-gun camos, more variants than the game keeps)</label>
     </div>
     <div class="grid-2">
       <div class="panel">
@@ -58,7 +57,6 @@ function gearDraw(host, data) {
     } catch (e) { fail(e); }
   };
   $$("[data-gw]", host).forEach((b) => b.onclick = () => { gearUi.who = Number(b.dataset.gw); gearUi.gun = ""; gearDraw(host, data); });
-  $("#g-exp", host).onchange = (e) => { gearUi.exp = e.target.checked; gearDraw(host, data); };
   let timer = null;
   $("#g-q", host).oninput = (e) => { gearUi.q = e.target.value; clearTimeout(timer); timer = setTimeout(() => { gearDraw(host, data); const i = $("#g-q", host); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); };
   $("#g-var-add", host).onclick = () => {

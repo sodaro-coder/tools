@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.11.0 — A new, step-by-step app layout and one-click updates
+
+- The app now works in four steps, shown in a bar at the top: **Get a save → Edit → Review → Save & send**. The left rail and the 13-tab strip are gone.
+- **Get a save** is the first screen: Xbox cloud, open a file or reopen a backup, side by side, with the save keys set up right there the first time and a short "how it works" guide.
+- **Edit** lists the areas on the left in plain groups (Money & items, Vehicles, Looks, Progress, Shortcuts, Expert), each with a one-line description. Every area opens with the same header. Arsenal is now called Weapons, Stats is All stats and Advanced is Save tree.
+- One **Experimental** switch replaces the six separate checkboxes. It sits in the header of every area that has experimental items, says what it covers there, and shows a warning while it's on. It starts off each time the app opens.
+- **Review** puts the change list (with undo and discard all) and Compare together. **Save & send** shows only the ways out that fit where the save came from.
+- A save strip under the top bar is always visible: the open slot, "Original backed up", the number of unsaved changes, Undo, Discard all, Close, links to the vault and **Put originals back**, and the button for the next step. With no save open it still links to the vault and Put originals back.
+- A **More** menu holds Xbox cloud, the Save vault, Put originals back (now its own page), PC ports, the File lab, Research and Settings & updates. The command palette (Ctrl K) knows every area and step. Old links like `#/editor/money` still work.
+- **Update now** (Settings & updates): once a newer release is published on GitHub, one click downloads its Windows exe from GitHub's own hosts only, refuses it unless its SHA-256 matches the release's `.sha256` file, restarts into it and keeps the old exe as `.old`. Nothing downloads unless you press it. Running from source, the app tells you to `git pull` instead. A new workflow attaches the exe and its `.sha256` to a release when one is published; it never creates releases or tags itself.
+- 1.10.1 and older can only tell you a release exists and link to it, so moving to 1.11.0 takes one manual download. Updates after that can be done from inside the app.
+
 ## 1.10.1 — Money on the batched writer, play-as limits
 
 - The Money tab's cash, Family Savings and stash editors (and presets, which use them) now write through the same batched writer as every other editor: each value is checked against what was read, every change is written in one pass and read back, and a failed check leaves the save as it was. The bytes written are the same as before.

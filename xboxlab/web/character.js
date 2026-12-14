@@ -27,7 +27,6 @@ function charDraw(body, data) {
   body.innerHTML = `
     <div class="row" style="margin-bottom:14px">
       ${data.people.map((x) => `<button class="btn small ${x.index === charUi.who ? "primary" : "ghost"}" data-cw="${x.index}">${esc(x.name)}</button>`).join("")}
-      <label class="row small muted" style="margin-left:auto"><input type="checkbox" id="c-exp" ${charUi.exp ? "checked" : ""}> Experimental (skills)</label>
     </div>
     <div class="grid-2">
       <div class="panel">
@@ -85,7 +84,6 @@ function charDraw(body, data) {
     } catch (e) { fail(e); }
   };
   $$("[data-cw]", body).forEach((b) => b.onclick = () => { charUi.who = Number(b.dataset.cw); charDraw(body, data); });
-  $("#c-exp", body).onchange = (e) => { charUi.exp = e.target.checked; charDraw(body, data); };
   $("#c-total", body).onchange = (e) => { charUi.keepTotal = e.target.checked; };
   $$("[data-cat]", body).forEach((b) => b.onclick = () => { charUi.cat = b.dataset.cat; charDraw(body, data); });
   $$("[data-bar-go]", body).forEach((b) => b.onclick = () => send("bar", { who, bar: b.dataset.barGo, value: Number($(`[data-bar="${b.dataset.barGo}"]`, body).value) }));

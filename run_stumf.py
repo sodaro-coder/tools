@@ -38,6 +38,8 @@ def self_test() -> int:
     assert presets.story_start_kit()["characters"]["lucia"]["guns"], "arsenal data missing for presets"
     assert emulator.fnv1a64("a") == "af63dc4c8601ec8c"
     assert ("POST", "/api/presets/apply") in server.ROUTES and ("POST", "/api/xbox/restore") in server.ROUTES
+    assert ("POST", "/api/update/download") in server.ROUTES and ("POST", "/api/update/apply") in server.ROUTES
+    assert update.allowed_url("https://github.com/x") and not update.allowed_url("http://github.com/x")
     for asset in ("web/index.html", "web/app.js", "web/app.css", "web/holo.js", "web/garage.js", "web/wardrobe.js", "web/bank.js", "web/gear.js", "web/character.js", "web/completion.js", "web/platforms.js", "web/playas.js",
                   "data/garage.json", "data/gear.json", "data/character.json", "data/completion.json", "data/wardrobe.json.gz", "data/playas.json.gz", "web/fonts/orbitron-latin-900-normal.woff2", "xbox/broker.ps1", "xbox/launch.ps1"):
         from pathlib import Path

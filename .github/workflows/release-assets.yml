@@ -1,0 +1,54 @@
+name: release-assets
+# Builds the Windows exe for a release someone has already published, and attaches it with its SHA-256 checksum so
+# the app's one-click update can verify it. This workflow never creates releases or tags.
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  windows-exe:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      EXE: STUMFs-Mods-for-Xbox.exe
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check the tag matches the app version
+        shell: pwsh
+        run: |
+          $version = python -c "import xboxlab; print(xboxlab.__version__)"
+          if ($env:TAG.TrimStart('v') -ne $version) { throw "Tag $env:TAG doesn't match xboxlab.__version__ $version." }
+      - name: Test on Windows (Windows CNG AES path)
+        run: |
+          python -m pip install cryptography
+          python -m unittest discover -s tests -v
+      - name: Build portable executable
+        shell: pwsh
+        run: |
+          python -m pip install pyinstaller
+          pyinstaller --noconfirm --onefile --windowed --name STUMFs-Mods-for-Xbox `
+            --add-data "xboxlab\web;xboxlab\web" --add-data "xboxlab\data;xboxlab\data" `
+            --add-data "xboxlab\xbox\broker.ps1;xboxlab\xbox" --add-data "xboxlab\xbox\launch.ps1;xboxlab\xbox" `
+            --add-data "research;research" run_stumf.py
+          .\dist\STUMFs-Mods-for-Xbox.exe --self-test
+          if ($LASTEXITCODE -ne 0) { throw "Packaged self-test failed." }
+      - name: Write the SHA-256 checksum
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash -Algorithm SHA256 "dist\$env:EXE").Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText((Join-Path $PWD "dist\$env:EXE.sha256"), "$hash  $env:EXE`n")
+          Get-Content "dist\$env:EXE.sha256"
+      - name: Attach to the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh release upload "$env:TAG" "dist\$env:EXE" "dist\$env:EXE.sha256" --clobber --repo "$env:REPO"
+          if ($LASTEXITCODE -ne 0) { throw "Upload failed." }

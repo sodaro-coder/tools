@@ -1,4 +1,4 @@
-"""1.9.0 API routes: presets, save diff, Put the originals back, VIctory / Whiplash saves and the update check.
+"""1.9.0 API routes: presets, save diff, Put the originals back, VIctory / Whiplash saves and updates.
 
 Registered into server.ROUTES when server.py loads; every route sits behind the same token and loopback checks.
 """
@@ -14,7 +14,8 @@ from .save.jsav import EditError
 from .save.session import SaveSession, data_dir
 from .core import verify_backup
 from .server import STATE, ApiError, Job, RawFile, open_save, require_cloud, route
-from .update import UpdateError, UpdateSettings, check as update_check
+from .update import UpdateError, UpdateSettings, apply as update_apply, can_self_replace, check as update_check
+from .update import download as update_download
 from .xbox import originals
 
 _lock = threading.Lock()
@@ -232,7 +233,54 @@ def _update_check(q, body):
     if not manual and not _updates().enabled():
         return {"skipped": True}
     try:
-        return update_check()
+        return {**update_check(), "selfUpdate": can_self_replace()}
+    except UpdateError as exc:
+        raise ApiError(exc.code, str(exc)) from None
+
+
+_update_lock = threading.Lock()
+
+
+def _download_work(job) -> dict:
+    if not _update_lock.acquire(blocking=False):
+        raise ApiError("busy", "An update is already downloading.")
+    try:
+        job.stage = "Asking GitHub for the newest release"
+
+        def progress(done: int, total: int) -> None:
+            mb = lambda n: f"{n / 1048576:.1f}"  # noqa: E731
+            job.stage = f"Downloading {mb(done)} of {mb(total)} MB" if total else f"Downloading {mb(done)} MB"
+
+        result = update_download(progress=progress)
+        job.stage = "Checksum matches"
+        return result
+    except UpdateError as exc:
+        raise ApiError(exc.code, str(exc)) from None
+    finally:
+        _update_lock.release()
+
+
+@route("POST", "/api/update/download")
+def _update_download_route(q, body):
+    """Only on the player's press of Update now: fetch the newest exe into the staging folder and verify it."""
+    return STATE.run_job("Download update", _download_work)
+
+
+def _close_and_exit() -> None:  # pragma: no cover - ends the process
+    def finish() -> None:
+        import os
+        try:
+            if STATE.transport:
+                STATE.transport.close()
+        finally:
+            os._exit(0)
+    threading.Timer(1.5, finish).start()
+
+
+@route("POST", "/api/update/apply")
+def _update_apply_route(q, body):
+    try:
+        return update_apply(exit_after=_close_and_exit)
     except UpdateError as exc:
         raise ApiError(exc.code, str(exc)) from None
 
