@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.1 — Money on the batched writer, play-as limits
+
+- The Money tab's cash, Family Savings and stash editors (and presets, which use them) now write through the same batched writer as every other editor: each value is checked against what was read, every change is written in one pass and read back, and a failed check leaves the save as it was. The bytes written are the same as before.
+- Play as another character: Sexyy Red's look is modelled on a real person, so it is only worn with its own clothes (no keeping Lucia's clothes), and Take off all clothes is turned off while Lucia wears it. Both stay available for the fictional characters' looks (Vicki, Mandy, Valentina) and for Lucia and Jason themselves.
+
 ## 1.10.0 — Play as another character, take off all clothes
 
 - Wardrobe tab → **Play as another character** (experimental): Lucia wears Vicki's, Mandy's, Sexyy Red's or Valentina's whole look, written the way working community play-as saves do it. Only Lucia's PlayerAppearance entry changes and the game still loads her as Lucia: her face, hair and body kits are swapped for the look's in the three face records, the outfit she has on gets the look's drawn pieces and clothes (or keeps her own clothes if you tick that), both outfit pointers point at it, and the render cache is laid out as the game writes it. Her skin overlays, teeth, eye caps, make-up and tattoos stay.

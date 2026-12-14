@@ -745,6 +745,12 @@ def undress(doc: JsavDocument, who: str, experimental: bool = False) -> dict:
     if not experimental:
         raise EditError("experimental_off", "Taking every piece of clothing off is experimental: tick Experimental first.")
     ch = _who(who)
+    if ch == 0:
+        from . import playas
+        real = playas.wearing_real_person(doc)
+        if real:
+            raise EditError("real_person", f"Lucia is wearing {real}'s look, which is modelled on a real person, so "
+                                           "STUMF won't take its clothes off. Put Lucia back first.")
     snap = _snapshot(doc)
     try:
         c = Closet(doc, ch)

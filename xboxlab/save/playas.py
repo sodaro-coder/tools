@@ -43,6 +43,9 @@ K_KITS, K_NAME, K_STATE = wardrobe.K_KITS, wardrobe.K_NAME, wardrobe.K_STATE
 CACHE_A, CACHE_B, CACHE_N = 12, 10, 23
 KEEP_ROLES = frozenset({"overlay", "eyecaps", "teeth", "decal", "tattoo"})
 KEEP_KITS = frozenset({0xC4A50FF5, 0x776B20B8, 0x72C83830})
+# Looks modelled on real people. They are worn only with their own clothes: no keeping Lucia's clothes on them, and the
+# Wardrobe's "Take off all clothes" refuses while one is on. Only looks of fictional adult characters allow either.
+REAL_PEOPLE = frozenset({"tal_sr"})
 EMPTY_ENTRY = ('{"$0x65121749":{"$data":"0x00000000"},"$0x080eec39":{"$data":"0x00000000"},"$0xebacf18c":[],'
                '"$0xb53667be":{"$data":"0x00000000"},"$0x5ecf9331":{"$data":"0x00000000"},"$0xc4d75d79":255,'
                '"$0xf4fb3dec":255,"$0xab5d2a85":255,"$0xa41d353b":15,"$0xe13ebaf8":{"$data":"0x00000000"},'
@@ -145,7 +148,8 @@ def _wearing(e: _Entry) -> str | None:
 
 
 def view(doc: JsavDocument, kept: bool = False) -> dict:
-    out = {"looks": [{"id": lk["id"], "name": lk["name"], "model": lk["model"]} for lk in data()["looks"].values()],
+    out = {"looks": [{"id": lk["id"], "name": lk["name"], "model": lk["model"], "realPerson": lk["id"] in REAL_PEOPLE}
+                     for lk in data()["looks"].values()],
            "who": "lucia", "kept": kept}
     try:
         e = _Entry(doc)
@@ -160,6 +164,7 @@ def view(doc: JsavDocument, kept: bool = False) -> dict:
     wearing = _wearing(e)
     return {**out, "available": not problems, "reason": " ".join(problems),
             "wearing": wearing, "wearingName": data()["looks"][wearing]["name"] if wearing else "Lucia",
+            "wearingRealPerson": wearing in REAL_PEOPLE,
             "pointers": {"active": f"{e.pointer(K_ACTIVE) or 0:08x}", "last": f"{e.pointer(K_LAST) or 0:08x}"
                          if K_LAST in e.raw else None}}
 
@@ -187,6 +192,9 @@ def plan(doc: JsavDocument, look_id: str, keep_clothes: bool = False) -> dict:
     lk = data()["looks"].get(look_id)
     if lk is None:
         raise EditError("bad_request", "Unknown look.")
+    if keep_clothes and look_id in REAL_PEOPLE:
+        raise EditError("real_person", f"{lk['name']}'s look is modelled on a real person, so STUMF only puts it on "
+                                       "with its own clothes.")
     e = _Entry(doc)
     if WORN not in e.records:
         raise EditError("looks_layout", "Lucia has no worn outfit record (0x9d26590d) in this save, so the look can't "
@@ -250,6 +258,15 @@ def _apply_tokens(doc: JsavDocument, index: int, changes: list[tuple[list, str]]
     for path, token in changes:
         writer.set(index, path, token)
     writer.verify()
+
+
+def wearing_real_person(doc: JsavDocument) -> str | None:
+    """The name of the look Lucia has on when it is modelled on a real person (None otherwise or when unreadable)."""
+    try:
+        lid = _wearing(_Entry(doc))
+    except EditError:
+        return None
+    return data()["looks"][lid]["name"] if lid in REAL_PEOPLE else None
 
 
 def fingerprint(doc: JsavDocument) -> str:

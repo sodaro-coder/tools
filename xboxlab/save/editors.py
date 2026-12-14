@@ -12,11 +12,12 @@ item currency_cash inside a money box under an account (wallet, bank_checking, b
 """
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from typing import Any
 
 from . import names
-from .jsav import CODE_BLOCK, SEC_INVENTORY, SEC_LEDGER, SEC_STATS, EditError, JsavDocument, _array_values
+from .jsav import CODE_BLOCK, SEC_INVENTORY, SEC_LEDGER, SEC_STATS, EditError, JsavDocument, _array_values, format_like, locate
 
 GROUP_TYPES = {
     "$0x085ee24c": "int32", "$0x0d49085d": "float", "$0x77096582": "bool", "$0x21b27639": "bool",
@@ -127,7 +128,8 @@ class Stats:
             path.append("$data")
         return path + [row]
 
-    def set(self, group: str, row: int, value: Any, *, expect: Any = None, allow_protected: bool = False) -> tuple:
+    def set(self, group: str, row: int, value: Any, *, expect: Any = None, allow_protected: bool = False,
+            batch: "_Batch | None" = None) -> tuple:
         kind = GROUP_TYPES.get(group)
         if kind is None:
             raise EditError("unknown_group", "Unknown stat group.")
@@ -145,6 +147,8 @@ class Stats:
             names_by_row = {(r.group, r.row): r.base for r in self.rows()}
             if names_by_row.get((group, row)) in PROTECTED_STATS:
                 raise EditError("protected", "Money stats are kept in sync by the Money editor; edit money there.")
+        if batch is not None:
+            return batch.set(self.index, self.path(group, row), value, expect=expect)
         return self.doc.set_value(self.index, self.path(group, row), value, expect=expect)
 
     def find(self, base: str, owner_index: int) -> StatRow | None:
@@ -386,6 +390,41 @@ def _ledger_newest(doc: JsavDocument, list_key: str, owners: tuple | None) -> tu
     return [SCRIPT_BLOCK, f"$0x{SEC_LEDGER:08x}", K_BOOK, list_key, i], entry
 
 
+class _Batch:
+    """Money edits on the batched writer (arsenal._Writer): each value is checked against what the editor read, every
+    change is queued and written in one pass, then each is read back. Callers snapshot first and restore on error."""
+
+    def __init__(self, doc: JsavDocument) -> None:
+        from .arsenal import _Writer
+        self.doc = doc
+        self.writer = _Writer(None, doc)
+        self.want: dict[tuple, Any] = {}
+
+    def set(self, index: int, path: list, value: Any, *, expect: Any = None) -> tuple[Any, Any]:
+        text = self.doc.text(index)
+        start, end = locate(text, path)
+        old_token = text[start:end]
+        old = json.loads(old_token)
+        if isinstance(old, (dict, list, str)) or old is None:
+            raise EditError("not_scalar", "Only numbers and true/false values can be edited here.")
+        if expect is not None and old != expect and not (isinstance(old, float) and isinstance(expect, (int, float))
+                                                       and abs(old - expect) < 1e-6):
+            raise EditError("stale", "The save changed since this value was read; reload and try again.")
+        token = format_like(old_token, value)
+        new = json.loads(token)
+        self.writer.set(index, list(path), token)
+        self.want[(index, tuple(path))] = new
+        return old, new
+
+    def commit(self) -> None:
+        self.writer.verify()
+        for (index, path), value in self.want.items():
+            text = self.doc.text(index)
+            start, end = locate(text, list(path))
+            if json.loads(text[start:end]) != value:
+                raise EditError("verify_failed", "A money value didn't come out as planned, so nothing was changed.")
+
+
 def set_account(doc: JsavDocument, character: int, kind: str, amount: int) -> dict:
     """Set checking, savings or the safehouse stash for one protagonist.
 
@@ -412,6 +451,19 @@ def set_account(doc: JsavDocument, character: int, kind: str, amount: int) -> di
         raise EditError("account_layout", "This account holds money in boxes the game doesn't spend from (left by "
                                           "another editor). Nothing was changed.")
     old_spendable = sum(b.amount for b in boxes)
+    from .arsenal import _restore, _snapshot
+    snap = _snapshot(doc)
+    try:
+        batch = _Batch(doc)
+        result = _set_account(doc, inventory, batch, character, kind, amount, editable, boxes, old_spendable)
+        batch.commit()
+    except Exception:
+        _restore(doc, snap)
+        raise
+    return result
+
+
+def _set_account(doc, inventory, batch, character, kind, amount, editable, boxes, old_spendable) -> dict:
     left = amount
     for box in editable:
         target = min(box.cap, left)
@@ -419,12 +471,12 @@ def set_account(doc: JsavDocument, character: int, kind: str, amount: int) -> di
         first, extras = box.money_rows[0], box.money_rows[1:]
         current = inventory.items[character][first].quantity
         if current != target:
-            doc.set_value(inventory.index, inventory.path(character, first), target, expect=current)
+            batch.set(inventory.index, inventory.path(character, first), target, expect=current)
             inventory.items[character][first].quantity = target
         for extra in extras:
             q = inventory.items[character][extra].quantity
             if q:
-                doc.set_value(inventory.index, inventory.path(character, extra), 0, expect=q)
+                batch.set(inventory.index, inventory.path(character, extra), 0, expect=q)
                 inventory.items[character][extra].quantity = 0
     delta = amount - old_spendable
     stats = Stats(doc)
@@ -438,7 +490,7 @@ def set_account(doc: JsavDocument, character: int, kind: str, amount: int) -> di
         new_value = amount if base == stat_name and kind != "checking" else int(row.value) + delta
         if base == stat_name and kind == "checking" and int(row.value) < old_spendable:
             new_value = amount
-        stats.set(row.group, row.row, max(0, new_value), expect=row.value, allow_protected=True)
+        stats.set(row.group, row.row, max(0, new_value), expect=row.value, allow_protected=True, batch=batch)
         mirrored.append(base)
     ledger = None
     if kind in ("checking", "savings"):
@@ -448,8 +500,8 @@ def set_account(doc: JsavDocument, character: int, kind: str, amount: int) -> di
             path, entry = found
             index = doc.index_of(SEC_LEDGER)
             new_delta = int(entry[L_DELTA]) + amount - int(entry[L_BALANCE])
-            doc.set_value(index, path + [L_DELTA], new_delta, expect=entry[L_DELTA])
-            doc.set_value(index, path + [L_BALANCE], amount, expect=entry[L_BALANCE])
+            batch.set(index, path + [L_DELTA], new_delta, expect=entry[L_DELTA])
+            batch.set(index, path + [L_BALANCE], amount, expect=entry[L_BALANCE])
             ledger = "updated"
     return {"changed": delta != 0, "from": old_spendable, "to": amount, "mirroredStats": mirrored, "ledger": ledger}
 
@@ -467,16 +519,24 @@ def set_cash(doc: JsavDocument, character: int, amount: int) -> dict:
     delta = amount - row.quantity
     if delta == 0:
         return {"changed": False}
-    stats = Stats(doc)
-    owner = character + 1
-    pocket = stats.find(STAT_CASH, owner)
-    combined = stats.find(STAT_COMBINED, owner)
-    doc.set_value(inventory.index, inventory.path(character, row.row), amount, expect=row.quantity)
-    mirrored = []
-    for stat in (pocket, combined):
-        if stat is None:
-            continue
-        new_value = max(0, int(stat.value) + delta)
-        stats.set(stat.group, stat.row, new_value, expect=stat.value, allow_protected=True)
-        mirrored.append(stat.base)
+    from .arsenal import _restore, _snapshot
+    snap = _snapshot(doc)
+    try:
+        batch = _Batch(doc)
+        stats = Stats(doc)
+        owner = character + 1
+        pocket = stats.find(STAT_CASH, owner)
+        combined = stats.find(STAT_COMBINED, owner)
+        batch.set(inventory.index, inventory.path(character, row.row), amount, expect=row.quantity)
+        mirrored = []
+        for stat in (pocket, combined):
+            if stat is None:
+                continue
+            new_value = max(0, int(stat.value) + delta)
+            stats.set(stat.group, stat.row, new_value, expect=stat.value, allow_protected=True, batch=batch)
+            mirrored.append(stat.base)
+        batch.commit()
+    except Exception:
+        _restore(doc, snap)
+        raise
     return {"changed": True, "from": row.quantity, "to": amount, "mirroredStats": mirrored}

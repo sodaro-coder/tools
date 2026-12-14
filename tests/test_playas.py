@@ -157,6 +157,43 @@ class PlayAsTests(unittest.TestCase):
             SaveSession.playas_root = old
 
 
+class RealPeopleTests(unittest.TestCase):
+    def test_only_sexyy_red_is_marked_real(self):
+        looks = {l["id"]: l["realPerson"] for l in playas.view(doc())["looks"]}
+        self.assertEqual(looks, {"mandy": False, "tal_sr": True, "valentina": False, "vicki": False})
+
+    def test_real_person_look_never_keeps_lucias_clothes(self):
+        d = doc()
+        before = d.to_bytes()
+        with self.assertRaises(EditError) as c:
+            playas.wear(d, "tal_sr", keep_clothes=True, experimental=True)
+        self.assertEqual(c.exception.code, "real_person")
+        self.assertEqual(d.to_bytes(), before)
+        d2 = doc()
+        wardrobe.undress(d2, "lucia", experimental=True)     # undressed first, then the look: its own clothes go on
+        playas.wear(d2, "tal_sr", experimental=True)
+        outfit = {k for k, _ in playas.data()["looks"]["tal_sr"]["outfit"]}
+        self.assertTrue(outfit <= set(kits(d2, playas.WORN)))
+
+    def test_undress_refuses_while_a_real_person_look_is_on(self):
+        d = doc()
+        playas.wear(d, "tal_sr", experimental=True)
+        self.assertTrue(playas.view(d)["wearingRealPerson"])
+        before = d.to_bytes()
+        with self.assertRaises(EditError) as c:
+            wardrobe.undress(d, "lucia", experimental=True)
+        self.assertEqual(c.exception.code, "real_person")
+        self.assertEqual(d.to_bytes(), before)
+        wardrobe.undress(d, "jason", experimental=True)      # Jason is a game character; still allowed
+
+    def test_undress_still_works_on_fictional_looks(self):
+        for lid in ("vicki", "mandy", "valentina"):
+            d = doc()
+            playas.wear(d, lid, experimental=True)
+            self.assertFalse(playas.view(d)["wearingRealPerson"])
+            wardrobe.undress(d, "lucia", experimental=True)
+
+
 class UndressTests(unittest.TestCase):
     def test_takes_off_every_garment_and_undoes(self):
         d = JsavDocument.parse(jsav())
