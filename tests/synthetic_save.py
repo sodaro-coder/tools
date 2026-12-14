@@ -7,7 +7,7 @@ import struct
 
 from xboxlab.save import container
 from xboxlab.save.container import SaveKeys
-from xboxlab.save.names import joaat
+from xboxlab.save.names import joaat, joaat_exact
 
 CODE = "$0x7a47cb05"
 
@@ -23,21 +23,48 @@ def stats_section() -> bytes:
              joaat("moneyownednowsavings"), 0x0F4A0603, joaat("gymmembershipowned"), joaat("ownednow"),
              joaat("propertiesowned")]
     owners = [0x1, 0x2, 0x3]
+    # 1.8.0: character-screen and compendium stats, appended after the rows above (row numbers above stay)
+    quals = [0, joaat("region_vicecity"), joaat("region_capri"), joaat("akane_base_spec"), joaat("aleutian_base_spec")]
+    extra_int, extra_float, extra_bool = [], [], []
+
+    def ix(table, h):
+        if h not in table:
+            table.append(h)
+        return table.index(h)
+
+    for base, qual, owner, value in (
+            ("studied", "weapons", 0, 3), ("studied", 0x8DC8C123, 0, 2), ("points", "healthmax", 1, 60),
+            ("rank", "healthmax", 1, 60), ("points", "staminamax", 1, 50), ("rank", "staminamax", 1, 50),
+            ("currentlevel", "muscle", 1, 1), ("currentlevel", "cardio", 1, 0), ("numlevelups", "cardio", 1, 0),
+            ("numleveldowns", "cardio", 1, 0), ("currentlevel", "weight", 1, 2), ("numlevelups", "weight", 1, 2),
+            ("numleveldowns", "weight", 1, 0), ("totalplayingtimems", 0, 0, 7_200_000),
+            ("totalplayingtimems", 0, 1, 4_000_000), ("totalplayingtimems", 0, 2, 3_200_000), ("kills", "armed", 1, 12),
+            ("kills", "armed", 2, 30), ("kills", "armed", 0, 42), ("stuntscompleted", "stuntjumps", 0, 4)):
+        extra_int.append((ix(bases, joaat(base)), ix(quals, qual if isinstance(qual, int) else joaat(qual)), owner, value))
+    for base, qual, owner, value in (("totalprogressmade", "weaponsdiscovered", 0, "@F2@"),
+                                     ("dist", "travelled", 1, "@F3@")):
+        extra_float.append((ix(bases, joaat(base)), ix(quals, joaat(qual)), owner, value))
+    extra_bool.append((ix(bases, joaat("acquired")), ix(quals, joaat("binoculars")), 1, False))
     body = {
-        "$0x97232209": {"$0x92f37a48": [0, 0, 1, 1, 3, 4, 8], "$0x4d20ff5b": [0, 0, 0, 0, 0, 0, 0],
-                        "$0x46be9d78": [1, 2, 1, 2, 1, 1, 0], "$0x450ce2f0": [1500, 300, 6500, 900, 5000, 2000, 1]},
-        "$0x0d49085d": {"$0x92f37a48": [2], "$0x4d20ff5b": [0], "$0x46be9d78": [1], "$0x450ce2f0": ["@F1@"]},
+        "$0x97232209": {"$0x92f37a48": [0, 0, 1, 1, 3, 4, 8] + [r[0] for r in extra_int],
+                        "$0x4d20ff5b": [0, 0, 0, 0, 0, 0, 0] + [r[1] for r in extra_int],
+                        "$0x46be9d78": [1, 2, 1, 2, 1, 1, 0] + [r[2] for r in extra_int],
+                        "$0x450ce2f0": [1500, 300, 6500, 900, 5000, 2000, 1] + [r[3] for r in extra_int]},
+        "$0x0d49085d": {"$0x92f37a48": [2] + [r[0] for r in extra_float], "$0x4d20ff5b": [0] + [r[1] for r in extra_float],
+                        "$0x46be9d78": [1] + [r[2] for r in extra_float],
+                        "$0x450ce2f0": ["@F1@"] + [r[3] for r in extra_float]},
         "$0x456ae73c": {"$0x92f37a48": [6], "$0x4d20ff5b": [0], "$0x46be9d78": [0], "$0x450ce2f0": [1]},
-        "$0x77096582": {"$0x92f37a48": [5, 5, 7, 7], "$0x4d20ff5b": [1, 2, 3, 4], "$0x46be9d78": [0, 0, 0, 0],
-                        "$0x450ce2f0": [False, True, True, False]},
-        "$0x50983a95": bases, "$0x592f1d24": [0, joaat("region_vicecity"), joaat("region_capri"), joaat("akane_base_spec"),
-                                              joaat("aleutian_base_spec")], "$0xe93457ea": owners,
+        "$0x77096582": {"$0x92f37a48": [5, 5, 7, 7] + [r[0] for r in extra_bool],
+                        "$0x4d20ff5b": [1, 2, 3, 4] + [r[1] for r in extra_bool],
+                        "$0x46be9d78": [0, 0, 0, 0] + [r[2] for r in extra_bool],
+                        "$0x450ce2f0": [False, True, True, False] + [r[3] for r in extra_bool]},
+        "$0x50983a95": bases, "$0x592f1d24": quals, "$0xe93457ea": owners,
     }
     text = json.dumps({CODE: {"$0x0635cbd9": body}}, separators=(",", ":"))
-    return text.replace('"@F1@"', "32.670002").encode()
+    return (text.replace('"@F1@"', "32.670002").replace('"@F2@"', "6.0").replace('"@F3@"', "12345.5")).encode()
 
 
-def inventory_section() -> bytes:
+def inventory_section(foreign: bool = False, vest: bool = False) -> bytes:
     """Two inventories laid out like game-written ones: five lists of typed columns, a parent table, an Items registry,
     an inventory id and an owned-weapons history. The character's root lives in list 5."""
     W = ("$0xb4bfeab1", "$0xc5730137", "$0xbe8e255c", "$0x12ae4287", "$0xe3fead7a", "$0x63b44f39", "$0x4b22373a",
@@ -90,7 +117,13 @@ def inventory_section() -> bytes:
                 # the parked car's trunk and its tracker
                 (base + 61, base + 60, joaat("vehicle_trunk_storage_2"), joaat("slotid_trunk"), 1, False),
                 (base + 62, base + 60, 0x2650B00F, joaat("slotid_vmod_akane_base_tracker"), 1, False),
+                # BuckMe pending account with money waiting
+                (base + 25, root, 0x72151AC3, joaat("slotid_banks"), 1, False),
+                (base + 26, base + 25, joaat("currency_cash"), joaat("slotid_currency"), 1000, False),
             ]
+            if foreign:  # a Family Savings box another editor left under checking
+                main += [(base + 27, base + 20, 0xB84A2DA6, joaat("slotid_currency_cash_container"), 1, False),
+                         (base + 28, base + 27, joaat("currency_cash"), joaat("slotid_currency_cash_95000"), 30000, False)]
         wd = wardrobe_ids()[n]
         main += [
             (base + 70, root, joaat("wardrobe"), joaat("slotid_wardrobe"), 1, False),
@@ -104,6 +137,9 @@ def inventory_section() -> bytes:
                      (base + 75, base + 70, wd["beardColour"], 0x104DDB0A, 1, False)]
         garments = [(base + 80, base + 70, wd["garments"][0], wd["garmentSlots"][0], 1, False, 0),
                     (base + 81, base + 70, wd["garments"][1], wd["garmentSlots"][1], 1, True, 0)]
+        if n == 0 and vest:  # the body armour vest, owned and not worn
+            garments.append((base + 82, base + 70, joaat("garment_s01_armortorsomilitary_fr1_000_001"),
+                             joaat("slotid_wardrobe_armor_torso"), 1, False, 0))
         knife = joaat("weaponspec_melee_knife_default")
         weapons = [(base + 7, base + 2, knife, joaat("slotid_owned_weapons_0"), 1, False, 0, 0xFFFFFFFF, 0, 0,
                     0xC0000002 + n, True, True, False)]
@@ -153,7 +189,9 @@ def ledger_section() -> bytes:
     def entry(eid, owner, delta, balance):
         return {"$0x9d8e7980": eid, "$0x6d0bd92f": owner, "$0xa662d8be": delta, "$0x818f6f6d": balance}
     book = {"$0x1e1e8a08": [entry(1, 0xC0000002, 3000, 3000), entry(2, 0xC0000003, 2000, 5000)],
-            "$0xf4a14422": [entry(3, 0xC0000002, 2000, 2000)]}
+            "$0xf4a14422": [entry(3, 0xC0000002, 2000, 2000)],
+            # the BuckMe pending queue: one deposit already paid in, one still waiting ($1,000)
+            "$0x92a8e532": [entry(4, 0xC0000002, 500, 500), entry(5, 0xC0000002, 1000, -1)]}
     return json.dumps({"$0x24d043f2": {"$0x6296c122": {"$0x45a134ec": book}}}, separators=(",", ":")).encode()
 
 
@@ -243,19 +281,61 @@ def looks_section() -> bytes:
                 records.append(rec(key, [], 0xE4CDBFA1))
             else:
                 records.append(rec(key, []))
+        parts = [{"$0x45b925e3": "@A@", "$0x9f8e2fa0": "@A@", "$0x8034969a": False} for _ in range(6)]
         entries.append({"$key": "0x%08x" % (joaat("player_jason") if n == 1 else joaat("player_lucia")),
-                        "$0x05d6ce7c": records, "$0x6a7e136d": {"$data": "0x00000000"}})
-    return json.dumps({CODE: {"$0x9653b39d": {"$0x32fe6867": entries}}}, separators=(",", ":")).encode()
+                        "$0x05d6ce7c": records, "$0x6a7e136d": {"$data": "0x00000000"},
+                        "$0x5e8a4ee1": parts, "$0x65be54f8": False})
+    text = json.dumps({CODE: {"$0x9653b39d": {"$0x32fe6867": entries}}}, separators=(",", ":"))
+    return text.replace('"@A@"', "0.000000").encode()
+
+
+def character_section() -> bytes:
+    """PlayerCharacter (0x22a87829): attributeSet with Lucia's and Jason's 37 attributes and criminal profile."""
+    def attrs(health, stamina):
+        a = [50] * 37
+        a[0], a[1], a[2], a[3] = health, stamina, 40, 30
+        a[30], a[31], a[32], a[33] = health, stamina, 40, 30
+        a[14], a[29], a[24], a[17], a[23] = 40, 60, 50, 7, 3
+        return {"$content": "int_array", "$data": a}
+    entries = [{"$0xacec22be": {"$data": "0x%08x" % joaat("lucia")}, "$0x749dbb9e": attrs(60, 50), "$0x177caa16": "@P@"},
+               {"$0xacec22be": {"$data": "0x%08x" % joaat("jason")}, "$0x749dbb9e": attrs(70, 55), "$0x177caa16": "@P@"}]
+    text = json.dumps({CODE: {"$0x22a87829": {"$0x%08x" % joaat_exact("attributeSet"): entries}}}, separators=(",", ":"))
+    return text.replace('"@P@"', "-25.000000").encode()
+
+
+def physique_section() -> bytes:
+    """ScriptCharacterPhysique (script 0x46f14889): one record per protagonist with level/points pairs."""
+    def rec(strength, cardio, focus, weight):
+        return {"$0x2c4379f2": strength, "$0x6d5fdcac": 0, "$0x381bd0ae": cardio, "$0xbbacaf36": 55,
+                "$0xd3de8c6b": focus, "$0x168792d9": 12, "$0x1f03ac22": weight, "$0x08afad69": 0,
+                "$0x98a91935": 4 * strength + weight, "$0x9e5680ec": 2, "$0x62d12a89": 1, "$0xd8540c1f": "@C@"}
+    book = {"$0x149f1b42": rec(1, 0, 0, 2), "$0x6e3c5198": rec(2, 1, 0, 0)}
+    text = json.dumps({"$0x24d043f2": {"$0x46f14889": {"$0x45a134ec": book}}}, separators=(",", ":"))
+    return text.replace('"@C@"', "12.500000").encode()
+
+
+def compendium_section() -> bytes:
+    """DiscoverableMemoryData (0xdbf71c51): one entry per type; weapons (5) list the hunting knife and the Hind."""
+    def arr(values):
+        return {"$content": "int_array", "$data": values} if values else {"$content": "int_array"}
+    entries = []
+    for t in range(7):
+        names = [joaat("weaponspec_melee_knife_default"), 0x01B42DD9] if t == 5 else []
+        entries.append({"$0x%08x" % joaat_exact("DiscoverableType"): t, "$0x%08x" % joaat_exact("NameHashes"): arr(names),
+                        "$0x%08x" % joaat_exact("Flags"): arr([1] * len(names))})
+    return json.dumps({CODE: {"$0xdbf71c51": {"$0x%08x" % joaat_exact("DiscoverableMemoryData"): entries}}},
+                      separators=(",", ":")).encode()
 
 
 def other_section() -> bytes:
     return json.dumps({"$0x12345678": {"$0x9abcdef0": True, "$0x0bad0bad": [1, 2, 3]}}, separators=(",", ":")).encode()
 
 
-def jsav() -> bytes:
-    code = [(0x0635CBD9, stats_section()), (0xD3F59A5E, inventory_section()), (0x6DF5D2CF, unlock_section()),
-            (0x6AC593CA, fog_section()), (0x7E56D644, vehicles_section()), (0x9653B39D, looks_section())]
-    script = [(0x12345678, other_section()), (0x6296C122, ledger_section())]
+def jsav(foreign: bool = False, vest: bool = False) -> bytes:
+    code = [(0x0635CBD9, stats_section()), (0xD3F59A5E, inventory_section(foreign, vest)), (0x6DF5D2CF, unlock_section()),
+            (0x6AC593CA, fog_section()), (0x7E56D644, vehicles_section()), (0x9653B39D, looks_section()),
+            (0x22A87829, character_section()), (0xDBF71C51, compendium_section())]
+    script = [(0x12345678, other_section()), (0x6296C122, ledger_section()), (0x46F14889, physique_section())]
     count = len(code) + len(script)
     body = bytearray(b"JSAV" + struct.pack("<3I", 3, len(code), len(script)) + bytes(20 * count))
     body += b'{"CodeSaveBlocks":['

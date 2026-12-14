@@ -410,6 +410,52 @@ def _wardrobe_edit(q, body):
     return {**result, "summary": STATE.session.summary(), "wardrobe": STATE.session.wardrobe()}
 
 
+# 1.8.0: bank extras, weapon gear and the character screen
+@route("GET", "/api/save/bank")
+def _bank(q, body):
+    return STATE.require_session().bank()
+
+
+@route("POST", "/api/save/bank")
+def _bank_edit(q, body):
+    d = json.loads(body)
+    with STATE.lock:
+        result = STATE.require_session().bank_edit(str(d.get("action", "")), d)
+    return {**result, "summary": STATE.session.summary(), "bank": STATE.session.bank()}
+
+
+@route("GET", "/api/save/gear")
+def _gear(q, body):
+    return STATE.require_session().gear()
+
+
+@route("POST", "/api/save/gear")
+def _gear_edit(q, body):
+    d = json.loads(body)
+    with STATE.lock:
+        result = STATE.require_session().gear_edit(str(d.get("action", "")), d)
+    return {**result, "summary": STATE.session.summary()}
+
+
+@route("POST", "/api/save/gear/gun")
+def _gear_gun(q, body):
+    d = json.loads(body)
+    return STATE.require_session().gear_gun(int(d.get("character", 0)), str(d.get("gun", "")))
+
+
+@route("GET", "/api/save/character")
+def _character(q, body):
+    return STATE.require_session().character()
+
+
+@route("POST", "/api/save/character")
+def _character_edit(q, body):
+    d = json.loads(body)
+    with STATE.lock:
+        result = STATE.require_session().character_edit(str(d.get("action", "")), d)
+    return {**result, "summary": STATE.session.summary(), "character": STATE.session.character()}
+
+
 @route("POST", "/api/save/wardrobe/catalogue")
 def _wardrobe_catalogue(q, body):
     d = json.loads(body)

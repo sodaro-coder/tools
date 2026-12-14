@@ -11,7 +11,7 @@ from typing import Any
 
 from . import container
 from .container import SaveFormatError, SaveKeys
-from . import arsenal, garage, wardrobe, world
+from . import arsenal, bank, character as character_mod, gear, garage, wardrobe, world
 from .editors import Inventory, Stats, set_account, set_cash
 from .jsav import EditError, JsavDocument, browse, search
 
@@ -143,7 +143,10 @@ class SaveSession:
     def edit_account(self, character: int, kind: str, amount: int) -> dict:
         snapshot = self._snapshot()
         try:
-            result = set_account(self.doc, character, kind, amount)
+            if kind == "checking":  # checking goes through the bank module, which also counts $85,000 stacks
+                result = bank.set_checking(self.doc, character, amount)
+            else:
+                result = set_account(self.doc, character, kind, amount)
         except Exception:
             for section, text in zip(self.doc.sections, snapshot):
                 section.text = text
@@ -159,10 +162,12 @@ class SaveSession:
 
     def add_guns(self, character: int, specs: list[str]) -> dict:
         snapshot = self._snapshot()
+        before = gear.owned_weapon_items(self.doc)
         added = arsenal.add_guns(self.doc, character, specs)
+        found = self._discover_new(before) if added else {}
         if added:
             self._record("Arsenal", f"{('Lucia', 'Jason')[character]} got {', '.join(added)}", snapshot)
-        return {"added": added}
+        return {"added": added, "compendium": found}
 
     def add_ammo(self, character: int, types: list[str]) -> dict:
         snapshot = self._snapshot()
@@ -173,10 +178,12 @@ class SaveSession:
 
     def add_legendary(self, character: int, kits: list[str]) -> dict:
         snapshot = self._snapshot()
+        before = gear.owned_weapon_items(self.doc)
         added = arsenal.add_legendary(self.doc, character, kits)
+        found = self._discover_new(before) if added else {}
         if added:
             self._record("Legendary", f"{('Lucia', 'Jason')[character]} got {', '.join(added)}", snapshot)
-        return {"added": added}
+        return {"added": added, "compendium": found}
 
     def set_consumables(self, character: int, wanted: dict) -> dict:
         snapshot = self._snapshot()
@@ -200,10 +207,12 @@ class SaveSession:
 
     def add_finishes(self, character: int, kits: list[str]) -> dict:
         snapshot = self._snapshot()
+        before = gear.owned_weapon_items(self.doc)
         added = arsenal.add_finishes(self.doc, character, kits)
+        found = self._discover_new(before) if added else {}
         if added:
             self._record("Finishes", f"{('Lucia', 'Jason')[character]} got {len(added)} finishes", snapshot)
-        return {"added": added}
+        return {"added": added, "compendium": found}
 
     def add_gyms(self, ids: list[str]) -> dict:
         snapshot = self._snapshot()
@@ -295,6 +304,98 @@ class SaveSession:
             raise EditError("bad_request", "Unknown wardrobe action.")
         if any(a.text != b for a, b in zip(self.doc.sections, snapshot)):
             self._record("Wardrobe", label, snapshot)
+        return out
+
+    def bank(self) -> dict:
+        return bank.view(self.doc)
+
+    def bank_edit(self, action: str, d: dict) -> dict:
+        """One bank change (checking with tier or stacks, savings, stash, pending, repair), recorded for undo."""
+        snapshot = self._snapshot()
+        character = int(d.get("character", 0))
+        if character not in (0, 1):
+            raise EditError("bad_request", "Unknown character.")
+        who = ("Lucia", "Jason")[character]
+        if action == "checking":
+            tier = d.get("tier")
+            out = bank.set_checking(self.doc, character, d.get("amount"), tier=None if tier in (None, "") else int(tier),
+                                    stacks=bool(d.get("stacks")))
+            label = f"{who} bank: ${out['from']:,} → ${out['to']:,}"
+            if out["addedBoxes"]:
+                label += f" (added {', '.join(out['addedBoxes'])} box)"
+        elif action == "savings":
+            out = bank.set_savings(self.doc, character, d.get("amount"))
+            label = f"{who} family savings: ${out['from']:,} → ${out['to']:,}"
+        elif action == "stash":
+            out = bank.set_stash(self.doc, character, d.get("amount"))
+            label = f"{who} stash: ${out['from']:,} → ${out['to']:,}"
+        elif action == "pending":
+            out = bank.set_pending(self.doc, character, d.get("amount"))
+            label = f"{who} BuckMe pending: ${out['from']:,} → ${out['to']:,}"
+        elif action == "repair":
+            out = bank.repair(self.doc, character)
+            label = f"{who} bank repair: ${out['moved']:,} moved, {out['removedBoxes']} box(es) removed"
+        else:
+            raise EditError("bad_request", "Unknown bank action.")
+        if out.get("changed"):
+            self._record("Bank", label, snapshot)
+        return out
+
+    def _discover_new(self, before: set[int]) -> dict:
+        """List newly added guns and variants in the weapons compendium (only entries the game itself lists). A
+        compendium that can't be read leaves the edit as it is."""
+        try:
+            return gear.discover(self.doc, gear.owned_weapon_items(self.doc) - before)
+        except EditError as exc:
+            return {"added": 0, "error": str(exc)}
+
+    def gear(self) -> dict:
+        return gear.view(self.doc)
+
+    def gear_gun(self, character: int, gun: str) -> dict:
+        return gear.gun_detail(self.doc, character, gun)
+
+    def gear_edit(self, action: str, d: dict) -> dict:
+        """One weapon gear change (parts, fitting a part, variants, compendium), recorded for undo."""
+        snapshot = self._snapshot()
+        experimental = bool(d.get("experimental"))
+        character = int(d.get("character", 0))
+        if character not in (0, 1):
+            raise EditError("bad_request", "Unknown character.")
+        who = ("Lucia", "Jason")[character]
+        out: dict = {}
+        if action == "parts":
+            done = gear.add_parts(self.doc, character, str(d.get("gun", "")), list(d.get("ids") or []),
+                                  fit=bool(d.get("fit")), experimental=experimental)
+            label = f"{who}: {', '.join(done[:3])}{'…' if len(done) > 3 else ''} on {gear._gun_label(gear._hex(d.get('gun', '')))}"
+        elif action == "fit":
+            done = gear.fit_part(self.doc, character, str(d.get("gun", "")), str(d.get("id", "")))
+            label = f"{who}: fitted {', '.join(done)}"
+        elif action == "variants":
+            before = gear.owned_weapon_items(self.doc)
+            done = gear.add_variants(self.doc, character, list(d.get("ids") or []), experimental=experimental)
+            out["compendium"] = self._discover_new(before) if done else {}
+            label = f"{who} got {', '.join(done[:3])}{'…' if len(done) > 3 else ''}"
+        elif action == "discover":
+            found = gear.discover_owned(self.doc, experimental=experimental)
+            out["compendium"] = found
+            done = [f"{found['added']} weapons"] if found.get("added") else []
+            label = f"Compendium: {found.get('added', 0)} weapons discovered"
+        else:
+            raise EditError("bad_request", "Unknown gear action.")
+        if any(a.text != b for a, b in zip(self.doc.sections, snapshot)):
+            self._record("Gear", label, snapshot)
+        return {"done": done, **out, "gear": gear.view(self.doc)}
+
+    def character(self) -> dict:
+        return character_mod.view(self.doc)
+
+    def character_edit(self, action: str, d: dict) -> dict:
+        """One character change (named stats, bars, levels, skills, armour), recorded for undo."""
+        snapshot = self._snapshot()
+        out = character_mod.edit(self.doc, action, d)
+        if any(a.text != b for a, b in zip(self.doc.sections, snapshot)):
+            self._record("Character", out.get("label", action), snapshot)
         return out
 
     def arsenal(self) -> dict:
