@@ -136,22 +136,39 @@ class _Writer:
         self.lengths = {li: sum(1 for r in view.rows if r["list"] == li) for li in range(1, 6)}
         self.added: list[tuple] = []
         self.positions: dict[int, tuple[int, int]] = {}
-
-    def _array_path(self, path: list) -> list:
-        text = self.doc.text(self.index)
-        start, _ = locate(text, path)
-        return path + ["$data"] if text[start] == "{" else path
+        self.pending: dict[tuple, list[str]] = {}
+        self.history: list[int] = []
 
     def _append(self, path: list, token: str) -> None:
-        path = self._array_path(path)
+        """Queue a value for the end of an array; flush() writes every queued value in one pass."""
+        self.pending.setdefault(tuple(path), []).append(token)
+
+    def flush(self) -> None:
+        if not self.pending and not self.history:
+            return
         text = self.doc.text(self.index)
-        start, end = locate(text, path)
-        empty = text[start + 1:end - 1].strip() == ""
-        new = text[:end - 1] + ("" if empty else ",") + token + text[end - 1:]
-        self.doc.sections[self.index].text = new.encode("utf-8")
+        spans = []
+        for path, tokens in self.pending.items():
+            path = list(path)
+            start, end = locate(text, path)
+            if text[start] == "{":
+                start, end = locate(text, path + ["$data"])
+            spans.append((start, end, tokens))
+        spans.sort(key=lambda x: x[1], reverse=True)
+        for start, end, tokens in spans:
+            empty = text[start + 1:end - 1].strip() == ""
+            text = text[:end - 1] + ("" if empty else ",") + ",".join(tokens) + text[end - 1:]
+        self.doc.sections[self.index].text = text.encode("utf-8")
         self.doc.dirty.add(self.index)
+        self.pending = {}
+        history, self.history = self.history, []
+        for item in sorted(set(history)):
+            self._write_history(item)
 
     def _insert_history(self, item: int) -> None:
+        self.history.append(item)
+
+    def _write_history(self, item: int) -> None:
         path = self.base + [K_HISTORY]
         text = self.doc.text(self.index)
         start, end = locate(text, path)
@@ -203,6 +220,7 @@ class _Writer:
 
 
 def _verify(before: InventoryView, writer: _Writer) -> None:
+    writer.flush()
     after = InventoryView(writer.doc, writer.character)
     expected = before.signature() + Counter(writer.added)
     if after.signature() != expected:
@@ -270,8 +288,26 @@ def offers(doc: JsavDocument) -> dict:
             h = names.joaat(spec)
             thrown = spec in data["thrown"]
             guns.append({"spec": spec, "label": names.label(h, "items"), "thrown": thrown,
-                         "owned": h in view.weapons,
+                         "owned": h in view.weapons, "experimental": False,
                          "parts": 0 if thrown else len(data["guns"][spec]["parts"])})
+        extra = [s for s in data["guns"] if s not in data["offered"][key]] + list(data.get("experimentalGuns", {}))
+        for spec in extra:
+            recipe, _ = _gun_recipe(character, spec)
+            h = names.joaat(spec)
+            label = names.label(h, "items")
+            if label.startswith("0x"):
+                label = data.get("experimentalGuns", {}).get(spec, {}).get("label") or spec.replace("weaponspec_", "").replace("_", " ")
+            guns.append({"spec": spec, "label": label, "thrown": False, "owned": h in view.weapons,
+                         "experimental": True, "parts": len(recipe["parts"]) if recipe else 0})
+        owned_rows_f = _owned_weapon_rows(view)
+        finishes = []
+        for f in data.get("finishes", []):
+            gun_row = owned_rows_f.get(int(f["gun"], 16))
+            if gun_row is None:
+                continue
+            held = any(k["item"] == int(f["kit"], 16) for k in _kits_under(view, gun_row["guid"]))
+            finishes.append({"kit": f["kit"], "label": f["label"], "gun": names.label(int(f["gun"], 16), "items"),
+                             "held": held, "gameWritten": f["gameWritten"]})
         ammo = [{"type": a["type"], "item": a["item"], "label": a["label"], "full": a["full"], "tier": a["tier"],
                  "owned": names.joaat(a["item"]) in view.ammo} for a in data["ammo"]]
         owned_rows = _owned_weapon_rows(view)
@@ -285,7 +321,7 @@ def offers(doc: JsavDocument) -> dict:
                               "held": held, "gunOwned": bool(row), "addable": bool(row) or recipe is not None,
                               "experimental": experimental or not entry["gameWritten"], "edition": entry["edition"]})
         out["characters"].append({"index": character, "name": key.title(), "guns": guns, "ammo": ammo,
-                                  "legendary": legendary, "hasContainer": view.container is not None,
+                                  "legendary": legendary, "finishes": finishes, "hasContainer": view.container is not None,
                                   "items": len(view.items)})
     return out
 
@@ -326,9 +362,16 @@ def add_guns(doc: JsavDocument, character: int, specs: list[str]) -> list[str]:
     inv_id = INVENTORY_ID[character]
     try:
         for spec in specs:
-            if spec not in offered:
-                raise EditError("not_offered", f"{spec} isn't verified for {CHARACTER_KEYS[character].title()}.")
             h = names.joaat(spec)
+            if spec not in offered:
+                recipe, _ = _gun_recipe(character, spec)
+                if recipe is None or spec in data["thrown"]:
+                    raise EditError("not_offered", f"{spec} can't be added to {CHARACTER_KEYS[character].title()}.")
+                if h in view.weapons or any(a[0] == 3 and a[3] == h for a in writer.added):
+                    continue
+                _write_gun(writer, view, h, recipe, inv_id)
+                added.append(names.label(h, "items"))
+                continue
             if h in view.weapons or any(a[0] == 3 and a[3] == h for a in writer.added):
                 continue
             if spec in data["thrown"]:
@@ -418,13 +461,15 @@ def add_legendary(doc: JsavDocument, character: int, kits: list[str]) -> list[st
                 weapon_guid = _write_gun(writer, view, gun, recipe, inv_id)
                 new_weapons[gun] = weapon_guid
             previous = last_new.get(weapon_guid)
-            if previous is not None:  # several finishes for one gun: the last one is the one in use
+            if previous is not None:
+                writer.flush()  # several finishes for one gun: the last one is the one in use
                 _, pos = writer.positions[previous]
                 doc.set_value(view.index, writer.base + [LISTS[0], F, pos], False, expect=True)
             last_new[weapon_guid] = writer.add_row(1, weapon_guid, kit, slot, 1, True)
             if entry.get("award"):
                 award_ids.append(int(entry["award"]))
             added.append(entry["label"])
+        writer.flush()
         # the finish is the one in use: every other kit on that gun goes back in the case
         main_flags = _values(view.inv[LISTS[0]][F])
         for k in unequip:
@@ -640,6 +685,39 @@ def add_gyms(doc: JsavDocument, ids: list[str]) -> list[str]:
             if len(rows) == 1:
                 lo_hi = 127 if rows[0].kind == "u8" else 2**31 - 1
                 stats.set(rows[0].group, rows[0].row, min(lo_hi, int(rows[0].value) + len(added)), expect=rows[0].value)
+    except Exception:
+        _restore(doc, snap)
+        raise
+    return added
+
+
+
+def add_finishes(doc: JsavDocument, character: int, kits: list[str]) -> list[str]:
+    """Weapon finishes (kits) for guns the character owns: a kit row under the gun, not in use, and its unlock state
+    set to the owned-variant state so the weapon locker can equip it."""
+    table = {f["kit"].lower(): f for f in catalog().get("finishes", [])}
+    view = InventoryView(doc, character)
+    owned_rows = _owned_weapon_rows(view)
+    writer = _Writer(view)
+    snap = _snapshot(doc)
+    added, items = [], []
+    try:
+        for kit_hex in kits:
+            f = table.get(kit_hex.lower())
+            if f is None:
+                raise EditError("bad_request", "Unknown finish.")
+            row = owned_rows.get(int(f["gun"], 16))
+            if row is None:
+                raise EditError("not_offered", f"Get the gun for {f['label']} first.")
+            kit = int(f["kit"], 16)
+            if any(k["item"] == kit for k in _kits_under(view, row["guid"])) or any(a[3] == kit and a[2] == row["guid"] for a in writer.added):
+                continue
+            writer.add_row(1, row["guid"], kit, int(f["slot"], 16), 1, False)
+            added.append(f["label"])
+            items.append(kit)
+        _verify(view, writer)
+        for kit in items:
+            _mark_unlocked(doc, kit)
     except Exception:
         _restore(doc, snap)
         raise

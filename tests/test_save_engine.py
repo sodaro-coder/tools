@@ -361,6 +361,20 @@ class EditorTests(unittest.TestCase):
         stat = next(r for r in session.stats() if r["name"] == "gymmembershipowned")
         self.assertEqual(stat["value"], 8)
 
+    def test_every_extra_gun_and_finish(self):
+        session = SaveSession(asav(), "test", test_keys())
+        for character in (0, 1):
+            c = session.arsenal()["characters"][character]
+            session.add_guns(character, [g["spec"] for g in c["guns"] if not g["owned"] and not g["thrown"]])
+            c = session.arsenal()["characters"][character]
+            self.assertTrue(all(g["owned"] for g in c["guns"] if not g["thrown"]))
+            self.assertGreater(len(c["finishes"]), 30)
+            session.add_finishes(character, [f["kit"] for f in c["finishes"] if not f["held"]])
+            c = session.arsenal()["characters"][character]
+            self.assertTrue(all(f["held"] for f in c["finishes"]))
+        reopened = SaveSession(session.export_files()["Save Game Data"], "x", test_keys())
+        self.assertTrue(all(g["owned"] for g in reopened.arsenal()["characters"][1]["guns"] if not g["thrown"]))
+
     def test_arsenal_refuses_damaged_inventory(self):
         from xboxlab.save import arsenal
         session = SaveSession(asav(), "test", test_keys())

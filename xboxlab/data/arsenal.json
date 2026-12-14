@@ -1272,300 +1272,6 @@
   }
  ],
  "experimentalGuns": {
-  "weaponspec_pistol_fiftycal_default": {
-   "kit": 4183016155,
-   "kitSlot": 3793716168,
-   "parts": [
-    [
-     328133861,
-     4264954405
-    ],
-    [
-     697727303,
-     2616285370
-    ],
-    [
-     748190001,
-     1505684273
-    ],
-    [
-     942829041,
-     750512849
-    ],
-    [
-     1403971979,
-     2428802852
-    ],
-    [
-     2305616461,
-     3268303819
-    ],
-    [
-     2678957821,
-     152657241
-    ],
-    [
-     4258716431,
-     159786966
-    ]
-   ],
-   "experimental": true
-  },
-  "weaponspec_melee_bat_metal": {
-   "kit": "weaponkit_melee_bat_character_baelux_01",
-   "kitSlot": "slotid_weaponkit_melee_bat_metal",
-   "parts": [],
-   "experimental": true
-  },
-  "weaponspec_shotgun_pumpaction_default": {
-   "kit": "weaponkit_shotgun_pumpaction_001",
-   "kitSlot": "slotid_weaponkit_shotgun_pumpaction",
-   "parts": [
-    [
-     "weaponmod_shotgun_pumpaction_mag_regular_01",
-     "slotid_weaponmod_shotgun_pumpaction_mag_default"
-    ],
-    [
-     "weaponmod_shotgun_pumpaction_rcvr_regular_01",
-     3356184200
-    ],
-    [
-     "weaponmod_shotgun_pumpaction_sight_regular_01",
-     "slotid_weaponmod_shotgun_pumpaction_sight"
-    ],
-    [
-     "weaponmod_shotgun_pumpaction_barrel_regular_01",
-     "slotid_weaponmod_shotgun_pumpaction_barrel"
-    ],
-    [
-     "weaponmod_shotgun_pumpaction_forend_regular_01",
-     "slotid_weaponmod_shotgun_pumpaction_forend"
-    ],
-    [
-     "weaponmod_shotgun_pumpaction_follower_regular_01",
-     "slotid_weaponmod_shotgun_pumpaction_follower"
-    ],
-    [
-     "weaponmod_shotgun_pumpaction_bolt_regular_01",
-     "slotid_weaponmod_shotgun_pumpaction_bolt"
-    ],
-    [
-     "weaponmod_shotgun_pumpaction_stock_solid_01",
-     "slotid_weaponmod_shotgun_pumpaction_stock_default"
-    ],
-    [
-     "weaponmod_shotgun_pumpaction_frame_regular_01",
-     "slotid_weaponmod_shotgun_pumpaction_frame"
-    ]
-   ],
-   "experimental": true
-  },
-  "weaponspec_revolver_civilian_default": {
-   "kit": "weaponkit_revolver_civilian_001",
-   "kitSlot": "slotid_weaponkit_revolver_civilian",
-   "parts": [
-    [
-     "weaponmod_revolver_civilian_barrel_regular_01",
-     "slotid_weaponmod_revolver_civilian_barrel"
-    ],
-    [
-     "weaponmod_revolver_civilian_frame_regular_01",
-     "slotid_weaponmod_revolver_civilian_frame"
-    ],
-    [
-     "weaponmod_revolver_civilian_trigger_regular_01",
-     "slotid_weaponmod_revolver_civilian_trigger"
-    ],
-    [
-     "weaponmod_revolver_civilian_sight_regular_01",
-     "slotid_weaponmod_revolver_civilian_sight"
-    ],
-    [
-     "weaponmod_revolver_civilian_pgrip_regular_01",
-     "slotid_weaponmod_revolver_civilian_pgrip"
-    ]
-   ],
-   "experimental": true
-  },
-  "weaponspec_smg_micro_default": {
-   "kit": "weaponkit_smg_micro_001",
-   "kitSlot": "slotid_weaponkit_smg_micro",
-   "parts": [
-    [
-     "weaponmod_smg_micro_frame_regular_01",
-     "slotid_weaponmod_smg_micro_frame"
-    ],
-    [
-     "weaponmod_smg_micro_pgrip_regular_01",
-     "slotid_weaponmod_smg_micro_pgrip"
-    ],
-    [
-     "weaponmod_smg_micro_mag_regular_01",
-     "slotid_weaponmod_smg_micro_mag"
-    ],
-    [
-     "weaponmod_smg_micro_stock_regular_01",
-     "slotid_weaponmod_smg_micro_stock"
-    ],
-    [
-     "weaponmod_smg_micro_barrel_regular_01",
-     "slotid_weaponmod_smg_micro_barrel"
-    ],
-    [
-     "weaponmod_smg_micro_trigger_regular_01",
-     "slotid_weaponmod_smg_micro_trigger"
-    ],
-    [
-     "weaponmod_smg_micro_bolt_regular_01",
-     "slotid_weaponmod_smg_micro_bolt"
-    ]
-   ],
-   "experimental": true
-  },
-  "weaponspec_autorifle_carbine_default": {
-   "kit": "weaponkit_autorifle_carbine_001",
-   "kitSlot": "slotid_weaponkit_autorifle_carbine",
-   "parts": [
-    [
-     "weaponmod_autorifle_carbine_rcvr_regular_01",
-     "slotid_weaponmod_autorifle_carbine_rcvr"
-    ],
-    [
-     "weaponmod_autorifle_carbine_frame_regular_01",
-     "slotid_weaponmod_autorifle_carbine_frame"
-    ],
-    [
-     "weaponmod_autorifle_carbine_barrel_regular_01",
-     "slotid_weaponmod_autorifle_carbine_barrel"
-    ],
-    [
-     "weaponmod_autorifle_carbine_mag_regular_01",
-     "slotid_weaponmod_autorifle_carbine_mag"
-    ],
-    [
-     "weaponmod_autorifle_carbine_bolt_regular_01",
-     "slotid_weaponmod_autorifle_carbine_bolt"
-    ],
-    [
-     "weaponmod_autorifle_carbine_stock_regular_01",
-     "slotid_weaponmod_autorifle_carbine_stock"
-    ],
-    [
-     "weaponmod_autorifle_carbine_sight_regular_01",
-     "slotid_weaponmod_autorifle_carbine_sight"
-    ],
-    [
-     "weaponmod_autorifle_carbine_muzzle_regular_01",
-     "slotid_weaponmod_autorifle_carbine_muzzle"
-    ],
-    [
-     "weaponmod_autorifle_carbine_pgrip_regular_01",
-     "slotid_weaponmod_autorifle_carbine_pgrip"
-    ],
-    [
-     "weaponmod_autorifle_carbine_hguard_regular_01",
-     "slotid_weaponmod_autorifle_carbine_hguard"
-    ]
-   ],
-   "experimental": true
-  },
-  "weaponspec_tacrifle_hunting_default": {
-   "kit": "weaponkit_tacrifle_hunting_001",
-   "kitSlot": "slotid_weaponkit_tacrifle_hunting",
-   "parts": [
-    [
-     "weaponmod_tacrifle_hunting_sight_regular_01",
-     "slotid_weaponmod_tacrifle_hunting_sight"
-    ],
-    [
-     "weaponmod_tacrifle_hunting_hguard_regular_01",
-     "slotid_weaponmod_tacrifle_hunting_hguard"
-    ],
-    [
-     "weaponmod_tacrifle_hunting_pgrip_regular_01",
-     "slotid_weaponmod_tacrifle_hunting_pgrip"
-    ],
-    [
-     "weaponmod_tacrifle_hunting_barrel_regular_01",
-     "slotid_weaponmod_tacrifle_hunting_barrel"
-    ],
-    [
-     "weaponmod_tacrifle_hunting_mag_regular_01",
-     "slotid_weaponmod_tacrifle_hunting_mag"
-    ],
-    [
-     "weaponmod_tacrifle_hunting_bolt_regular_01",
-     "slotid_weaponmod_tacrifle_hunting_bolt"
-    ],
-    [
-     "weaponmod_tacrifle_hunting_frame_regular_01",
-     "slotid_weaponmod_tacrifle_hunting_frame"
-    ],
-    [
-     "weaponmod_tacrifle_hunting_muzzle_bespoke_01",
-     "slotid_weaponmod_tacrifle_hunting_muzzle"
-    ],
-    [
-     "weaponmod_tacrifle_hunting_trigger_regular_01",
-     "slotid_weaponmod_tacrifle_hunting_trigger"
-    ],
-    [
-     "weaponmod_tacrifle_hunting_stock_regular_01",
-     "slotid_weaponmod_tacrifle_hunting_stock"
-    ]
-   ],
-   "experimental": true
-  },
-  "weaponspec_revolver_magnum_default": {
-   "kit": "weaponkit_revolver_magnum_001",
-   "kitSlot": "slotid_weaponkit_revolver_magnum",
-   "parts": [
-    [
-     590867924,
-     2605368890
-    ],
-    [
-     1025463359,
-     3583742887
-    ],
-    [
-     "weaponmod_revolver_magnum_trigger_regular_01",
-     "slotid_weaponmod_revolver_magnum_trigger"
-    ],
-    [
-     "weaponmod_revolver_magnum_sight_regular_01",
-     "slotid_weaponmod_revolver_magnum_sight"
-    ],
-    [
-     3677903682,
-     2892578961
-    ]
-   ],
-   "experimental": true
-  },
-  "weaponspec_sniper_hunter_default": {
-   "kit": "weaponkit_sniper_hunter_001",
-   "kitSlot": "slotid_weaponkit_sniper_hunter",
-   "parts": [
-    [
-     "weaponmod_sniper_hunter_bolt_regular_01",
-     "slotid_weaponmod_sniper_hunter_bolt"
-    ],
-    [
-     "weaponmod_sniper_hunter_barrel_regular_01",
-     "slotid_weaponmod_sniper_hunter_barrel"
-    ],
-    [
-     3753103848,
-     2975478957
-    ],
-    [
-     "weaponmod_sniper_hunter_frame_regular_01",
-     "slotid_weaponmod_sniper_hunter_frame_default"
-    ]
-   ],
-   "experimental": true
-  },
   "weaponspec_autorifle_assault_default": {
    "kit": "weaponkit_autorifle_assault_001",
    "kitSlot": "slotid_weaponkit_autorifle_assault",
@@ -1611,38 +1317,56 @@
      "slotid_weaponmod_autorifle_assault_pgrip"
     ]
    ],
-   "experimental": true
+   "experimental": true,
+   "label": "Kozlov KZ-59"
   },
-  "weaponspec_pistol_polymer_default": {
-   "kit": "weaponkit_pistol_polymer_001",
-   "kitSlot": "slotid_weaponkit_pistol_polymer",
+  "weaponspec_autorifle_assault_short": {
+   "kit": "weaponkit_autorifle_assault_short_001",
+   "kitSlot": "slotid_weaponkit_autorifle_assault_short",
    "parts": [
     [
-     "weaponmod_pistol_polymer_barrel_regular_01",
-     "slotid_weaponmod_pistol_polymer_barrel"
+     "weaponmod_autorifle_assault_trigger_regular_01",
+     "slotid_weaponmod_autorifle_assault_trigger"
     ],
     [
-     "weaponmod_pistol_polymer_slide_regular_01",
-     "slotid_weaponmod_pistol_polymer_slide"
+     "weaponmod_autorifle_assault_stock_null",
+     "slotid_weaponmod_autorifle_assault_stock_short"
     ],
     [
-     "weaponmod_pistol_polymer_sight_regular_01",
-     "slotid_weaponmod_pistol_polymer_sight"
+     "weaponmod_autorifle_assault_frame_regular_01",
+     "slotid_weaponmod_autorifle_assault_frame"
     ],
     [
-     "weaponmod_pistol_polymer_trigger_regular_01",
-     "slotid_weaponmod_pistol_polymer_trigger"
+     "weaponmod_autorifle_assault_bolt_regular_01",
+     "slotid_weaponmod_autorifle_assault_bolt"
     ],
     [
-     "weaponmod_pistol_polymer_mag_regular_01",
-     "slotid_weaponmod_pistol_polymer_mag_default"
+     "weaponmod_autorifle_assault_sight_regular_01",
+     "slotid_weaponmod_autorifle_assault_sight_short"
     ],
     [
-     "weaponmod_pistol_polymer_frame_regular_01",
-     "slotid_weaponmod_pistol_polymer_frame"
+     "weaponmod_autorifle_assault_hguard_regular_04",
+     "slotid_weaponmod_autorifle_assault_hguard_short"
+    ],
+    [
+     "weaponmod_autorifle_assault_mag_regular_01",
+     "slotid_weaponmod_autorifle_assault_magazine"
+    ],
+    [
+     "weaponmod_autorifle_assault_pgrip_regular_01",
+     "slotid_weaponmod_autorifle_assault_pgrip"
+    ],
+    [
+     "weaponmod_autorifle_assault_barrel_regular_04",
+     "slotid_weaponmod_autorifle_assault_barrel_short"
+    ],
+    [
+     "weaponmod_autorifle_assault_muzzle_regular_03",
+     "slotid_weaponmod_autorifle_assault_muzzle_short"
     ]
    ],
-   "experimental": true
+   "experimental": true,
+   "label": "Kozlov Hind"
   },
   "weaponspec_autorifle_battle_default": {
    "kit": "weaponkit_autorifle_battle_001",
@@ -1693,73 +1417,56 @@
      "slotid_weaponmod_autorifle_battle_muzzle"
     ]
    ],
-   "experimental": true
+   "experimental": true,
+   "label": "AdB FRA"
   },
-  "weaponspec_sniper_country_default": {
-   "kit": "weaponkit_sniper_country_001",
-   "kitSlot": "slotid_weaponkit_sniper_country",
+  "weaponspec_autorifle_carbine_default": {
+   "kit": "weaponkit_autorifle_carbine_001",
+   "kitSlot": "slotid_weaponkit_autorifle_carbine",
    "parts": [
     [
-     "weaponmod_sniper_country_stock_regular_01",
-     "slotid_weaponmod_sniper_country_stock"
+     "weaponmod_autorifle_carbine_rcvr_regular_01",
+     "slotid_weaponmod_autorifle_carbine_rcvr"
     ],
     [
-     "weaponmod_sniper_country_barrel_regular_01",
-     "slotid_weaponmod_sniper_country_barrel"
+     "weaponmod_autorifle_carbine_frame_regular_01",
+     "slotid_weaponmod_autorifle_carbine_frame"
     ],
     [
-     "weaponmod_sniper_country_frame_regular_01",
-     "slotid_weaponmod_sniper_country_frame"
+     "weaponmod_autorifle_carbine_barrel_regular_01",
+     "slotid_weaponmod_autorifle_carbine_barrel"
     ],
     [
-     "weaponmod_sniper_country_trigger_regular_01",
-     "slotid_weaponmod_sniper_country_trigger"
+     "weaponmod_autorifle_carbine_mag_regular_01",
+     "slotid_weaponmod_autorifle_carbine_mag"
     ],
     [
-     3382846803,
-     325103704
+     "weaponmod_autorifle_carbine_bolt_regular_01",
+     "slotid_weaponmod_autorifle_carbine_bolt"
     ],
     [
-     "weaponmod_sniper_country_bolt_regular_01",
-     "slotid_weaponmod_sniper_country_bolt"
+     "weaponmod_autorifle_carbine_stock_regular_01",
+     "slotid_weaponmod_autorifle_carbine_stock"
+    ],
+    [
+     "weaponmod_autorifle_carbine_sight_regular_01",
+     "slotid_weaponmod_autorifle_carbine_sight"
+    ],
+    [
+     "weaponmod_autorifle_carbine_muzzle_regular_01",
+     "slotid_weaponmod_autorifle_carbine_muzzle"
+    ],
+    [
+     "weaponmod_autorifle_carbine_pgrip_regular_01",
+     "slotid_weaponmod_autorifle_carbine_pgrip"
+    ],
+    [
+     "weaponmod_autorifle_carbine_hguard_regular_01",
+     "slotid_weaponmod_autorifle_carbine_hguard"
     ]
    ],
-   "experimental": true
-  },
-  "weaponspec_tacrifle_sporting_default": {
-   "kit": 3458735973,
-   "kitSlot": 3425136354,
-   "parts": [
-    [
-     405073545,
-     3179495508
-    ],
-    [
-     611885844,
-     1063824381
-    ],
-    [
-     1191921162,
-     1031594763
-    ],
-    [
-     3219502599,
-     1658785080
-    ],
-    [
-     3222468365,
-     926819142
-    ],
-    [
-     3620236488,
-     773711157
-    ],
-    [
-     4009074319,
-     2369218046
-    ]
-   ],
-   "experimental": true
+   "experimental": true,
+   "label": "Duke 556"
   },
   "weaponspec_autorifle_special_default": {
    "kit": "weaponkit_autorifle_special_001",
@@ -1806,11 +1513,52 @@
      "slotid_weaponmod_autorifle_special_muzzle"
     ]
    ],
-   "experimental": true
+   "experimental": true,
+   "label": "Vom Feuer VF-G1"
+  },
+  "weaponspec_pistol_fiftycal_default": {
+   "kit": "0xf953c2db",
+   "kitSlot": "0xe21f83c8",
+   "parts": [
+    [
+     "0x138eece5",
+     "0xfe360a25"
+    ],
+    [
+     "0x29967947",
+     "0x9bf158ba"
+    ],
+    [
+     "0x2c987931",
+     "0x59beeb31"
+    ],
+    [
+     "0x38326df1",
+     "0x2cbbead1"
+    ],
+    [
+     "0x53aee98b",
+     "0x90c49724"
+    ],
+    [
+     "0x896cea4d",
+     "0xc2ce5bcb"
+    ],
+    [
+     "0x9fada6fd",
+     "0x09195d59"
+    ],
+    [
+     "0xfdd6db0f",
+     "0x098627d6"
+    ]
+   ],
+   "experimental": true,
+   "label": "Fairview Kalinga .50"
   },
   "weaponspec_pistol_military_default": {
    "kit": "weaponkit_pistol_military_001",
-   "kitSlot": 2411971591,
+   "kitSlot": "0x8fc3c407",
    "parts": [
     [
      "weaponmod_pistol_military_frame_regular_01",
@@ -1841,7 +1589,196 @@
      "slotid_weaponmod_pistol_military_pgrip"
     ]
    ],
-   "experimental": true
+   "experimental": true,
+   "label": "Girardi ES9"
+  },
+  "weaponspec_pistol_polymer_default": {
+   "kit": "weaponkit_pistol_polymer_001",
+   "kitSlot": "slotid_weaponkit_pistol_polymer",
+   "parts": [
+    [
+     "weaponmod_pistol_polymer_barrel_regular_01",
+     "slotid_weaponmod_pistol_polymer_barrel"
+    ],
+    [
+     "weaponmod_pistol_polymer_slide_regular_01",
+     "slotid_weaponmod_pistol_polymer_slide"
+    ],
+    [
+     "weaponmod_pistol_polymer_sight_regular_01",
+     "slotid_weaponmod_pistol_polymer_sight"
+    ],
+    [
+     "weaponmod_pistol_polymer_trigger_regular_01",
+     "slotid_weaponmod_pistol_polymer_trigger"
+    ],
+    [
+     "weaponmod_pistol_polymer_mag_regular_01",
+     "slotid_weaponmod_pistol_polymer_mag_default"
+    ],
+    [
+     "weaponmod_pistol_polymer_frame_regular_01",
+     "slotid_weaponmod_pistol_polymer_frame"
+    ]
+   ],
+   "experimental": true,
+   "label": "Klose K17"
+  },
+  "weaponspec_revolver_civilian_default": {
+   "kit": "weaponkit_revolver_civilian_001",
+   "kitSlot": "slotid_weaponkit_revolver_civilian",
+   "parts": [
+    [
+     "weaponmod_revolver_civilian_barrel_regular_01",
+     "slotid_weaponmod_revolver_civilian_barrel"
+    ],
+    [
+     "weaponmod_revolver_civilian_frame_regular_01",
+     "slotid_weaponmod_revolver_civilian_frame"
+    ],
+    [
+     "weaponmod_revolver_civilian_trigger_regular_01",
+     "slotid_weaponmod_revolver_civilian_trigger"
+    ],
+    [
+     "weaponmod_revolver_civilian_sight_regular_01",
+     "slotid_weaponmod_revolver_civilian_sight"
+    ],
+    [
+     "weaponmod_revolver_civilian_pgrip_regular_01",
+     "slotid_weaponmod_revolver_civilian_pgrip"
+    ]
+   ],
+   "experimental": true,
+   "label": "Hawk & Little .38"
+  },
+  "weaponspec_revolver_long_default": {
+   "kit": "weaponkit_revolver_long_001",
+   "kitSlot": "slotid_weaponkit_revolver_long",
+   "parts": [
+    [
+     "weaponmod_revolver_long_trigger_regular_01",
+     "slotid_weaponmod_revolver_long_trigger"
+    ],
+    [
+     "0x37d996e1",
+     "0xa9c24858"
+    ],
+    [
+     "weaponmod_revolver_long_frame_engraved_01",
+     "slotid_weaponmod_revolver_long_frame"
+    ],
+    [
+     "weaponmod_revolver_long_barrel_regular_01",
+     "slotid_weaponmod_revolver_long_barrel"
+    ],
+    [
+     "weaponmod_revolver_long_sight_regular_01",
+     "slotid_weaponmod_revolver_long_sight"
+    ],
+    [
+     "weaponmod_revolver_long_pgrip_regular_01",
+     "slotid_weaponmod_revolver_long_pgrip"
+    ]
+   ],
+   "experimental": true,
+   "label": "Hawk & Little Morgan"
+  },
+  "weaponspec_revolver_magnum_default": {
+   "kit": "weaponkit_revolver_magnum_001",
+   "kitSlot": "slotid_weaponkit_revolver_magnum",
+   "parts": [
+    [
+     "0x2337edd4",
+     "0x9b4ac63a"
+    ],
+    [
+     "0x3d1f543f",
+     "0xd59b93a7"
+    ],
+    [
+     "weaponmod_revolver_magnum_trigger_regular_01",
+     "slotid_weaponmod_revolver_magnum_trigger"
+    ],
+    [
+     "weaponmod_revolver_magnum_sight_regular_01",
+     "slotid_weaponmod_revolver_magnum_sight"
+    ],
+    [
+     "0xdb385b42",
+     "0xac694091"
+    ]
+   ],
+   "experimental": true,
+   "label": "Duke Mustang .357"
+  },
+  "weaponspec_shotgun_double_short": {
+   "kit": "weaponkit_shotgun_double_short_001",
+   "kitSlot": "slotid_weaponkit_shotgun_double_short",
+   "parts": [
+    [
+     "weaponmod_shotgun_double_forend_regular_01",
+     "slotid_weaponmod_shotgun_double_forend"
+    ],
+    [
+     "0x47ea7db1",
+     "slotid_weaponmod_shotgun_double_stock_short"
+    ],
+    [
+     "weaponmod_shotgun_double_frame_regular_01",
+     "slotid_weaponmod_shotgun_double_frame"
+    ],
+    [
+     "weaponmod_shotgun_double_barrel_sawed_01",
+     "slotid_weaponmod_shotgun_double_barrel_short"
+    ]
+   ],
+   "experimental": true,
+   "label": "Mason & Keen Shortstraw"
+  },
+  "weaponspec_shotgun_pumpaction_default": {
+   "kit": "weaponkit_shotgun_pumpaction_001",
+   "kitSlot": "slotid_weaponkit_shotgun_pumpaction",
+   "parts": [
+    [
+     "weaponmod_shotgun_pumpaction_mag_regular_01",
+     "slotid_weaponmod_shotgun_pumpaction_mag_default"
+    ],
+    [
+     "weaponmod_shotgun_pumpaction_rcvr_regular_01",
+     "0xc80b4e88"
+    ],
+    [
+     "weaponmod_shotgun_pumpaction_sight_regular_01",
+     "slotid_weaponmod_shotgun_pumpaction_sight"
+    ],
+    [
+     "weaponmod_shotgun_pumpaction_barrel_regular_01",
+     "slotid_weaponmod_shotgun_pumpaction_barrel"
+    ],
+    [
+     "weaponmod_shotgun_pumpaction_forend_regular_01",
+     "slotid_weaponmod_shotgun_pumpaction_forend"
+    ],
+    [
+     "weaponmod_shotgun_pumpaction_follower_regular_01",
+     "slotid_weaponmod_shotgun_pumpaction_follower"
+    ],
+    [
+     "weaponmod_shotgun_pumpaction_bolt_regular_01",
+     "slotid_weaponmod_shotgun_pumpaction_bolt"
+    ],
+    [
+     "weaponmod_shotgun_pumpaction_stock_solid_01",
+     "slotid_weaponmod_shotgun_pumpaction_stock_default"
+    ],
+    [
+     "weaponmod_shotgun_pumpaction_frame_regular_01",
+     "slotid_weaponmod_shotgun_pumpaction_frame"
+    ]
+   ],
+   "experimental": true,
+   "label": "Fortune & Son Moreland 850"
   },
   "weaponspec_shotgun_pumpaction_short": {
    "kit": "weaponkit_shotgun_pumpaction_short_001",
@@ -1853,10 +1790,10 @@
     ],
     [
      "weaponmod_shotgun_pumpaction_rcvr_regular_01",
-     3356184200
+     "0xc80b4e88"
     ],
     [
-     2432836125,
+     "0x9102221d",
      "slotid_weaponmod_shotgun_pumpaction_stock_short"
     ],
     [
@@ -1869,7 +1806,7 @@
     ],
     [
      "weaponmod_shotgun_pumpaction_barrel_regular_02",
-     404661775
+     "0x181ea60f"
     ],
     [
      "weaponmod_shotgun_pumpaction_follower_regular_01",
@@ -1884,7 +1821,732 @@
      "slotid_weaponmod_shotgun_pumpaction_frame"
     ]
    ],
-   "experimental": true
+   "experimental": true,
+   "label": "Fortune & Son Gorse 425"
+  },
+  "weaponspec_shotgun_sbs_short": {
+   "kit": "weaponkit_shotgun_sbs_short_001",
+   "kitSlot": "slotid_weaponkit_shotgun_sbs_short",
+   "parts": [
+    [
+     "weaponmod_shotgun_sbs_frame_regular_01",
+     "slotid_weaponmod_shotgun_sbs_frame"
+    ],
+    [
+     "weaponmod_shotgun_sbs_barrel_sawed_01",
+     "slotid_weaponmod_shotgun_sbs_barrel_short"
+    ],
+    [
+     "0xf3a33959",
+     "slotid_weaponmod_shotgun_sbs_stock_short"
+    ],
+    [
+     "weaponmod_shotgun_sbs_hguard_regular_01",
+     "slotid_weaponmod_shotgun_sbs_hguard_short"
+    ]
+   ],
+   "experimental": true,
+   "label": "Shrewsbury Hobo"
+  },
+  "weaponspec_shotgun_semiauto_short": {
+   "kit": "weaponkit_shotgun_semiauto_short_001",
+   "kitSlot": "slotid_weaponkit_shotgun_semiauto_short",
+   "parts": [
+    [
+     "weaponmod_shotgun_semiauto_sight_regular_01",
+     "slotid_weaponmod_shotgun_semiauto_sight"
+    ],
+    [
+     "0x22a082d6",
+     "slotid_weaponmod_shotgun_semiauto_stock_short"
+    ],
+    [
+     "weaponmod_shotgun_semiauto_bolt_regular_01",
+     "slotid_weaponmod_shotgun_semiauto_bolt"
+    ],
+    [
+     "weaponmod_shotgun_semiauto_trigger_regular_01",
+     "slotid_weaponmod_shotgun_semiauto_trigger"
+    ],
+    [
+     "weaponmod_shotgun_semiauto_barrel_regular_03",
+     "slotid_weaponmod_shotgun_semiauto_barrel_short"
+    ],
+    [
+     "weaponmod_shotgun_semiauto_mag_short_01",
+     "0x20e28791"
+    ],
+    [
+     "weaponmod_shotgun_semiauto_follower_regular_01",
+     "slotid_weaponmod_shotgun_semiauto_follower"
+    ],
+    [
+     "weaponmod_shotgun_semiauto_forend_regular_01",
+     "slotid_weaponmod_shotgun_semiauto_forend"
+    ],
+    [
+     "weaponmod_shotgun_semiauto_frame_regular_01",
+     "slotid_weaponmod_shotgun_semiauto_frame"
+    ]
+   ],
+   "experimental": true,
+   "label": "Girardi Verro"
+  },
+  "weaponspec_smg_micro_default": {
+   "kit": "weaponkit_smg_micro_001",
+   "kitSlot": "slotid_weaponkit_smg_micro",
+   "parts": [
+    [
+     "weaponmod_smg_micro_frame_regular_01",
+     "slotid_weaponmod_smg_micro_frame"
+    ],
+    [
+     "weaponmod_smg_micro_pgrip_regular_01",
+     "slotid_weaponmod_smg_micro_pgrip"
+    ],
+    [
+     "weaponmod_smg_micro_mag_regular_01",
+     "slotid_weaponmod_smg_micro_mag"
+    ],
+    [
+     "weaponmod_smg_micro_stock_regular_01",
+     "slotid_weaponmod_smg_micro_stock"
+    ],
+    [
+     "weaponmod_smg_micro_barrel_regular_01",
+     "slotid_weaponmod_smg_micro_barrel"
+    ],
+    [
+     "weaponmod_smg_micro_trigger_regular_01",
+     "slotid_weaponmod_smg_micro_trigger"
+    ],
+    [
+     "weaponmod_smg_micro_bolt_regular_01",
+     "slotid_weaponmod_smg_micro_bolt"
+    ]
+   ],
+   "experimental": true,
+   "label": "Wortham W-10"
+  },
+  "weaponspec_smg_tactical_default": {
+   "kit": "weaponkit_smg_tactical_001",
+   "kitSlot": "slotid_weaponkit_smg_tactical",
+   "parts": [
+    [
+     "weaponmod_smg_tactical_stock_regular_01",
+     "slotid_weaponmod_smg_tactical_stock"
+    ],
+    [
+     "weaponmod_smg_tactical_bolt_regular_01",
+     "slotid_weaponmod_smg_tactical_bolt"
+    ],
+    [
+     "weaponmod_smg_tactical_mag_regular_01",
+     "slotid_weaponmod_smg_tactical_mag"
+    ],
+    [
+     "weaponmod_smg_tactical_barrel_regular_01",
+     "slotid_weaponmod_smg_tactical_barrel"
+    ],
+    [
+     "0x998f165b",
+     "0x943031fa"
+    ],
+    [
+     "weaponmod_smg_tactical_trigger_regular_01",
+     "slotid_weaponmod_smg_tactical_trigger"
+    ],
+    [
+     "weaponmod_smg_tactical_frame_regular_01",
+     "slotid_weaponmod_smg_tactical_frame"
+    ]
+   ],
+   "experimental": true,
+   "label": "Deever Tech DSG"
+  },
+  "weaponspec_sniper_country_default": {
+   "kit": "weaponkit_sniper_country_001",
+   "kitSlot": "slotid_weaponkit_sniper_country",
+   "parts": [
+    [
+     "weaponmod_sniper_country_stock_regular_01",
+     "slotid_weaponmod_sniper_country_stock"
+    ],
+    [
+     "weaponmod_sniper_country_barrel_regular_01",
+     "slotid_weaponmod_sniper_country_barrel"
+    ],
+    [
+     "weaponmod_sniper_country_frame_regular_01",
+     "slotid_weaponmod_sniper_country_frame"
+    ],
+    [
+     "weaponmod_sniper_country_trigger_regular_01",
+     "slotid_weaponmod_sniper_country_trigger"
+    ],
+    [
+     "0xc9a22553",
+     "0x1360b058"
+    ],
+    [
+     "weaponmod_sniper_country_bolt_regular_01",
+     "slotid_weaponmod_sniper_country_bolt"
+    ]
+   ],
+   "experimental": true,
+   "label": "Fortune & Son Laird 350"
+  },
+  "weaponspec_sniper_hunter_default": {
+   "kit": "weaponkit_sniper_hunter_001",
+   "kitSlot": "slotid_weaponkit_sniper_hunter",
+   "parts": [
+    [
+     "weaponmod_sniper_hunter_bolt_regular_01",
+     "slotid_weaponmod_sniper_hunter_bolt"
+    ],
+    [
+     "weaponmod_sniper_hunter_barrel_regular_01",
+     "slotid_weaponmod_sniper_hunter_barrel"
+    ],
+    [
+     "0xdfb3d1e8",
+     "0xb15a34ad"
+    ],
+    [
+     "weaponmod_sniper_hunter_frame_regular_01",
+     "slotid_weaponmod_sniper_hunter_frame_default"
+    ]
+   ],
+   "experimental": true,
+   "label": "Shrewsbury SM-69"
+  },
+  "weaponspec_tacrifle_carbine_default": {
+   "kit": "weaponkit_tacrifle_carbine_001",
+   "kitSlot": "slotid_weaponkit_tacrifle_carbine",
+   "parts": [
+    [
+     "weaponmod_tacrifle_carbine_bolt_regular_01",
+     "slotid_weaponmod_tacrifle_carbine_bolt"
+    ],
+    [
+     "weaponmod_tacrifle_carbine_stock_regular_01",
+     "slotid_weaponmod_tacrifle_carbine_stock"
+    ],
+    [
+     "weaponmod_tacrifle_carbine_trigger_regular_01",
+     "slotid_weaponmod_tacrifle_carbine_trigger"
+    ],
+    [
+     "weaponmod_tacrifle_carbine_frame_regular_01",
+     "slotid_weaponmod_tacrifle_carbine_frame"
+    ],
+    [
+     "weaponmod_tacrifle_carbine_muzzle_bespoke_01",
+     "slotid_weaponmod_tacrifle_carbine_muzzle"
+    ],
+    [
+     "weaponmod_tacrifle_carbine_sight_regular_01",
+     "slotid_weaponmod_tacrifle_carbine_sight"
+    ],
+    [
+     "weaponmod_tacrifle_carbine_barrel_regular_01",
+     "slotid_weaponmod_tacrifle_carbine_barrel"
+    ],
+    [
+     "weaponmod_tacrifle_carbine_mag_regular_01",
+     "slotid_weaponmod_tacrifle_carbine_mag"
+    ],
+    [
+     "weaponmod_tacrifle_carbine_hguard_regular_01",
+     "slotid_weaponmod_tacrifle_carbine_hguard"
+    ]
+   ],
+   "experimental": true,
+   "label": "Hawk & Little Mediator"
+  },
+  "weaponspec_tacrifle_hunting_default": {
+   "kit": "weaponkit_tacrifle_hunting_001",
+   "kitSlot": "slotid_weaponkit_tacrifle_hunting",
+   "parts": [
+    [
+     "weaponmod_tacrifle_hunting_sight_regular_01",
+     "slotid_weaponmod_tacrifle_hunting_sight"
+    ],
+    [
+     "weaponmod_tacrifle_hunting_hguard_regular_01",
+     "slotid_weaponmod_tacrifle_hunting_hguard"
+    ],
+    [
+     "weaponmod_tacrifle_hunting_pgrip_regular_01",
+     "slotid_weaponmod_tacrifle_hunting_pgrip"
+    ],
+    [
+     "weaponmod_tacrifle_hunting_barrel_regular_01",
+     "slotid_weaponmod_tacrifle_hunting_barrel"
+    ],
+    [
+     "weaponmod_tacrifle_hunting_mag_regular_01",
+     "slotid_weaponmod_tacrifle_hunting_mag"
+    ],
+    [
+     "weaponmod_tacrifle_hunting_bolt_regular_01",
+     "slotid_weaponmod_tacrifle_hunting_bolt"
+    ],
+    [
+     "weaponmod_tacrifle_hunting_frame_regular_01",
+     "slotid_weaponmod_tacrifle_hunting_frame"
+    ],
+    [
+     "weaponmod_tacrifle_hunting_muzzle_bespoke_01",
+     "slotid_weaponmod_tacrifle_hunting_muzzle"
+    ],
+    [
+     "weaponmod_tacrifle_hunting_trigger_regular_01",
+     "slotid_weaponmod_tacrifle_hunting_trigger"
+    ],
+    [
+     "weaponmod_tacrifle_hunting_stock_regular_01",
+     "slotid_weaponmod_tacrifle_hunting_stock"
+    ]
+   ],
+   "experimental": true,
+   "label": "Wortham W-14"
+  },
+  "weaponspec_tacrifle_sporting_default": {
+   "kit": "0xce281f65",
+   "kitSlot": "0xcc276ee2",
+   "parts": [
+    [
+     "0x1824ee89",
+     "0xbd834054"
+    ],
+    [
+     "0x2478a314",
+     "0x3f68abfd"
+    ],
+    [
+     "0x470b460a",
+     "0x3d7ce30b"
+    ],
+    [
+     "0xbfe5b607",
+     "0x62df0d38"
+    ],
+    [
+     "0xc012f70d",
+     "0x373e2346"
+    ],
+    [
+     "0xd7c86cc8",
+     "0x2e1de535"
+    ],
+    [
+     "0xeef59e8f",
+     "0x8d3765fe"
+    ]
+   ],
+   "experimental": true,
+   "label": "Wortham W-22"
+  },
+  "weaponspec_autorifle_bullpup_default": {
+   "kit": "0xf1ed4101",
+   "kitSlot": "0xa4dbd8ca",
+   "parts": [
+    [
+     "0x13229dd1",
+     "0x94e13db5"
+    ],
+    [
+     "0x39ddc11d",
+     "0x59b77b43"
+    ],
+    [
+     "0x3b3eb55d",
+     "0x37cca895"
+    ],
+    [
+     "0x5cd36538",
+     "0x5dbd085d"
+    ],
+    [
+     "0x6e7062a0",
+     "0x939ef002"
+    ],
+    [
+     "0x70092165",
+     "0x480546e9"
+    ],
+    [
+     "0x7549ab39",
+     "0xd0c15a3b"
+    ],
+    [
+     "0x858771e4",
+     "0xdbd3ca8f"
+    ],
+    [
+     "0xb7af74ed",
+     "0xfb42d686"
+    ],
+    [
+     "0xd197dfd3",
+     "0xb89af8b2"
+    ]
+   ],
+   "experimental": true,
+   "label": "Hillinger Heathen"
+  },
+  "weaponspec_heavy_combatmg_default": {
+   "kit": "weaponkit_heavy_combatmg_001",
+   "kitSlot": "slotid_weaponkit_heavy_combatmg",
+   "parts": [
+    [
+     "weaponmod_heavy_combatmg_pgrip_regular_01",
+     "slotid_weaponmod_heavy_combatmg_pgrip"
+    ],
+    [
+     "weaponmod_heavy_combatmg_sight_regular_01",
+     "slotid_weaponmod_heavy_combatmg_sight"
+    ],
+    [
+     "weaponmod_heavy_combatmg_barrel_regular_01",
+     "slotid_weaponmod_heavy_combatmg_barrel"
+    ],
+    [
+     "weaponmod_heavy_combatmg_hshield_regular_01",
+     "slotid_weaponmod_heavy_combatmg_hshield"
+    ],
+    [
+     "weaponmod_heavy_combatmg_stock_regular_01",
+     "slotid_weaponmod_heavy_combatmg_stock"
+    ],
+    [
+     "weaponmod_heavy_combatmg_hguard_regular_01",
+     "slotid_weaponmod_heavy_combatmg_hguard"
+    ],
+    [
+     "weaponmod_heavy_combatmg_bolt_regular_01",
+     "slotid_weaponmod_heavy_combatmg_bolt"
+    ],
+    [
+     "weaponmod_heavy_combatmg_frame_regular_01",
+     "slotid_weaponmod_heavy_combatmg_frame"
+    ],
+    [
+     "weaponmod_heavy_combatmg_mag_regular_01",
+     "slotid_weaponmod_heavy_combatmg_mag"
+    ],
+    [
+     "weaponmod_heavy_combatmg_lid_regular_01",
+     "slotid_weaponmod_heavy_combatmg_lid"
+    ]
+   ],
+   "experimental": true,
+   "label": "AdB M350"
+  },
+  "weaponspec_heavy_gpmg_default": {
+   "kit": "0xa1bf5c2b",
+   "kitSlot": "slotid_weaponkit_heavy_gpmg",
+   "parts": [
+    [
+     "0x11c33723",
+     "0x480b65aa"
+    ],
+    [
+     "0x1b31db19",
+     "0x79a55ad3"
+    ],
+    [
+     "0x653c3a97",
+     "0xd1cb4b44"
+    ],
+    [
+     "0x7045d3c4",
+     "0xdf931412"
+    ],
+    [
+     "0x7f096f90",
+     "0x40844537"
+    ],
+    [
+     "0x8093feb4",
+     "0x36ff043e"
+    ],
+    [
+     "0x885dc69d",
+     "0x8ad90b8e"
+    ],
+    [
+     "0x999903eb",
+     "0xad5fbf30"
+    ],
+    [
+     "0xa79ef6c5",
+     "0x504e40ab"
+    ],
+    [
+     "0xc08f7b81",
+     "0x319de57a"
+    ]
+   ],
+   "experimental": true,
+   "label": "Goodwin LMG 6"
+  },
+  "weaponspec_launched_compactgl_default": {
+   "kit": "0x28dbdbe2",
+   "kitSlot": "0x6db9c4ee",
+   "parts": [
+    [
+     "0x022b6ee0",
+     "0x69ce2add"
+    ],
+    [
+     "0x6352131d",
+     "0x5e8e4dcf"
+    ],
+    [
+     "0x9a68249d",
+     "0x499d1b91"
+    ],
+    [
+     "0xca8e5634",
+     "0xa52b7c33"
+    ]
+   ],
+   "experimental": true,
+   "label": "Hillinger Boomer"
+  },
+  "weaponspec_launched_speargun_default": {
+   "kit": null,
+   "kitSlot": null,
+   "parts": [],
+   "experimental": true,
+   "label": "Arras Bullhead"
+  },
+  "weaponspec_melee_bat_default": {
+   "kit": null,
+   "kitSlot": null,
+   "parts": [],
+   "experimental": true,
+   "label": ""
+  },
+  "weaponspec_melee_bat_metal": {
+   "kit": "weaponkit_melee_bat_character_baelux_01",
+   "kitSlot": "slotid_weaponkit_melee_bat_metal",
+   "parts": [],
+   "experimental": true,
+   "label": "Aluminum Bat"
+  },
+  "weaponspec_melee_baton_default": {
+   "kit": "0x85e61d93",
+   "kitSlot": "0x0713fd51",
+   "parts": [],
+   "experimental": true,
+   "label": "Baton"
+  },
+  "weaponspec_melee_knuckle_default": {
+   "kit": null,
+   "kitSlot": null,
+   "parts": [],
+   "experimental": true,
+   "label": "Brass Knuckles"
+  },
+  "weaponspec_melee_machete_default": {
+   "kit": null,
+   "kitSlot": null,
+   "parts": [],
+   "experimental": true,
+   "label": ""
+  },
+  "weaponspec_melee_spade_01a": {
+   "kit": null,
+   "kitSlot": null,
+   "parts": [],
+   "experimental": true,
+   "label": "Spade"
+  },
+  "weaponspec_melee_spade_02a": {
+   "kit": null,
+   "kitSlot": null,
+   "parts": [],
+   "experimental": true,
+   "label": ""
+  },
+  "weaponspec_pistol_military_burst": {
+   "kit": "0xda862409",
+   "kitSlot": "0x8dd79903",
+   "parts": [
+    [
+     "weaponmod_pistol_military_frame_regular_01",
+     "0x56e2e477"
+    ],
+    [
+     "weaponmod_pistol_military_barrel_regular_01",
+     "0x741525ab"
+    ],
+    [
+     "0x5f5bc59f",
+     "0x155872eb"
+    ],
+    [
+     "weaponmod_pistol_military_sight_regular_01",
+     "0xfcd39fe0"
+    ],
+    [
+     "weaponmod_pistol_military_slide_regular_01",
+     "0x747eb7eb"
+    ],
+    [
+     "weaponmod_pistol_military_trigger_regular_01",
+     "0xd819b52f"
+    ],
+    [
+     "0x9377e92e",
+     "0x386173cc"
+    ],
+    [
+     "0xb9b8643e",
+     "0x800eceb3"
+    ],
+    [
+     "weaponmod_pistol_military_pgrip_regular_01",
+     "0xe5120b4e"
+    ]
+   ],
+   "experimental": true,
+   "label": "Girardi ES18"
+  },
+  "weaponspec_revolver_heavy_default": {
+   "kit": "0xd964b0e1",
+   "kitSlot": "0x2522b031",
+   "parts": [
+    [
+     "0x294483dd",
+     "0x35bcef9d"
+    ],
+    [
+     "0x464ac00a",
+     "0x8504d67a"
+    ],
+    [
+     "0x7888dd44",
+     "0xf28d8856"
+    ],
+    [
+     "0x87be46d8",
+     "0xee626bf6"
+    ],
+    [
+     "0x91a7607c",
+     "0xb7349d3b"
+    ]
+   ],
+   "experimental": true,
+   "label": "Scorpio Akulus"
+  },
+  "weaponspec_shotgun_assault_default": {
+   "kit": "0xd4ca8a71",
+   "kitSlot": "0x6d6a06cf",
+   "parts": [
+    [
+     "0x12e4ff6f",
+     "0x84f73a2b"
+    ],
+    [
+     "0x25711c1f",
+     "0x90ff1adf"
+    ],
+    [
+     "0x2fc69d3c",
+     "0x47e821cc"
+    ],
+    [
+     "0x52c52d9c",
+     "0xf5a9ce40"
+    ],
+    [
+     "0x60f61749",
+     "0x3c958572"
+    ],
+    [
+     "0x68787a2a",
+     "0x41c4a664"
+    ],
+    [
+     "0x74567ebf",
+     "0x7bdaa6d8"
+    ],
+    [
+     "0xa4d5876a",
+     "0x9998fa8a"
+    ],
+    [
+     "0xc925b138",
+     "0x951b14ac"
+    ],
+    [
+     "0xdaca97b5",
+     "0xdc37ece0"
+    ],
+    [
+     "0xe050acd5",
+     "0x73bcd2e8"
+    ]
+   ],
+   "experimental": true,
+   "label": "Goodwin Comshot 12"
+  },
+  "weaponspec_shotgun_auto_default": {
+   "kit": "0xe0a915ad",
+   "kitSlot": "0x55c29e75",
+   "parts": [
+    [
+     "0x16e7a6aa",
+     "0x3be6c585"
+    ],
+    [
+     "0x1e3588d9",
+     "0x1a4fa682"
+    ],
+    [
+     "0x1fa0df46",
+     "0x3a0220bc"
+    ],
+    [
+     "0x67d0b629",
+     "0xbf044503"
+    ],
+    [
+     "0x83105da7",
+     "0x97848529"
+    ],
+    [
+     "0xa082f909",
+     "0x97aef7d1"
+    ],
+    [
+     "0xb2678d98",
+     "0xfe5ea24d"
+    ],
+    [
+     "0xc38af2b1",
+     "0xecfab70e"
+    ],
+    [
+     "0xd2e3ffec",
+     "0x23b49915"
+    ],
+    [
+     "0xea798e50",
+     "0x529f9d5d"
+    ],
+    [
+     "0xf19afa3a",
+     "0x7c007222"
+    ]
+   ],
+   "experimental": true,
+   "label": "Kozlov KVGA-12"
   },
   "weaponspec_smg_compact_short": {
    "kit": "weaponkit_smg_compact_short_001",
@@ -1915,50 +2577,341 @@
      "slotid_weaponmod_smg_compact_trigger"
     ]
    ],
-   "experimental": true
+   "experimental": true,
+   "label": "Vom Feuer VF5C"
   },
-  "weaponspec_shotgun_semiauto_short": {
-   "kit": "weaponkit_shotgun_semiauto_short_001",
-   "kitSlot": "slotid_weaponkit_shotgun_semiauto_short",
+  "weaponspec_sniper_heavy_default": {
+   "kit": "0x8b6e8985",
+   "kitSlot": "0x3339b2cd",
    "parts": [
     [
-     "weaponmod_shotgun_semiauto_sight_regular_01",
-     "slotid_weaponmod_shotgun_semiauto_sight"
+     "0x0e01b3bc",
+     "0x334cfbef"
     ],
     [
-     580944598,
-     "slotid_weaponmod_shotgun_semiauto_stock_short"
+     "0x267c1966",
+     "0xd3cae0dd"
     ],
     [
-     "weaponmod_shotgun_semiauto_bolt_regular_01",
-     "slotid_weaponmod_shotgun_semiauto_bolt"
+     "0x365d973a",
+     "0x88ff161c"
     ],
     [
-     "weaponmod_shotgun_semiauto_trigger_regular_01",
-     "slotid_weaponmod_shotgun_semiauto_trigger"
+     "0x3eeaa0f2",
+     "0x89a83161"
     ],
     [
-     "weaponmod_shotgun_semiauto_barrel_regular_03",
-     "slotid_weaponmod_shotgun_semiauto_barrel_short"
+     "0x449bb9d2",
+     "0xf169c2c6"
     ],
     [
-     "weaponmod_shotgun_semiauto_mag_short_01",
-     551716753
+     "0x517353fc",
+     "0x7debef7d"
     ],
     [
-     "weaponmod_shotgun_semiauto_follower_regular_01",
-     "slotid_weaponmod_shotgun_semiauto_follower"
+     "0x544ed262",
+     "0x57625c88"
     ],
     [
-     "weaponmod_shotgun_semiauto_forend_regular_01",
-     "slotid_weaponmod_shotgun_semiauto_forend"
+     "0xa140ad7e",
+     "0x38120d6d"
     ],
     [
-     "weaponmod_shotgun_semiauto_frame_regular_01",
-     "slotid_weaponmod_shotgun_semiauto_frame"
+     "0xc225ffb3",
+     "0x26d668e6"
     ]
    ],
-   "experimental": true
+   "experimental": true,
+   "label": "Fairview FF-50"
+  },
+  "weaponspec_sniper_hunter_adv": {
+   "kit": "0x11e019aa",
+   "kitSlot": "0xe865fab8",
+   "parts": [
+    [
+     "weaponmod_sniper_hunter_bolt_regular_01",
+     "0x65c4047b"
+    ],
+    [
+     "0xa18bc3b1",
+     "0x1c2a61e1"
+    ],
+    [
+     "weaponmod_sniper_hunter_barrel_regular_01",
+     "0x17e5a82d"
+    ],
+    [
+     "0xdfb3d1e8",
+     "0xb15a34ad"
+    ],
+    [
+     "0xed009058",
+     "0xc2922389"
+    ]
+   ],
+   "experimental": true,
+   "label": "Shrewsbury SMS-01"
+  },
+  "weaponspec_sniper_service_default": {
+   "kit": "0xa10ab209",
+   "kitSlot": "0xa09e1e6f",
+   "parts": [
+    [
+     "0x138c3d93",
+     "0xb4431906"
+    ],
+    [
+     "0x41559ec9",
+     "0x100cb60c"
+    ],
+    [
+     "0x5422752c",
+     "0x65f2f6a6"
+    ],
+    [
+     "0x917cb083",
+     "0xcbb11597"
+    ],
+    [
+     "0xa33f1243",
+     "0x31913486"
+    ],
+    [
+     "0xb01af741",
+     "0x12534970"
+    ],
+    [
+     "0xb378a065",
+     "0xceea7c88"
+    ],
+    [
+     "0xba61feee",
+     "0xc5670fd7"
+    ],
+    [
+     "0xdc1e3e4b",
+     "0x56270167"
+    ],
+    [
+     "0xfe38a51e",
+     "0x8aaa16cb"
+    ]
+   ],
+   "experimental": true,
+   "label": "Fairview FF-SR"
+  },
+  "weaponspec_special_flaregun_default": {
+   "kit": null,
+   "kitSlot": null,
+   "parts": [],
+   "experimental": true,
+   "label": ""
+  },
+  "weaponspec_special_stungun_default": {
+   "kit": null,
+   "kitSlot": null,
+   "parts": [],
+   "experimental": true,
+   "label": "Coil Shocker"
+  },
+  "weaponspec_tacrifle_marksman_adv": {
+   "kit": "weaponkit_tacrifle_marksman_adv_001",
+   "kitSlot": "slotid_weaponkit_tacrifle_marksman_adv",
+   "parts": [
+    [
+     "weaponmod_tacrifle_marksman_stock_modular_01",
+     "slotid_weaponmod_tacrifle_marksman_stock"
+    ],
+    [
+     "weaponmod_tacrifle_marksman_magazine_regular_01",
+     "slotid_weaponmod_tacrifle_marksman_magazine"
+    ],
+    [
+     "weaponmod_tacrifle_marksman_frame_modular_01",
+     "slotid_weaponmod_tacrifle_marksman_frame_adv"
+    ],
+    [
+     "weaponmod_tacrifle_marksman_pgrip_regular_01",
+     "slotid_weaponmod_tacrifle_marksman_pgrip"
+    ],
+    [
+     "weaponmod_tacrifle_marksman_hguard_modular_01",
+     "slotid_weaponmod_tacrifle_marksman_hguard_adv"
+    ],
+    [
+     "weaponmod_tacrifle_marksman_sight_regular_01",
+     "slotid_weaponmod_tacrifle_marksman_sight"
+    ],
+    [
+     "weaponmod_tacrifle_marksman_bolt_regular_01",
+     "slotid_weaponmod_tacrifle_marksman_bolt"
+    ],
+    [
+     "weaponmod_tacrifle_marksman_trigger_modular_01",
+     "slotid_weaponmod_tacrifle_marksman_trigger_adv"
+    ],
+    [
+     "weaponmod_tacrifle_marksman_muzzle_regular_01",
+     "slotid_weaponmod_tacrifle_marksman_muzzle"
+    ],
+    [
+     "weaponmod_tacrifle_marksman_barrel_regular_01",
+     "slotid_weaponmod_tacrifle_marksman_barrel"
+    ]
+   ],
+   "experimental": true,
+   "label": "Hillinger M306 TMR"
+  },
+  "weaponspec_pistol_polymer_auto": {
+   "kit": "0xc8a93ddc",
+   "kitSlot": "0x7e3a4ebe",
+   "parts": [
+    [
+     "0x14a423ce",
+     "0xb5bac46e"
+    ],
+    [
+     "weaponmod_pistol_polymer_barrel_regular_01",
+     "0xb580ddab"
+    ],
+    [
+     "weaponmod_pistol_polymer_slide_regular_01",
+     "0xac2fa8cb"
+    ],
+    [
+     "weaponmod_pistol_polymer_sight_regular_01",
+     "0xa22589b9"
+    ],
+    [
+     "weaponmod_pistol_polymer_trigger_regular_01",
+     "0x0a8f7d14"
+    ],
+    [
+     "0x73e9e610",
+     "0xf516f908"
+    ],
+    [
+     "weaponmod_pistol_polymer_frame_regular_01",
+     "0xcfe1986b"
+    ]
+   ],
+   "experimental": true,
+   "label": "Klose K17 MCD"
+  },
+  "weaponspec_smg_assault_default": {
+   "kit": "0xbd4cc99d",
+   "kitSlot": "0x240e43d6",
+   "parts": [
+    [
+     "0x01ce1635",
+     "0x126d51dc"
+    ],
+    [
+     "0x4fcd4837",
+     "0x0685733c"
+    ],
+    [
+     "0x52b9baa4",
+     "0x2b99cee9"
+    ],
+    [
+     "0x6c3bd892",
+     "0x611cbaf9"
+    ],
+    [
+     "0x76c78d85",
+     "0x11df8310"
+    ],
+    [
+     "0xb4a7d269",
+     "0xb738d1ce"
+    ],
+    [
+     "0xc4b8e144",
+     "0x6844819b"
+    ],
+    [
+     "0xfb877597",
+     "0xa57aa164"
+    ],
+    [
+     "0xfd54e5a5",
+     "0x6cb52305"
+    ]
+   ],
+   "experimental": true,
+   "label": "AdB PD-90"
+  },
+  "weaponspec_tacrifle_marksman_default": {
+   "kit": "0x388f0b4f",
+   "kitSlot": "0x79eacd20",
+   "parts": [
+    [
+     "0x18cfe777",
+     "0x130043f4"
+    ],
+    [
+     "0x23be111d",
+     "0xe1a080e9"
+    ],
+    [
+     "0x68a0ef81",
+     "0xf24cefbb"
+    ],
+    [
+     "0x99b53598",
+     "0xb0bd1888"
+    ],
+    [
+     "0xa1b8b575",
+     "0x505f0d2c"
+    ],
+    [
+     "0xa6729db2",
+     "0x4ca05bd2"
+    ],
+    [
+     "0xe060be6e",
+     "0x14e01e0c"
+    ],
+    [
+     "0xff4df941",
+     "0x03d6567c"
+    ]
+   ],
+   "experimental": true,
+   "label": "Hillinger M306"
+  },
+  "weaponspec_launched_grenade_default": {
+   "kit": "0x8a61ac9b",
+   "kitSlot": "0xdb6f4fa0",
+   "parts": [
+    [
+     "0x18f93dfd",
+     "0xb489b2c3"
+    ],
+    [
+     "0x60abd50d",
+     "0x742614ec"
+    ],
+    [
+     "0x904ae632",
+     "0xcdd44c6d"
+    ],
+    [
+     "0xe03724f3",
+     "0x20d21cdc"
+    ]
+   ],
+   "experimental": true,
+   "label": "Deever Tech GLR40"
+  },
+  "weaponspec_launched_rpg_default": {
+   "kit": "0xba673de7",
+   "kitSlot": "0xd0685340",
+   "parts": [],
+   "experimental": true,
+   "label": "Hauners H-AT"
   }
  },
  "unlockSections": [
@@ -4087,6 +5040,557 @@
    "id": "zenith_y_hotel",
    "label": "Zenith (Y Hotel)",
    "confirmed": false
+  }
+ ],
+ "finishes": [
+  {
+   "gun": "0x01b42dd9",
+   "gunName": "weaponspec_autorifle_assault_short",
+   "kit": "0xdae3171d",
+   "slot": "0x20cbedc5",
+   "label": "Little Cuba Hind",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x13a8dc79",
+   "gunName": "weaponspec_sniper_country_default",
+   "kit": "0x0369e5c7",
+   "slot": "0x6a05d6bc",
+   "label": "Fincredible Laird 350",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x13a8dc79",
+   "gunName": "weaponspec_sniper_country_default",
+   "kit": "0x50b817d4",
+   "slot": "0x6a05d6bc",
+   "label": "Hunter's Laird 350",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x13a8dc79",
+   "gunName": "weaponspec_sniper_country_default",
+   "kit": "0x9d587f85",
+   "slot": "0x6a05d6bc",
+   "label": "Mister Mangrove Laird 350",
+   "seen": true,
+   "gameWritten": true
+  },
+  {
+   "gun": "0x1cdd313e",
+   "gunName": "0x1cdd313e",
+   "kit": "0x1cdb2cbb",
+   "slot": "0xa4dbd8ca",
+   "label": "Vice City Heathen",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x1cdd313e",
+   "gunName": "0x1cdd313e",
+   "kit": "0x4cd636ac",
+   "slot": "0xa4dbd8ca",
+   "label": "Kingpin Heathen",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x241c85a2",
+   "gunName": "weaponspec_smg_micro_default",
+   "kit": "0x71500633",
+   "slot": "0xfe5d2084",
+   "label": "Roxy's W-10",
+   "seen": true,
+   "gameWritten": true
+  },
+  {
+   "gun": "0x241c85a2",
+   "gunName": "weaponspec_smg_micro_default",
+   "kit": "0x71ce2f14",
+   "slot": "0xfe5d2084",
+   "label": "Tyrone's W-10",
+   "seen": true,
+   "gameWritten": true
+  },
+  {
+   "gun": "0x241c85a2",
+   "gunName": "weaponspec_smg_micro_default",
+   "kit": "0x7334a196",
+   "slot": "0xfe5d2084",
+   "label": "Moneymaker W-10",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x241c85a2",
+   "gunName": "weaponspec_smg_micro_default",
+   "kit": "0x9b775a81",
+   "slot": "0xfe5d2084",
+   "label": "Bae-Luxe's W-10",
+   "seen": true,
+   "gameWritten": true
+  },
+  {
+   "gun": "0x298d4e30",
+   "gunName": "weaponspec_autorifle_carbine_default",
+   "kit": "0x2d4b3165",
+   "slot": "0x57d30765",
+   "label": "Raul's CQB 556",
+   "seen": true,
+   "gameWritten": true
+  },
+  {
+   "gun": "0x298d4e30",
+   "gunName": "weaponspec_autorifle_carbine_default",
+   "kit": "0x8af6ecb7",
+   "slot": "0x57d30765",
+   "label": "Raul's Heist 556",
+   "seen": true,
+   "gameWritten": true
+  },
+  {
+   "gun": "0x298d4e30",
+   "gunName": "weaponspec_autorifle_carbine_default",
+   "kit": "0x5f754aa1",
+   "slot": "0x57d30765",
+   "label": "Star Spangled 556",
+   "seen": false,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x29eb8ae0",
+   "gunName": "weaponspec_pistol_fiftycal_default",
+   "kit": "0x64572c77",
+   "slot": "0xe21f83c8",
+   "label": "Gil's Kalinga .50",
+   "seen": true,
+   "gameWritten": true
+  },
+  {
+   "gun": "0x2e40179c",
+   "gunName": "weaponspec_shotgun_semiauto_default",
+   "kit": "0xfe7650ac",
+   "slot": "0x8272885d",
+   "label": "Nitepower AZ1200",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x304358ed",
+   "gunName": "0x304358ed",
+   "kit": "0x85e61d93",
+   "slot": "0x0713fd51",
+   "label": "0x85e61d93",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x362c337e",
+   "gunName": "weaponspec_pistol_military_default",
+   "kit": "0x026f10c5",
+   "slot": "0x8fc3c407",
+   "label": "Sand Storm ES9",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x362c337e",
+   "gunName": "weaponspec_pistol_military_default",
+   "kit": "0x599a84fe",
+   "slot": "0x8fc3c407",
+   "label": "Duval Signature ES9",
+   "seen": true,
+   "gameWritten": true
+  },
+  {
+   "gun": "0x3a7f4de1",
+   "gunName": "weaponspec_shotgun_sbs_default",
+   "kit": "0x80cdcb78",
+   "slot": "0xf21bd861",
+   "label": "Darknite Drifter",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x3b209582",
+   "gunName": "weaponspec_smg_tactical_default",
+   "kit": "0x0bfab262",
+   "slot": "0x7ac9b65d",
+   "label": "Eris Fresh DSG",
+   "seen": true,
+   "gameWritten": true
+  },
+  {
+   "gun": "0x3b209582",
+   "gunName": "weaponspec_smg_tactical_default",
+   "kit": "0x21c5830f",
+   "slot": "0x7ac9b65d",
+   "label": "Pocketblast DSG",
+   "seen": false,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x3db03763",
+   "gunName": "weaponspec_sniper_hunter_default",
+   "kit": "0xf2abae5d",
+   "slot": "0xe6700882",
+   "label": "Killtelligence SM-69",
+   "seen": true,
+   "gameWritten": true
+  },
+  {
+   "gun": "0x3db03763",
+   "gunName": "weaponspec_sniper_hunter_default",
+   "kit": "0x1d0118bb",
+   "slot": "0xe6700882",
+   "label": "Firebreak SM-69",
+   "seen": false,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x40c2bfb8",
+   "gunName": "weaponspec_revolver_compact_default",
+   "kit": "0x3761eb13",
+   "slot": "0xa87ea342",
+   "label": "Iron & Oak WCR1",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x42a2194a",
+   "gunName": "weaponspec_smg_combatpdw_default",
+   "kit": "0x53371ed1",
+   "slot": "0xda649db4",
+   "label": "Dazzler DW-9",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x42a2194a",
+   "gunName": "weaponspec_smg_combatpdw_default",
+   "kit": "0x879291fc",
+   "slot": "0xda649db4",
+   "label": "Furry DW-9",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x5875b5dc",
+   "gunName": "weaponspec_pistol_polymer_default",
+   "kit": "0x64c5a615",
+   "slot": "0xbe0ca251",
+   "label": "Nite Raptor K17",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x5875b5dc",
+   "gunName": "weaponspec_pistol_polymer_default",
+   "kit": "0x818f19bc",
+   "slot": "0xbe0ca251",
+   "label": "Caminos Signature K17",
+   "seen": true,
+   "gameWritten": true
+  },
+  {
+   "gun": "0x5875b5dc",
+   "gunName": "weaponspec_pistol_polymer_default",
+   "kit": "0x520e3438",
+   "slot": "0xbe0ca251",
+   "label": "DWNPLY's K17",
+   "seen": false,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x5dd5e66d",
+   "gunName": "weaponspec_autorifle_assault_default",
+   "kit": "0x2c65966e",
+   "slot": "0x055baf0c",
+   "label": "Pete's KZ-59",
+   "seen": true,
+   "gameWritten": true
+  },
+  {
+   "gun": "0x5dd5e66d",
+   "gunName": "weaponspec_autorifle_assault_default",
+   "kit": "0x619a96e0",
+   "slot": "0x055baf0c",
+   "label": "Nightmare KZ-59",
+   "seen": false,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x5ea6e528",
+   "gunName": "weaponspec_smg_heavy_default",
+   "kit": "0x0a9f3c6b",
+   "slot": "0x7fd4b26a",
+   "label": "Spangled Vatra",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x5ea6e528",
+   "gunName": "weaponspec_smg_heavy_default",
+   "kit": "0x7ac01354",
+   "slot": "0x7fd4b26a",
+   "label": "Chronic Vatra",
+   "seen": true,
+   "gameWritten": true
+  },
+  {
+   "gun": "0x63701876",
+   "gunName": "weaponspec_pistol_service_default",
+   "kit": "0x0094be96",
+   "slot": "0x5ea59a44",
+   "label": "The Silver 1922",
+   "seen": false,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x63701876",
+   "gunName": "weaponspec_pistol_service_default",
+   "kit": "0x70c4d65d",
+   "slot": "0x5ea59a44",
+   "label": "Raul's 1922",
+   "seen": false,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x63701876",
+   "gunName": "weaponspec_pistol_service_default",
+   "kit": "0x95587c52",
+   "slot": "0x5ea59a44",
+   "label": "Monty's 1922",
+   "seen": false,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x63701876",
+   "gunName": "weaponspec_pistol_service_default",
+   "kit": "0xda248785",
+   "slot": "0x5ea59a44",
+   "label": "Brian's 1922",
+   "seen": false,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x63900e61",
+   "gunName": "weaponspec_revolver_magnum_default",
+   "kit": "0x1fff4d15",
+   "slot": "0x31f89f84",
+   "label": "Honky Tonk Mustang .357",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x6ee185ac",
+   "gunName": "weaponspec_shotgun_double_default",
+   "kit": "0xd93f5080",
+   "slot": "0x9f690bd6",
+   "label": "Woodhatch Longshot",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x73c0e6bd",
+   "gunName": "weaponspec_shotgun_pumpaction_short",
+   "kit": "0x6dbbea37",
+   "slot": "0x04603bfb",
+   "label": "Basher Gorse 425",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x77080f3e",
+   "gunName": "weaponspec_tacrifle_hunting_default",
+   "kit": "0x6980d289",
+   "slot": "0x6afffcd6",
+   "label": "Shack Attack W-14",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x817f229b",
+   "gunName": "weaponspec_smg_machine_default",
+   "kit": "0x4c727943",
+   "slot": "0x9aaba63a",
+   "label": "Neon Sunset Type 9",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x8a47693c",
+   "gunName": "0x8a47693c",
+   "kit": "0xec552a26",
+   "slot": "0x6d6a06cf",
+   "label": "Hellspawn Comshot 12",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x9b877501",
+   "gunName": "weaponspec_smg_compact_default",
+   "kit": "0xe0fb4976",
+   "slot": "0xa67d2c84",
+   "label": "Midlife Crisis VF5",
+   "seen": false,
+   "gameWritten": false
+  },
+  {
+   "gun": "0x9fcad864",
+   "gunName": "weaponspec_pistol_tactical_default",
+   "kit": "0x20f85842",
+   "slot": "0x8f9ed57c",
+   "label": "Rogue Alpha DRX",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0xa0f6d6a7",
+   "gunName": "weaponspec_pistol_civilian_default",
+   "kit": "0x3a6bbcfc",
+   "slot": "0xf9c2df2e",
+   "label": "Mahi Nipper .38",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0xa0f6d6a7",
+   "gunName": "weaponspec_pistol_civilian_default",
+   "kit": "0xf71dd6de",
+   "slot": "0xf9c2df2e",
+   "label": "Low Point Nipper .38",
+   "seen": false,
+   "gameWritten": false
+  },
+  {
+   "gun": "0xa4c51aae",
+   "gunName": "weaponspec_shotgun_combat_default",
+   "kit": "0x0d6f81ae",
+   "slot": "0x2026ebbb",
+   "label": "Hostile Super400",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0xa4c51aae",
+   "gunName": "weaponspec_shotgun_combat_default",
+   "kit": "0x4024a027",
+   "slot": "0x2026ebbb",
+   "label": "Bruiser Super400",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0xa856495a",
+   "gunName": "weaponspec_melee_bat_metal",
+   "kit": "0x65761b58",
+   "slot": "0x733bbff2",
+   "label": "Bae-Luxe's Bat",
+   "seen": true,
+   "gameWritten": true
+  },
+  {
+   "gun": "0xb0942fb7",
+   "gunName": "weaponspec_revolver_civilian_default",
+   "kit": "0xd6587a06",
+   "slot": "0x27608c92",
+   "label": "Donnie's H&L .38",
+   "seen": true,
+   "gameWritten": true
+  },
+  {
+   "gun": "0xb0942fb7",
+   "gunName": "weaponspec_revolver_civilian_default",
+   "kit": "0xe7a27cdf",
+   "slot": "0x27608c92",
+   "label": "Jack Sheepe H&L .38",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0xc4e9d4ed",
+   "gunName": "0xc4e9d4ed",
+   "kit": "0x9ba43839",
+   "slot": "0xe865fab8",
+   "label": "Gun Nut SMS-01",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0xdd26fa33",
+   "gunName": "weaponspec_shotgun_double_short",
+   "kit": "0xe6e3a4e2",
+   "slot": "0xab6e01bd",
+   "label": "Final Chapter Shortstraw",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0xe685e32f",
+   "gunName": "weaponspec_tacrifle_carbine_default",
+   "kit": "0x0616263a",
+   "slot": "0x96fac192",
+   "label": "Mossy Mediator",
+   "seen": true,
+   "gameWritten": false
+  },
+  {
+   "gun": "0xf238661c",
+   "gunName": "weaponspec_shotgun_pumpaction_default",
+   "kit": "0xfc3c459d",
+   "slot": "0x8840974a",
+   "label": "Watcher Pro Moreland 850",
+   "seen": false,
+   "gameWritten": false
+  },
+  {
+   "gun": "0xf2fb85f4",
+   "gunName": "weaponspec_heavy_gpmg_default",
+   "kit": "0x9c1bf672",
+   "slot": "0x44fdad6b",
+   "label": "Francisco's LMG 6",
+   "seen": true,
+   "gameWritten": true
+  },
+  {
+   "gun": "0xf2fb85f4",
+   "gunName": "weaponspec_heavy_gpmg_default",
+   "kit": "0x0dcc553c",
+   "slot": "0x44fdad6b",
+   "label": "Mercenary LMG 6",
+   "seen": false,
+   "gameWritten": false
+  },
+  {
+   "gun": "0xf6a49c8c",
+   "gunName": "weaponspec_shotgun_sbs_short",
+   "kit": "0xd7979f08",
+   "slot": "0xb0516924",
+   "label": "Marabunta Grande Hobo",
+   "seen": true,
+   "gameWritten": true
+  },
+  {
+   "gun": "0xf6a49c8c",
+   "gunName": "weaponspec_shotgun_sbs_short",
+   "kit": "0x8be3aa44",
+   "slot": "0xb0516924",
+   "label": "Backdoor Hobo",
+   "seen": false,
+   "gameWritten": false
+  },
+  {
+   "gun": "0xf6f083a9",
+   "gunName": "0xf6f083a9",
+   "kit": "0x811509a3",
+   "slot": "0x3339b2cd",
+   "label": "Island Poacher FF-50",
+   "seen": true,
+   "gameWritten": false
   }
  ]
 }

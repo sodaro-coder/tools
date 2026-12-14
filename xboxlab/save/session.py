@@ -198,6 +198,13 @@ class SaveSession:
         out["gyms"] = arsenal.gyms_view(self.doc)
         return out
 
+    def add_finishes(self, character: int, kits: list[str]) -> dict:
+        snapshot = self._snapshot()
+        added = arsenal.add_finishes(self.doc, character, kits)
+        if added:
+            self._record("Finishes", f"{('Lucia', 'Jason')[character]} got {len(added)} finishes", snapshot)
+        return {"added": added}
+
     def add_gyms(self, ids: list[str]) -> dict:
         snapshot = self._snapshot()
         added = arsenal.add_gyms(self.doc, ids)
