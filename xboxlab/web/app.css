@@ -312,3 +312,7 @@ pre.code { background: rgba(5, 8, 12, .7); border: 1px solid var(--line); border
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* garage and other editor dialogs */
+div.field { display: grid; gap: 6px; font-size: 13px; color: var(--ink-2); margin-bottom: 12px; }
+div.field > label { font-size: 13px; }

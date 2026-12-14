@@ -20,15 +20,18 @@ def test_keys() -> SaveKeys:
 
 def stats_section() -> bytes:
     bases = [joaat("moneyownednowpocket"), joaat("moneyownednow"), joaat("accuracy"), joaat("moneyownednowbank"),
-             joaat("moneyownednowsavings"), 0x0F4A0603, joaat("gymmembershipowned")]
+             joaat("moneyownednowsavings"), 0x0F4A0603, joaat("gymmembershipowned"), joaat("ownednow"),
+             joaat("propertiesowned")]
     owners = [0x1, 0x2, 0x3]
     body = {
-        "$0x97232209": {"$0x92f37a48": [0, 0, 1, 1, 3, 4], "$0x4d20ff5b": [0, 0, 0, 0, 0, 0],
-                        "$0x46be9d78": [1, 2, 1, 2, 1, 1], "$0x450ce2f0": [1500, 300, 6500, 900, 5000, 2000]},
+        "$0x97232209": {"$0x92f37a48": [0, 0, 1, 1, 3, 4, 8], "$0x4d20ff5b": [0, 0, 0, 0, 0, 0, 0],
+                        "$0x46be9d78": [1, 2, 1, 2, 1, 1, 0], "$0x450ce2f0": [1500, 300, 6500, 900, 5000, 2000, 1]},
         "$0x0d49085d": {"$0x92f37a48": [2], "$0x4d20ff5b": [0], "$0x46be9d78": [1], "$0x450ce2f0": ["@F1@"]},
         "$0x456ae73c": {"$0x92f37a48": [6], "$0x4d20ff5b": [0], "$0x46be9d78": [0], "$0x450ce2f0": [1]},
-        "$0x77096582": {"$0x92f37a48": [5, 5], "$0x4d20ff5b": [1, 2], "$0x46be9d78": [0, 0], "$0x450ce2f0": [False, True]},
-        "$0x50983a95": bases, "$0x592f1d24": [0, joaat("region_vicecity"), joaat("region_capri")], "$0xe93457ea": owners,
+        "$0x77096582": {"$0x92f37a48": [5, 5, 7, 7], "$0x4d20ff5b": [1, 2, 3, 4], "$0x46be9d78": [0, 0, 0, 0],
+                        "$0x450ce2f0": [False, True, True, False]},
+        "$0x50983a95": bases, "$0x592f1d24": [0, joaat("region_vicecity"), joaat("region_capri"), joaat("akane_base_spec"),
+                                              joaat("aleutian_base_spec")], "$0xe93457ea": owners,
     }
     text = json.dumps({CODE: {"$0x0635cbd9": body}}, separators=(",", ":"))
     return text.replace('"@F1@"', "32.670002").encode()
@@ -40,7 +43,9 @@ def inventory_section() -> bytes:
     W = ("$0xb4bfeab1", "$0xc5730137", "$0xbe8e255c", "$0x12ae4287", "$0xe3fead7a", "$0x63b44f39", "$0x4b22373a",
          "$0xc0251e62", "$0x73d707b5", "$0xce559722", "$0x37cd3fc1", "$0xc84eb3e9", "$0x0882cd47", "$0x590ad213")
     M = W[:6]
-    BOOLS = {"$0x63b44f39", "$0xc84eb3e9", "$0x0882cd47", "$0x590ad213"}
+    V = M + ("$0x3ac987de", "$0xc63eb2eb", "$0x851442d9", "$0xb3d46c50", "$0xa5a2cfed", "$0xd65b1f97", "$0x28ce0fff",
+             "$0xfb1eff6a", "$0xb4ca9f4d", "$0xa0481ea1", "$0xcba9e511", "$0x953769aa", "$0x6a775761")
+    BOOLS = {"$0x63b44f39", "$0xc84eb3e9", "$0x0882cd47", "$0x590ad213", "$0x953769aa"}
 
     def columns(cols, rows):
         out = {}
@@ -76,19 +81,32 @@ def inventory_section() -> bytes:
                 (base + 40, root, joaat("property_storage"), joaat("slotid_storage"), 1, False),
                 (base + 41, base + 40, 0xF03AF3B9, joaat("slotid_currency_cash_container"), 1, False),
                 (base + 42, base + 41, joaat("currency_cash"), joaat("slotid_currency_cash_20000"), 700, False),
+                # one owned garage property (garage_02 in its container) and the edition car storage
+                (base + 50, base + 40, GARAGE_PROPERTY, joaat("slotid_property"), 1, False),
+                (base + 51, base + 50, 0x6DBB8EDF, joaat("slotid_garage_container"), 1, False),
+                (base + 52, base + 51, joaat("garage_02"), joaat("slotid_garage"), 1, False),
+                (base + 45, root, joaat("vehicle_storage_exclusive"), joaat("slotid_storage"), 1, False),
+                # the parked car's trunk and its tracker
+                (base + 61, base + 60, joaat("vehicle_trunk_storage_2"), joaat("slotid_trunk"), 1, False),
+                (base + 62, base + 60, 0x2650B00F, joaat("slotid_vmod_akane_base_tracker"), 1, False),
             ]
         knife = joaat("weaponspec_melee_knife_default")
         weapons = [(base + 7, base + 2, knife, joaat("slotid_owned_weapons_0"), 1, False, 0, 0xFFFFFFFF, 0, 0,
                     0xC0000002 + n, True, True, False)]
         character = [(root, root, joaat("character"), joaat(f"slotid_character_{n}"), 1, False)]
-        lists = [main, [], weapons, [], character]
+        vehicles = []
+        if bank:
+            vehicles = [(base + 60, base + 52, CAR_ITEM, joaat("slotid_vehicle_0"), 1, False, 0,
+                         _s32(joaat("slotid_vehicle_0")), 0x1234, 0, 0, CAR_RECORD, 32, 0, _s32(GARAGE_PROPERTY), 0, 0,
+                         True, 0)]
+        lists = [main, vehicles, weapons, [], character]
         parents = sorted({r[1] for rows in lists for r in rows})
         out = {"$0x3e226822": 0xC0000002 + n}
         keys = ("$0xfc8f2620", "$0x6ebbccb1", "$0xc500ddf4", "$0x9098d12e", "$0x1085013f")
         items = []
         for li, (key, rows) in enumerate(zip(keys, lists), 1):
             rows = [(r[0], parents.index(r[1])) + tuple(r[2:]) for r in rows]
-            out[key] = columns(W if li == 3 else M, rows)
+            out[key] = columns(W if li == 3 else V if li == 2 else M, rows)
             items += [(pos << 4) | li for pos in range(len(rows))]
         out["$0xd558e4da"] = {"$content": "u64", "$data": parents}
         out["$0xabb1e011"] = {"$content": "u32", "$data": items}
@@ -124,28 +142,50 @@ def ledger_section() -> bytes:
     return json.dumps({"$0x24d043f2": {"$0x6296c122": {"$0x45a134ec": book}}}, separators=(",", ":")).encode()
 
 
+GARAGE_PROPERTY = 0x72254FB4
+CAR_RECORD = 0x0BADCAFE
+CAR_ITEM = 0x83E6FB1E  # akane
+TRACKER_WORD = 0xBCD8A25F
+
+
+def _s32(v: int) -> int:
+    v &= 0xFFFFFFFF
+    return v - (1 << 32) if v & 0x80000000 else v
+
+
+def car_words() -> list[int]:
+    from pathlib import Path as _Path
+    data = json.loads((_Path(__file__).resolve().parents[1] / "xboxlab" / "data" / "garage.json").read_text())
+    b = data["builds"]["8777ee43"]
+    words = [int(b["parts"][i:i + 8], 16) for i in range(0, len(b["parts"]), 8)]
+    return [w for w in words if w != 0x41C9FAC3] + [TRACKER_WORD]
+
+
+def vehicles_section() -> bytes:
+    """The vehicle records (section 0x7e56d644): one garage-form record for the parked Akane, with a tracker."""
+    from xboxlab.save import records
+    rec = records.build(0xBCB17D6C, 0x8777EE43, car_words(), records.plate_bytes("SYN  123"), 0x4242, 2)
+    token = records.token(CAR_RECORD, rec.to_bytes())
+    return ('{"%s":{"$0x7e56d644":{"$0x74b31be3":[%s]}}}' % (CODE, token)).encode()
+
+
 def other_section() -> bytes:
     return json.dumps({"$0x12345678": {"$0x9abcdef0": True, "$0x0bad0bad": [1, 2, 3]}}, separators=(",", ":")).encode()
 
 
 def jsav() -> bytes:
-    sections = [(0x0635CBD9, stats_section()), (0xD3F59A5E, inventory_section()), (0x6DF5D2CF, unlock_section()),
-                (0x6AC593CA, fog_section()), (0x12345678, other_section()), (0x6296C122, ledger_section())]
-    count = len(sections)
-    head = bytearray(b"JSAV" + struct.pack("<3I", 3, 4, 2) + bytes(20 * count))
-    head += b'{"CodeSaveBlocks":['
+    code = [(0x0635CBD9, stats_section()), (0xD3F59A5E, inventory_section()), (0x6DF5D2CF, unlock_section()),
+            (0x6AC593CA, fog_section()), (0x7E56D644, vehicles_section())]
+    script = [(0x12345678, other_section()), (0x6296C122, ledger_section())]
+    count = len(code) + len(script)
+    body = bytearray(b"JSAV" + struct.pack("<3I", 3, len(code), len(script)) + bytes(20 * count))
+    body += b'{"CodeSaveBlocks":['
     entries = []
-    body = bytearray(head)
-    for i, (h, text) in enumerate(sections):
-        entries.append((h, 1, 0, len(body), len(text)))
-        body += text
-        if i in (0, 1, 2):
-            body += b","
-        elif i == 3:
-            body += b'],"ScriptSaveBlocks":['
-        elif i == 4:
-            body += b","
-    body += b"]}"
+    for group, (blocks, closing) in enumerate(((code, b'],"ScriptSaveBlocks":['), (script, b"]}"))):
+        for i, (h, text) in enumerate(blocks):
+            entries.append((h, 1, 0, len(body), len(text)))
+            body += text
+            body += b"," if i < len(blocks) - 1 else closing
     for i, e in enumerate(entries):
         struct.pack_into("<5I", body, 16 + 20 * i, *e)
     body += bytes(2 + (-(len(body) + 2)) % 16)

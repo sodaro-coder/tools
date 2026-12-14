@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.0 — Garage, cars and properties
+
+- New Garage tab. See every car (where it's parked, plate, trunk, paint, trackers, condition) against the 40-vehicle limit.
+- Add cars into free garage spots: the factory spec of 214 models, 55 standout vehicles, 40 police and emergency looks, or a copy of one you own. Each comes with its parts record, plate, wear and trunk rows, never a tracker, and is marked owned.
+- Edition cars (Ultimate Edition Dominator Buggy, Vintage '55 Stanier; GTA+ Elegy experimental) in the form the game delivers.
+- Garages and properties: 39 properties with their garages and parking, unlock state and the properties-owned stat.
+- Change a parked car: plate, take out trackers, trunk size, paint finish, and a car editor for every mod slot (bodywork, rims, liveries, plates, tints, transmission, boost and more).
+- Repair, refuel and clean a car out in the world (experimental).
+- Share codes (`STUMF1-…`) to copy a car between saves.
+- The batched writer can now change and remove rows and edit other sections, still verified and undoable as one change.
+- NOTICE.md lists every bundled data source and licence; docs/GARAGE.md explains the layout.
+
 ## 1.4.0 — World, cheats, consumables and finishes
 
 - Consumables: fill or set every game-written consumable to its carry limit (Arsenal tab).

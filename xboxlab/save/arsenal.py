@@ -126,41 +126,128 @@ class InventoryView:
 
 
 class _Writer:
-    """Appends to one inventory's columns in place."""
+    """Every STUMF edit goes through one of these: a batch of planned changes, written in one pass and then checked.
 
-    def __init__(self, view: InventoryView) -> None:
-        self.view, self.doc, self.index, self.character = view, view.doc, view.index, view.character
-        self.base = [CODE_BLOCK, f"$0x{SEC_INVENTORY:08x}", K_INVS, view.character]
-        self.parents = list(view.parents)
-        self.next_guid = view.next_guid
-        self.lengths = {li: sum(1 for r in view.rows if r["list"] == li) for li in range(1, 6)}
+    Inventory edits (one protagonist's inventory): add_row appends a row to every column of its list, its Items entry
+    and any new parent; set_column changes one value of an existing row; remove_rows takes rows out (their columns,
+    their Items entries, renumbering what follows, and any parent entry only they used). Other sections: append adds a
+    value to the end of an array, set replaces one value. Nothing reaches the save until flush(), which applies every
+    queued change from the end of each section backwards so no change moves another. verify() flushes and checks the
+    result: every touched section still parses, and the inventory is exactly the old one plus the added rows, less the
+    removed ones, with the planned values changed. Callers snapshot first and restore on any error, so a failed check
+    leaves the save as it was.
+    """
+
+    def __init__(self, view: InventoryView | None, doc: JsavDocument | None = None) -> None:
+        self.view = view
+        self.doc = view.doc if view is not None else doc
+        if self.doc is None:
+            raise ValueError("A writer needs a save.")
+        self.index = view.index if view is not None else None
+        self.character = view.character if view is not None else None
+        self.base = [CODE_BLOCK, f"$0x{SEC_INVENTORY:08x}", K_INVS, view.character] if view is not None else []
         self.added: list[tuple] = []
+        self.removed: list[tuple] = []
+        self.changed: list[tuple[tuple, tuple]] = []
         self.positions: dict[int, tuple[int, int]] = {}
         self.pending: dict[tuple, list[str]] = {}
+        self.sets: dict[tuple, str] = {}
         self.history: list[int] = []
+        self.touched: set[int] = set()
+        if view is not None:
+            self._load(view)
+
+    def _load(self, view: InventoryView) -> None:
+        self.view = view
+        self.parents = list(view.parents)
+        self.next_guid = max(view.next_guid, getattr(self, "next_guid", 0))
+        self.lengths = {li: sum(1 for r in view.rows if r["list"] == li) for li in range(1, 6)}
+        self.rows = {r["guid"]: r for r in view.rows}
+        for r in view.rows:
+            self.positions[r["guid"]] = (r["list"], r["pos"])
+
+    # ------------------------------------------------------------------ queueing
+    def section(self, section: int) -> int:
+        """A section's index from its hash (or an index already)."""
+        if 0 <= section < len(self.doc.sections) and section < 0x10000:
+            return section
+        return self.doc.index_of(section)
 
     def _append(self, path: list, token: str) -> None:
-        """Queue a value for the end of an array; flush() writes every queued value in one pass."""
-        self.pending.setdefault(tuple(path), []).append(token)
+        """Queue a value for the end of an inventory array; flush() writes every queued value in one pass."""
+        self.pending.setdefault((self.index, tuple(path)), []).append(token)
 
+    def append(self, section: int, path: list, token: str) -> None:
+        self.pending.setdefault((self.section(section), tuple(path)), []).append(token)
+
+    def set(self, section: int, path: list, token: str) -> None:
+        """Queue a replacement for the value at path (a JSON token: a number, true/false, a string or an object)."""
+        self.sets[(self.section(section), tuple(path))] = token
+
+    def set_column(self, guid: int, column: str, value: Any) -> None:
+        """Change one column value of an existing inventory row."""
+        if guid not in self.rows:
+            raise EditError("stale_item", "That item isn't in this inventory any more.")
+        row = self.rows[guid]
+        li, pos = row["list"], row["pos"]
+        token = ("true" if value else "false") if isinstance(value, bool) else str(value)
+        self.set(self.index, self.base + [LISTS[li - 1], column, pos], token)
+        old = (li, guid, row["parent_guid"], row["item"], row["slot"], row["qty"])
+        new = list(old)
+        if column == I:
+            new[3] = int(value) & M32
+        elif column == S:
+            new[4] = int(value) & M32
+        elif column == Q:
+            new[5] = int(value)
+        if tuple(new) != old:
+            self.changed.append((old, tuple(new)))
+            row.update(item=new[3], slot=new[4], qty=new[5])
+
+    # ------------------------------------------------------------------ writing
     def flush(self) -> None:
-        if not self.pending and not self.history:
+        if not self.pending and not self.sets and not self.history:
             return
-        text = self.doc.text(self.index)
-        spans = []
-        for path, tokens in self.pending.items():
-            path = list(path)
-            start, end = locate(text, path)
-            if text[start] == "{":
-                start, end = locate(text, path + ["$data"])
-            spans.append((start, end, tokens))
-        spans.sort(key=lambda x: x[1], reverse=True)
-        for start, end, tokens in spans:
-            empty = text[start + 1:end - 1].strip() == ""
-            text = text[:end - 1] + ("" if empty else ",") + ",".join(tokens) + text[end - 1:]
-        self.doc.sections[self.index].text = text.encode("utf-8")
-        self.doc.dirty.add(self.index)
-        self.pending = {}
+        by_section: dict[int, list] = {}
+        for (sec, path), tokens in self.pending.items():
+            by_section.setdefault(sec, []).append(("append", list(path), tokens))
+        for (sec, path), token in self.sets.items():
+            by_section.setdefault(sec, []).append(("set", list(path), token))
+        for sec, ops in by_section.items():
+            text = self.doc.text(sec)
+            cache: dict[tuple, list[tuple[int, int]]] = {}
+            edits = []
+            for kind, path, payload in ops:
+                if kind == "append":
+                    start, end = _array_span(text, path)
+                    edits.append((end - 1, end - 1, payload, text[start + 1:end - 1].strip() == ""))
+                else:
+                    if path and isinstance(path[-1], int):
+                        key = tuple(path[:-1])
+                        if key not in cache:
+                            a0, _ = _array_span(text, path[:-1])
+                            cache[key] = _element_spans(text, a0)
+                        spans = cache[key]
+                        if not 0 <= path[-1] < len(spans):
+                            raise EditError("path_missing", "A value STUMF planned to change isn't there.")
+                        s0, e0 = spans[path[-1]]
+                    else:
+                        s0, e0 = locate(text, path)
+                    edits.append((s0, e0, payload, None))
+            edits.sort(key=lambda e: (e[0], e[1]), reverse=True)
+            last = None
+            for s0, e0, payload, empty in edits:
+                if last is not None and e0 > last:
+                    raise EditError("verify_failed", "Two planned changes overlap.")
+                if empty is None:
+                    text = text[:s0] + payload + text[e0:]
+                else:
+                    text = text[:s0] + ("" if empty else ",") + ",".join(payload) + text[s0:]
+                last = s0
+            self.doc.sections[sec].text = text.encode("utf-8")
+            self.doc.dirty.add(sec)
+            self.touched.add(sec)
+        self.pending, self.sets = {}, {}
         history, self.history = self.history, []
         for item in sorted(set(history)):
             self._write_history(item)
@@ -193,7 +280,9 @@ class _Writer:
             new = text[:insert_at] + token + "," + text[insert_at:]
         self.doc.sections[self.index].text = new.encode("utf-8")
         self.doc.dirty.add(self.index)
+        self.touched.add(self.index)
 
+    # ------------------------------------------------------------------ inventory rows
     def parent_index(self, guid: int) -> int:
         if guid in self.parents:
             return self.parents.index(guid)
@@ -208,6 +297,8 @@ class _Writer:
         parent = self.parent_index(parent_guid)
         values = {G: guid, P: parent, I: item, S: slot, Q: qty, F: flag, **(extra or {})}
         for column in self.view.columns[li]:
+            if column not in values:
+                raise EditError("inventory_layout", "This save's inventory has a column STUMF doesn't know how to fill.")
             value = values[column]
             token = ("true" if value else "false") if isinstance(value, bool) else str(value)
             self._append(self.base + [LISTS[li - 1], column], token)
@@ -216,15 +307,122 @@ class _Writer:
         self.positions[guid] = (li, pos)
         self._append(self.base + [K_ITEMS], str((pos << 4) | li))
         self.added.append((li, guid, parent_guid, item & M32, slot & M32, qty))
+        self.rows[guid] = {"list": li, "pos": pos, "guid": guid, "parent_guid": parent_guid, "item": item & M32,
+                           "slot": slot & M32, "qty": qty}
         return guid
+
+    def remove_rows(self, guids: list[int]) -> None:
+        """Take rows out of the inventory now (queued changes are written first). Their Items entries go and the
+        entries after them are renumbered; a parent entry that only the removed rows used goes too, and the parent
+        indexes after it move down. Every other value keeps the text the game wrote."""
+        gone = set(guids)
+        if not gone:
+            return
+        if any(g not in self.rows for g in gone):
+            raise EditError("stale_item", "That item isn't in this inventory any more.")
+        if any(r["parent_guid"] in gone and r["guid"] not in gone for r in self.rows.values()):
+            raise EditError("bad_request", "STUMF only removes an item together with everything held under it.")
+        self.flush()
+        view = InventoryView(self.doc, self.character)
+        text = self.doc.text(self.index)
+        drop = {li: sorted(r["pos"] for r in view.rows if r["guid"] in gone and r["list"] == li) for li in range(1, 6)}
+        still = {r["parent_guid"] for r in view.rows if r["guid"] not in gone}
+        dropped_parents = [i for i, g in enumerate(view.parents) if g not in still and any(
+            r["parent_guid"] == g for r in view.rows if r["guid"] in gone)]
+        new_parent_index = {}
+        k = 0
+        for i in range(len(view.parents)):
+            if i in dropped_parents:
+                continue
+            new_parent_index[i] = k
+            k += 1
+
+        def shift(pos: int, li: int) -> int:
+            return pos - sum(1 for d in drop[li] if d < pos)
+
+        replacements = []
+        for li in range(1, 6):
+            for column in view.columns[li]:
+                path = self.base + [LISTS[li - 1], column]
+                a0, a1 = _array_span(text, path)
+                spans = _element_spans(text, a0)
+                keep = [p for p in range(len(spans)) if p not in set(drop[li])]
+                if column == P:
+                    tokens = [str(new_parent_index[int(text[spans[p][0]:spans[p][1]])]) for p in keep]
+                else:
+                    tokens = [text[spans[p][0]:spans[p][1]] for p in keep]
+                if len(keep) != len(spans) or column == P and dropped_parents:
+                    replacements.append((a0, a1, "[" + ",".join(tokens) + "]"))
+        a0, a1 = _array_span(text, self.base + [K_ITEMS])
+        removed_codes = {(p << 4) | li for li in range(1, 6) for p in drop[li]}
+        items = [v for v in view.items if v not in removed_codes]
+        items = [(shift(v >> 4, v & 15) << 4) | (v & 15) for v in items]
+        replacements.append((a0, a1, "[" + ",".join(str(v) for v in items) + "]"))
+        if dropped_parents:
+            a0, a1 = _array_span(text, self.base + [K_PARENTS])
+            spans = _element_spans(text, a0)
+            tokens = [text[s0:e0] for i, (s0, e0) in enumerate(spans) if i not in dropped_parents]
+            replacements.append((a0, a1, "[" + ",".join(tokens) + "]"))
+        replacements.sort(reverse=True)
+        for a0, a1, token in replacements:
+            text = text[:a0] + token + text[a1:]
+        self.doc.sections[self.index].text = text.encode("utf-8")
+        self.doc.dirty.add(self.index)
+        self.touched.add(self.index)
+        for r in view.rows:
+            if r["guid"] in gone:
+                self.removed.append((r["list"], r["guid"], r["parent_guid"], r["item"], r["slot"], r["qty"]))
+        self.added = [a for a in self.added if a[1] not in gone]
+        self._load(InventoryView(self.doc, self.character))
+        for g in gone:
+            self.positions.pop(g, None)
+
+    def verify(self, before: InventoryView | None = None) -> None:
+        self.flush()
+        for sec in self.touched:
+            try:
+                json.loads(self.doc.text(sec))
+            except ValueError:
+                raise EditError("verify_failed", "An edit left a section STUMF can't read back.") from None
+        if before is None:
+            return
+        after = InventoryView(self.doc, self.character)
+        expected = before.signature() + Counter(self.added)
+        expected.subtract(Counter(self.removed))
+        for old, new in self.changed:
+            if expected[old] > 0:
+                expected[old] -= 1
+                expected[new] += 1
+        expected = +expected
+        if after.signature() != expected:
+            raise EditError("verify_failed", "The inventory didn't come out as planned, so nothing was changed.")
+
+
+def _array_span(text: str, path: list) -> tuple[int, int]:
+    """The span of the array at path, looking inside a {"$content": ..., "$data": [...]} wrapper."""
+    start, end = locate(text, path)
+    if text[start] == "{":
+        start, end = locate(text, list(path) + ["$data"])
+    if text[start] != "[":
+        raise EditError("path_missing", "Expected a list in the save.")
+    return start, end
+
+
+def _element_spans(text: str, start: int) -> list[tuple[int, int]]:
+    """(start, end) of every element of the array that opens at start."""
+    out = []
+    i = _skip_ws(text, start + 1)
+    while text[i] != "]":
+        _, after = _decoder.raw_decode(text, i)
+        out.append((i, after))
+        i = _skip_ws(text, after)
+        if text[i] == ",":
+            i = _skip_ws(text, i + 1)
+    return out
 
 
 def _verify(before: InventoryView, writer: _Writer) -> None:
-    writer.flush()
-    after = InventoryView(writer.doc, writer.character)
-    expected = before.signature() + Counter(writer.added)
-    if after.signature() != expected:
-        raise EditError("verify_failed", "The inventory didn't come out as the old one plus the new items.")
+    writer.verify(before)
 
 
 def _snapshot(doc: JsavDocument) -> list[bytes]:

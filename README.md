@@ -9,12 +9,13 @@ STUMF's mod menu for GTA VI **Story Mode** on Xbox Series X|S. It's a save edito
 
 Story Mode only. STUMF has no GTA Online features and never will.
 
-## What you can edit (1.0)
+## What you can edit
 
 | Area | What it does |
 |---|---|
 | Money | Lucia's and Jason's wallet cash (up to the game's $20,000 wallet capacity), BuckMe checking, Family Savings and the safehouse stash. Accounts fill the money slots the game has already given you, in the game's own order, so the limit grows with your progress. Balance stats and the bank ledger's newest entry are updated with every change. |
 | Arsenal | Add guns each protagonist doesn't own yet, with their default kit and parts, plus grenades and sticky bombs, and add any missing ammo type at a full load. Add any of 51 more guns (experimental), any of 61 finishes for guns you own, and any of the 64 legendary (standout) weapons as the finish in use on its gun, with the gun added first when needed. Only guns seen added this exact way in game-written saves are offered without the experimental label. |
+| Garage | Every car against the 40-vehicle limit. Add cars into free garage spots (factory spec of 214 models, 55 standouts, 40 police looks, or a copy of one you own), edition cars, and any of 39 garages and properties. Change plates, take out trackers, set trunks and paint finishes, fit any part in the car editor, repair, refuel and clean, and share cars with `STUMF1-` codes. |
 | World & cheats | Reveal the whole map (all 889 regions, every named region marked visited), get all 8 gym memberships, and unlock any or all of the 62 story cheats with their button codes, optionally usable before the story ends. |
 | Consumables | Fill or set Adrenaline, Zombix, cigarettes, Macizo cigars, the Driip vape, joints, manifesticks and the coke baggie to the most the game itself carries (in the Arsenal tab). |
 | Ammo & items | Ammo counts (up to 9,999) and other stackable items. Containers and single items are locked so the inventory's structure can't break. |
@@ -29,7 +30,7 @@ Every edit replaces exactly one value in the game's own JSON text, so nothing el
 It uses STUMF's look: the holographic boot sequence, cyan HUD panels, Orbitron headings and mono readouts. The fonts (Orbitron, Inter, JetBrains Mono, all under the SIL Open Font License) are bundled, so it works offline.
 
 - **Home** – drop a save anywhere in the window, or pick one of the three ways in.
-- **Save editor** – the open save is shown as a plate with its slot, title, platform and story completion. Tabs: Money, Ammo & items, Stats, Advanced and Changes.
+- **Save editor** – the open save is shown as a plate with its slot, title, platform and story completion. Tabs: Money, Arsenal, Garage, Ammo & items, World & cheats, Stats, Advanced and Changes.
 - **Xbox cloud** – connect the Xbox app, see your GTA VI cloud slots, and pull one to edit. A bar at the bottom offers **Send to Xbox** while there are unsaved edits.
 - **Save vault** – every backup, re-verified against its fingerprint before it can be opened or exported.
 - **File lab** – inspect any file (identifies GTA VI saves without keys), compare two files byte by byte, or validate JSON.
@@ -94,6 +95,6 @@ See [ROADMAP.md](ROADMAP.md) for every Save Garage feature and where STUMF's Mod
 
 ## Credits
 
-STUMF's save engine and app are original code. The format and Xbox storage behaviour come from public research. That research comes from: [gta6-ps5-to-victory](https://github.com/Noamb15/gta6-ps5-to-victory) (container format notes, MIT), [gta6-hash-database](https://github.com/NotHGM/gta6-hash-database) (save names, MIT, bundled in `xboxlab/data` with its licence), [xbox-cloud-save-downloader](https://github.com/ardax12/xbox-cloud-save-downloader) (Connected Storage notes, MIT) and Save Garage's public documentation.
+STUMF's save engine and app are original code. The format and Xbox storage behaviour come from public research. That research comes from: [gta6-ps5-to-victory](https://github.com/Noamb15/gta6-ps5-to-victory) (container format notes, MIT), [gta6-hash-database](https://github.com/NotHGM/gta6-hash-database) (save names, MIT, bundled in `xboxlab/data` with its licence), [xbox-cloud-save-downloader](https://github.com/ardax12/xbox-cloud-save-downloader) (Connected Storage notes, MIT), Save Garage's public documentation, and the [SaveRift native vehicle catalog](https://github.com/Joshhooger/HTOS-web/tree/main/static/gta6-cars/native) (stock car part lists, Apache-2.0). See [NOTICE.md](NOTICE.md).
 
 Not affiliated with or endorsed by Rockstar Games, Take-Two Interactive or Microsoft. MIT licence; see [LICENSE](LICENSE).

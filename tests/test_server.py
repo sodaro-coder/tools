@@ -80,6 +80,28 @@ class ServerTests(unittest.TestCase):
         self.assertTrue(any(b["valid"] for b in vault["backups"]))
         self.call("POST", "/api/save/close")
 
+    def test_garage_routes_and_undo(self):
+        status, _ = self.call("POST", "/api/save/open?name=SARC0003", asav())
+        self.assertEqual(status, 200)
+        status, view = self.call("GET", "/api/save/garage")
+        self.assertEqual((status, view["count"]), (200, 1))
+        guid = view["cars"][0]["guid"]
+        status, r = self.call("POST", "/api/save/garage", {"action": "edit", "edits": [{"guid": guid, "untrack": True}]})
+        self.assertEqual(status, 200, r)
+        self.assertEqual(r["garage"]["cars"][0]["trackers"], [])
+        status, r = self.call("POST", "/api/save/garage", {"action": "add", "cars": [{"model": "aleutian"}]})
+        self.assertEqual((status, r["garage"]["count"]), (200, 2), r)
+        status, share = self.call("POST", "/api/save/garage/share", {"guid": guid})
+        self.assertTrue(share["code"].startswith("STUMF1-"))
+        status, parts = self.call("POST", "/api/save/garage/parts", {"guid": guid})
+        self.assertTrue(parts["slots"])
+        status, bad = self.call("POST", "/api/save/garage", {"action": "add", "cars": [{"model": "aleutian"}]})
+        self.assertEqual((status, bad["error"]), (400, "no_free_spot"))
+        self.call("POST", "/api/save/undo")
+        status, view = self.call("GET", "/api/save/garage")
+        self.assertEqual(view["count"], 1)
+        self.call("POST", "/api/save/close")
+
 
 if __name__ == "__main__":
     unittest.main()

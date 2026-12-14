@@ -52,9 +52,9 @@ Save Garage tracked at commit `4232e85` (1.60.1). Check https://github.com/NotHG
 - ⬜ Teleport
 
 ## Garage and vehicles
-- ⬜ Add cars/bikes to free garage spots (up to 40), edition cars, police/emergency looks, standout vehicles
-- ⬜ Remove tracker, plates, paint finish, trunks, liveries, Car Editor Studio, condition/performance
-- ⬜ Garages and properties; vehicle share codes
+- ✅ Add cars/bikes to free garage spots (up to 40), edition cars, police/emergency looks, standout vehicles (1.5.0)
+- ✅ Remove tracker, plates, paint finish, trunks, liveries, car editor (every mod slot), condition (repair, refuel, clean) and performance parts (1.5.0)
+- ✅ Garages and properties; vehicle share codes (1.5.0)
 
 ## Wardrobe and looks
 - ⬜ Clothing catalogue (add items), unlock all clothing, saved outfits, outfit editor, share codes

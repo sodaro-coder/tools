@@ -384,6 +384,31 @@ def _arsenal_add(q, body):
     return {**result, "summary": STATE.session.summary(), "arsenal": STATE.session.arsenal()}
 
 
+@route("GET", "/api/save/garage")
+def _garage(q, body):
+    return STATE.require_session().garage()
+
+
+@route("POST", "/api/save/garage")
+def _garage_edit(q, body):
+    d = json.loads(body)
+    with STATE.lock:
+        result = STATE.require_session().garage_edit(str(d.get("action", "")), d)
+    return {**result, "summary": STATE.session.summary(), "garage": STATE.session.garage()}
+
+
+@route("POST", "/api/save/garage/parts")
+def _garage_parts(q, body):
+    d = json.loads(body)
+    return STATE.require_session().garage_parts(str(d.get("guid", "")))
+
+
+@route("POST", "/api/save/garage/share")
+def _garage_share(q, body):
+    d = json.loads(body)
+    return STATE.require_session().garage_share(str(d.get("guid", "")))
+
+
 @route("GET", "/api/save/cheats")
 def _cheats(q, body):
     return STATE.require_session().cheats()

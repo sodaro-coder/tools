@@ -11,7 +11,7 @@ from typing import Any
 
 from . import container
 from .container import SaveFormatError, SaveKeys
-from . import arsenal, world
+from . import arsenal, garage, world
 from .editors import Inventory, Stats, set_account, set_cash
 from .jsav import EditError, JsavDocument, browse, search
 
@@ -218,6 +218,41 @@ class SaveSession:
         if result["added"] or result["visited"]:
             self._record("Map", f"Revealed {result['added']} map regions, {result['visited']} marked visited", snapshot)
         return result
+
+    def garage(self) -> dict:
+        return garage.view(self.doc)
+
+    def garage_parts(self, guid: str) -> dict:
+        return garage.car_parts(self.doc, guid)
+
+    def garage_share(self, guid: str) -> dict:
+        return {"code": garage.share_code(self.doc, guid)}
+
+    def garage_edit(self, action: str, d: dict) -> dict:
+        """One garage change, recorded for undo: add cars, edition cars, properties, car edits or a share code."""
+        snapshot = self._snapshot()
+        experimental = bool(d.get("experimental"))
+        if action == "add":
+            done = garage.add_cars(self.doc, list(d.get("cars") or []), experimental)
+            label = f"Added {', '.join(done)}"
+        elif action == "edition":
+            done = garage.add_edition(self.doc, list(d.get("keys") or []), experimental)
+            label = f"Edition cars: {', '.join(done)}"
+        elif action == "properties":
+            done = garage.give_properties(self.doc, list(d.get("ids") or []), experimental)
+            label = f"Properties: {', '.join(done)}"
+        elif action == "edit":
+            done = garage.edit_cars(self.doc, list(d.get("edits") or []), experimental)
+            label = "; ".join(done[:3]) + ("…" if len(done) > 3 else "")
+        elif action == "import":
+            done = garage.import_share(self.doc, str(d.get("code", "")), d.get("plate") or None, d.get("spot"),
+                                       experimental)
+            label = f"Imported {', '.join(done)}"
+        else:
+            raise EditError("bad_request", "Unknown garage action.")
+        if done:
+            self._record("Garage", label, snapshot)
+        return {"done": done}
 
     def arsenal(self) -> dict:
         out = arsenal.offers(self.doc)

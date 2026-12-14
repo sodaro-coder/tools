@@ -277,7 +277,7 @@ function check(ok, title, text, href, action) {
 }
 
 /* ---------- editor ---------- */
-const EDITOR_TABS = [["money", "Money"], ["arsenal", "Arsenal"], ["inventory", "Ammo & items"], ["cheats", "World & cheats"], ["stats", "Stats"], ["advanced", "Advanced"], ["history", "Changes"]];
+const EDITOR_TABS = [["money", "Money"], ["arsenal", "Arsenal"], ["garage", "Garage"], ["inventory", "Ammo & items"], ["cheats", "World & cheats"], ["stats", "Stats"], ["advanced", "Advanced"], ["history", "Changes"]];
 function renderEditor() {
   const s = state.save;
   if (!s) {
@@ -325,7 +325,7 @@ async function refreshEditor() {
   const body = $("#tab-body");
   if (!body || !state.save) return;
   try {
-    ({ money: tabMoney, arsenal: tabArsenal, inventory: tabInventory, cheats: tabCheats, stats: tabStats, advanced: tabAdvanced, history: tabHistory }[state.editorTab] || tabMoney)(body);
+    ({ money: tabMoney, arsenal: tabArsenal, garage: tabGarage, inventory: tabInventory, cheats: tabCheats, stats: tabStats, advanced: tabAdvanced, history: tabHistory }[state.editorTab] || tabMoney)(body);
   } catch (e) { fail(e); }
 }
 function afterEdit(result, message) {
