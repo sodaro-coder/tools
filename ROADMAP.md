@@ -28,12 +28,13 @@ Save Garage tracked at commit `4232e85` (1.60.1). Check https://github.com/NotHG
 
 ## Guns, ammo, consumables
 - ✅ Refill/edit ammo counts; add missing ammo types at full loads (incl. special and non-lethal)
-- ✅ Add guns (verified recipes per character) and thrown weapons with their ammo
+- ✅ Add guns (verified recipes per character, 51 more experimental) and thrown weapons with their ammo
 - ✅ Legendary / standout weapons (64), base gun added first when a recipe is known; unlock state and award id written
-- ⬜ Weapon parts and finishes (camos, kits) for owned guns; full attachment catalogue
-- ⬜ Character and edition weapon variants (Donnie's H&L .38, ...)
+- ✅ Finishes (61 kits) for owned guns, with owned-variant unlock state
+- ⬜ Extra weapon parts beyond the default ones; full attachment catalogue
+- 🟡 Character and edition weapon variants (the ones seen in saves are in Finishes; the rest to do)
 - ⬜ Weapons compendium discovery when a gun is added
-- ⬜ Consumables tab: fill Adrenaline, Zombix, cigarettes, cigars, vape, joint, manifesticks to carry limits
+- ✅ Consumables: fill or set all 9 game-written ones (+5 experimental) to carry limits
 - ⬜ View guns in 3D
 
 ## Stats and character
@@ -43,10 +44,12 @@ Save Garage tracked at commit `4232e85` (1.60.1). Check https://github.com/NotHG
 
 ## Completion and story
 - ⬜ 100% checklist view with the figure worked out like the game
-- ⬜ Stunts, collectibles, gyms, robberies/vaults, hoops, ranges, races, Bret's Target Decks, compendium
-- ⬜ 62 story cheats
+- ✅ Gym memberships (8)
+- ⬜ Stunts, collectibles, robberies/vaults, hoops, ranges, races, Bret's Target Decks, compendium
+- ✅ 62 story cheats (unlock bit; option to use before the ending)
 - ⬜ Missed events, story fixes (Raul's Plan softlock), gang hideout watches
-- ⬜ Map reveal; teleport
+- ✅ Map reveal (889 regions, named regions marked visited)
+- ⬜ Teleport
 
 ## Garage and vehicles
 - ⬜ Add cars/bikes to free garage spots (up to 40), edition cars, police/emergency looks, standout vehicles

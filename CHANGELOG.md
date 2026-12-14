@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0 — World, cheats, consumables and finishes
+
+- Consumables: fill or set every game-written consumable to its carry limit (Arsenal tab).
+- World & cheats tab: reveal the whole map, all 8 gym memberships, all 62 story cheats with button codes.
+- Every known gun is offered (51 more, marked experimental), plus 61 weapon finishes for guns you own.
+- Inventory writes are batched: hundreds of new rows in under a second on a late-game inventory.
+
 ## 1.3.0 — Arsenal and legendary weapons
 
 - Rebranded as **STUMF's Mods**, STUMF's mod menu, keeping the STUMF theme.
