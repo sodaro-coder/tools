@@ -119,5 +119,132 @@ class XboxCloudTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, "windows_only")
 
 
+class OriginalsTests(unittest.TestCase):
+    """Put the originals back: restore points from pulls, marked by sends, restored through the guarded upload."""
+
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        self.tmp = tempfile.TemporaryDirectory()
+        self.vault = Path(self.tmp.name)
+        self.fake = FakeXbox()
+        self.xc = XboxCloud(self.fake)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def pull_and_send(self):
+        from xboxlab.xbox import originals
+        download = self.xc.download(self.xc.list_saves()[0])
+        point = originals.record(self.vault, download.save, download.files, self.fake.xuid)
+        sent = {"Save Game Data": b"edited!", "Save Game Header": b"edited header"}
+        self.xc.upload(download, sent)
+        originals.mark_sent(self.vault, point["id"], sent)
+        return point
+
+    def cloud_files(self):
+        return self.xc.download(self.xc.list_saves()[0]).files
+
+    def test_restore_after_send(self):
+        from xboxlab.xbox import originals
+        point = self.pull_and_send()
+        self.assertEqual(self.cloud_files()["Save Game Data"], b"edited!")
+        listed = originals.points(self.vault, "SARC0003", self.fake.xuid)
+        self.assertEqual(len(listed), 1)
+        self.assertTrue(listed[0]["sentOver"] and listed[0]["verified"] and listed[0]["thisAccount"])
+        self.assertNotIn(self.fake.xuid, (self.vault / "cloud-originals" / f"{point['id']}.json").read_text())
+        result = originals.restore(self.xc, self.vault, point["id"], self.fake.xuid)
+        self.assertTrue(result["verified"])
+        self.assertFalse(self.fake.locked)
+        self.assertEqual(self.cloud_files(), {"Save Game Data": b"old data", "Save Game Header": b"old header"})
+        listed = originals.points(self.vault, "SARC0003", self.fake.xuid)
+        before = next(p for p in listed if p["id"] == result["backupPoint"])
+        self.assertEqual(before["kind"], "before")
+        self.assertTrue(before["sentOver"] and before["stumfEdit"])
+        again = originals.restore(self.xc, self.vault, point["id"], self.fake.xuid)
+        self.assertTrue(again["already"])
+
+    def test_restore_refuses_other_account_and_damaged_backup(self):
+        from xboxlab.xbox import originals
+        point = self.pull_and_send()
+        with self.assertRaises(CloudError) as caught:
+            originals.restore(self.xc, self.vault, point["id"], "2533274899999999")
+        self.assertEqual(caught.exception.code, "other_account")
+        backup = next(iter(json.loads((self.vault / "cloud-originals" / f"{point['id']}.json").read_text())["files"].values()))
+        from pathlib import Path
+        Path(backup["backup"]).write_bytes(b"tampered")
+        with self.assertRaises(CloudError) as caught:
+            originals.restore(self.xc, self.vault, point["id"], self.fake.xuid)
+        self.assertEqual(caught.exception.code, "backup_damaged")
+        self.assertEqual(self.cloud_files()["Save Game Data"], b"edited!")
+        with self.assertRaises(CloudError):
+            originals.restore(self.xc, self.vault, "../../etc", self.fake.xuid)
+
+    def test_restore_refuses_when_cloud_changes_mid_way(self):
+        from xboxlab.xbox import originals
+        point = self.pull_and_send()
+        real = self.xc.download
+
+        def racing(save):
+            result = real(save)
+            self.fake.containers["SARC0003"]["etag"] = '"77"'  # the console saved in between
+            return result
+
+        self.xc.download = racing
+        with self.assertRaises(CloudError) as caught:
+            originals.restore(self.xc, self.vault, point["id"], self.fake.xuid)
+        self.assertEqual(caught.exception.code, "cloud_changed")
+        self.assertFalse(self.fake.locked)
+
+
+class ServerXboxFlowTests(unittest.TestCase):
+    """The app's own pull, send and Put the originals back, against the fake Xbox (no network, no broker)."""
+
+    def test_pull_send_restore(self):
+        import os
+        import tempfile
+        from pathlib import Path
+        os.environ.setdefault("XDG_DATA_HOME", tempfile.mkdtemp())
+        os.environ.pop("LOCALAPPDATA", None)
+        from synthetic_save import asav, test_keys
+        from xboxlab import server
+        from xboxlab.save import container
+        fake = FakeXbox()
+        original = asav()
+        fake.objects["A1"] = original
+        fake.objects["A2"] = container.xbox_header_blob(original)
+        state = server.STATE
+        saved = (state.cloud, state.transport, state.vault_root, state.keys.load, state.session)
+        tmp = tempfile.TemporaryDirectory()
+        try:
+            state.vault_root = Path(tmp.name)
+            state.keys.load = lambda: test_keys()
+            state.cloud, state.transport = XboxCloud(fake), fake
+            job = server.Job("t")
+            server.xbox_download(job, "SARC0003,savedGame")
+            self.assertTrue(state.cloud_point)
+            state.session.edit_cash(0, 12345)
+            server.xbox_upload(server.Job("t"))
+            pulled_now = state.cloud.download(state.cloud.list_saves()[0]).files["Save Game Data"]
+            self.assertNotEqual(pulled_now, original)
+            listed = server.ROUTES[("GET", "/api/xbox/originals")]({"slot": ["SARC0003"]}, b"")["points"]
+            self.assertTrue(listed[0]["sentOver"])
+            started = server.ROUTES[("POST", "/api/xbox/restore")]({}, json.dumps({"id": listed[0]["id"]}).encode())
+            import time
+            job = state.jobs[started["id"]]
+            for _ in range(200):
+                if job.done:
+                    break
+                time.sleep(0.02)
+            self.assertIsNone(job.error, job.error)
+            self.assertTrue(job.result["verified"])
+            self.assertIsNone(state.cloud_download)  # the open edited copy must be pulled again before a send
+            self.assertEqual(state.cloud.download(state.cloud.list_saves()[0]).files["Save Game Data"], original)
+        finally:
+            state.cloud, state.transport, state.vault_root, state.keys.load, state.session = saved
+            state.cloud_download = None
+            tmp.cleanup()
+
+
 if __name__ == "__main__":
     unittest.main()
