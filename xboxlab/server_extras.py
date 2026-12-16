@@ -4,7 +4,6 @@ Registered into server.ROUTES when server.py loads; every route sits behind the 
 """
 from __future__ import annotations
 
-import json
 import threading
 from pathlib import Path
 
@@ -13,7 +12,7 @@ from .save.container import SaveFormatError
 from .save.jsav import EditError
 from .save.session import SaveSession, data_dir
 from .core import verify_backup
-from .server import STATE, ApiError, Job, RawFile, open_save, require_cloud, route
+from .server import STATE, ApiError, Job, RawFile, body_json, open_save, require_cloud, route
 from .update import UpdateError, UpdateSettings, apply as update_apply, can_self_replace, check as update_check
 from .update import download as update_download
 from .xbox import originals
@@ -23,10 +22,7 @@ PORT: dict = {"scan": None, "save": None}
 
 
 def _json(body: bytes) -> dict:
-    data = json.loads(body or b"{}")
-    if not isinstance(data, dict):
-        raise ApiError("bad_request", "Expected a JSON object.")
-    return data
+    return body_json(body)
 
 
 # ------------------------------------------------------------------------------------------------ presets
@@ -44,8 +40,9 @@ def _presets_apply(q, body):
     d = _json(body)
     spec = d.get("preset") if isinstance(d.get("preset"), dict) else _store().get(str(d.get("id", "")))
     with STATE.lock:
-        result = STATE.require_session().apply_preset(spec)
-    return {**result, "summary": STATE.session.summary()}
+        session = STATE.require_session()
+        result = session.apply_preset(spec)
+        return {**result, "summary": session.summary()}
 
 
 @route("POST", "/api/presets/save")

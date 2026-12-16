@@ -88,25 +88,62 @@ class SaveSession:
         self.original_jsav = jsav
         self.doc = JsavDocument.parse(jsav)
         self.history: list[tuple[Change, list[bytes]]] = []
+        # undone changes that can be redone: (change, the save before it, the save after it); a new edit clears it
+        self.redo_stack: list[tuple[Change, list[bytes], list[bytes]]] = []
 
     # -- editing with undo
     def _snapshot(self) -> list[bytes]:
         return [s.text for s in self.doc.sections]
 
+    def _restore(self, snapshot: list[bytes]) -> None:
+        for section, text in zip(self.doc.sections, snapshot):
+            section.text = text
+
+    def _changed(self, snapshot: list[bytes]) -> bool:
+        return any(a.text != b for a, b in zip(self.doc.sections, snapshot))
+
     def _record(self, label: str, detail: str, snapshot: list[bytes]) -> None:
         self.history.append((Change(label, detail), snapshot))
+        self.redo_stack.clear()
 
     def undo(self) -> bool:
         if not self.history:
             return False
-        _, snapshot = self.history.pop()
-        for section, text in zip(self.doc.sections, snapshot):
-            section.text = text
+        change, snapshot = self.history.pop()
+        self.redo_stack.append((change, snapshot, self._snapshot()))
+        self._restore(snapshot)
+        return True
+
+    def redo(self) -> bool:
+        if not self.redo_stack:
+            return False
+        change, before, after = self.redo_stack.pop()
+        self._restore(after)
+        self.history.append((change, before))
         return True
 
     def revert_all(self) -> None:
         self.doc = JsavDocument.parse(self.original_jsav)
         self.history.clear()
+        self.redo_stack.clear()
+
+    @staticmethod
+    def _who(character: Any) -> int:
+        """Lucia (0) or Jason (1); anything else is refused rather than wrapping round to the other one."""
+        if isinstance(character, bool):
+            raise EditError("bad_request", "Unknown character.")
+        try:
+            value = int(character)
+        except (TypeError, ValueError):
+            raise EditError("bad_request", "Unknown character.") from None
+        if value not in (0, 1):
+            raise EditError("bad_request", "Unknown character.")
+        return value
+
+    def _section(self, section: Any) -> int:
+        if isinstance(section, bool) or not isinstance(section, int) or not 0 <= section < len(self.doc.sections):
+            raise EditError("section_missing", "That section isn't in this save.")
+        return section
 
     def edit_stat(self, group: str, row: int, value: Any, expect: Any) -> dict:
         snapshot = self._snapshot()
@@ -115,19 +152,24 @@ class SaveSession:
         if stat is None:
             raise EditError("no_row", "That stat no longer exists.")
         old, new = stats.set(group, row, value, expect=expect)
-        self._record("Stat", f"{stat.base} ({stat.owner}): {old} → {new}", snapshot)
+        if self._changed(snapshot):
+            self._record("Stat", f"{stat.base} ({stat.owner}): {old} → {new}", snapshot)
         return {"old": old, "new": new}
 
     def edit_quantity(self, character: int, row: int, quantity: int, expect: int) -> dict:
         snapshot = self._snapshot()
         inventory = Inventory(self.doc)
-        item = inventory.items[character][row]
+        if (isinstance(character, bool) or not 0 <= character < len(inventory.items)
+                or not 0 <= row < len(inventory.items[character])):
+            raise EditError("no_row", "That item no longer exists in this save.")
         old, new = inventory.set_quantity(character, row, quantity, expect=expect)
-        self._record("Item", f"{inventory.items[character][row].to_dict(inventory)['label']}: {old} → {new}", snapshot)
-        del item
+        if self._changed(snapshot):
+            self._record("Item", f"{inventory.items[character][row].to_dict(inventory)['label']}: {old} → {new}",
+                         snapshot)
         return {"old": old, "new": new}
 
     def edit_cash(self, character: int, amount: int) -> dict:
+        character = self._who(character)
         snapshot = self._snapshot()
         try:
             result = set_cash(self.doc, character, amount)
@@ -141,6 +183,7 @@ class SaveSession:
         return result
 
     def edit_account(self, character: int, kind: str, amount: int) -> dict:
+        character = self._who(character)
         snapshot = self._snapshot()
         try:
             if kind == "checking":  # checking goes through the bank module, which also counts $85,000 stacks
@@ -161,6 +204,7 @@ class SaveSession:
         return result
 
     def add_guns(self, character: int, specs: list[str]) -> dict:
+        character = self._who(character)
         snapshot = self._snapshot()
         before = gear.owned_weapon_items(self.doc)
         added = arsenal.add_guns(self.doc, character, specs)
@@ -170,6 +214,7 @@ class SaveSession:
         return {"added": added, "compendium": found}
 
     def add_ammo(self, character: int, types: list[str]) -> dict:
+        character = self._who(character)
         snapshot = self._snapshot()
         added = arsenal.add_ammo(self.doc, character, types)
         if added:
@@ -177,6 +222,7 @@ class SaveSession:
         return {"added": added}
 
     def add_legendary(self, character: int, kits: list[str]) -> dict:
+        character = self._who(character)
         snapshot = self._snapshot()
         before = gear.owned_weapon_items(self.doc)
         added = arsenal.add_legendary(self.doc, character, kits)
@@ -186,6 +232,7 @@ class SaveSession:
         return {"added": added, "compendium": found}
 
     def set_consumables(self, character: int, wanted: dict) -> dict:
+        character = self._who(character)
         snapshot = self._snapshot()
         changed = arsenal.set_consumables(self.doc, character, wanted)
         if changed:
@@ -206,6 +253,7 @@ class SaveSession:
         return out
 
     def add_finishes(self, character: int, kits: list[str]) -> dict:
+        character = self._who(character)
         snapshot = self._snapshot()
         before = gear.owned_weapon_items(self.doc)
         added = arsenal.add_finishes(self.doc, character, kits)
@@ -415,7 +463,7 @@ class SaveSession:
         return gear.view(self.doc)
 
     def gear_gun(self, character: int, gun: str) -> dict:
-        return gear.gun_detail(self.doc, character, gun)
+        return gear.gun_detail(self.doc, self._who(character), gun)
 
     def gear_edit(self, action: str, d: dict) -> dict:
         """One weapon gear change (parts, fitting a part, variants, compendium), recorded for undo."""
@@ -476,10 +524,12 @@ class SaveSession:
         return out
 
     def edit_raw(self, section: int, path: list, value: Any, expect: Any) -> dict:
+        section = self._section(section)
         snapshot = self._snapshot()
         old, new = self.doc.set_value(section, path, value, expect=expect)
         label = " / ".join(str(p) for p in path[-3:])
-        self._record("Advanced", f"{self.doc.sections[section].name}: {label}: {old} → {new}", snapshot)
+        if self._changed(snapshot):
+            self._record("Advanced", f"{self.doc.sections[section].name}: {label}: {old} → {new}", snapshot)
         return {"old": old, "new": new}
 
     # -- views
@@ -498,7 +548,8 @@ class SaveSession:
                 "sections": len(self.doc.sections), "jsavBytes": len(self.original_jsav), "balances": balances,
                 "features": {"inventory": inventory_ok, "stats": stats_ok,
                              "export": self.header_raw is not None and self.keys is not None},
-                "changes": [{"label": c.label, "detail": c.detail, "at": c.at} for c, _ in self.history]}
+                "changes": [{"label": c.label, "detail": c.detail, "at": c.at} for c, _ in self.history],
+                "redo": len(self.redo_stack)}
 
     def stats(self) -> list[dict]:
         return [r.to_dict() for r in Stats(self.doc).rows()]
@@ -508,7 +559,7 @@ class SaveSession:
         return [r.to_dict(inv) for r in inv.all_rows()]
 
     def browse(self, section: int, path: list) -> dict:
-        return browse(self.doc, section, path)
+        return browse(self.doc, self._section(section), path)
 
     def search(self, query: str) -> list[dict]:
         return search(self.doc, query)

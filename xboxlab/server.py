@@ -50,6 +50,27 @@ class ApiError(Exception):
         self.code, self.status = code, status
 
 
+def body_json(body: bytes) -> dict:
+    """A request body that must be a JSON object; anything else is a bad request, never a crash."""
+    try:
+        data = json.loads(body or b"{}")
+    except ValueError:
+        raise ApiError("bad_request", "Expected a JSON object.") from None
+    if not isinstance(data, dict):
+        raise ApiError("bad_request", "Expected a JSON object.")
+    return data
+
+
+def safe_filename(name: str, fallback: str = "save") -> str:
+    """A download name that can sit inside a quoted Content-Disposition header."""
+    clean = "".join(ch if ch.isalnum() or ch in "._- ()" else "_" for ch in str(name)).strip(" .")
+    return clean[:120] or fallback
+
+
+EXPORT_PLATFORMS = ("xbox", "ps5", "jsav")
+MAX_JOBS = 100
+
+
 class RawFile:
     """A route's reply that is a file download rather than JSON."""
 
@@ -92,7 +113,11 @@ class AppState:
 
     def run_job(self, title: str, work: Callable[[Job], Any]) -> dict:
         job = Job(title)
-        self.jobs[job.id] = job
+        with self.lock:
+            finished = sorted((j for j in self.jobs.values() if j.done), key=lambda j: j.started)
+            for old in finished[:max(0, len(self.jobs) + 1 - MAX_JOBS)]:
+                self.jobs.pop(old.id, None)
+            self.jobs[job.id] = job
 
         def runner() -> None:
             try:
@@ -143,9 +168,10 @@ def pick(kind: str, title: str = "") -> str:
 # ------------------------------------------------------------------------------------------------ API
 def status() -> dict:
     keys = STATE.keys.load()
+    session = STATE.session
     return {"version": __version__, "platform": sys.platform, "crypto": crypto.backend_name(),
             "keys": keys is not None, "keysSource": container.KEYS_SOURCE_URL, "names": names.stats(),
-            "save": STATE.session.summary() if STATE.session else None,
+            "save": session.summary() if session else None,
             "xbox": {"connected": STATE.transport is not None,
                      "gamertag": STATE.transport.gamertag if STATE.transport else "",
                      "available": sys.platform == "win32"},
@@ -167,8 +193,10 @@ def open_save(raw: bytes, name: str, source: str = "file") -> dict:
 
 
 def export_zip(platform: str) -> tuple[bytes, str]:
+    if platform not in EXPORT_PLATFORMS:
+        raise ApiError("bad_platform", "Export as xbox, ps5 or jsav.")
     session = STATE.require_session()
-    stem = (session.header.slot if session.header else Path(session.name).stem) or "save"
+    stem = safe_filename((session.header.slot if session.header else Path(session.name).stem) or "save")
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         if platform == "jsav":
@@ -216,32 +244,38 @@ def xbox_download(job: Job, name: str) -> dict:
                                          note=f"Xbox cloud download {save.slot}")
     point = originals.record(STATE.vault_root, save, download.files, str(cloud_client.t.xuid), backups=backups)
     job.stage = "Opening in the editor"
-    summary = open_save(download.files["Save Game Data"], f"{save.slot} (Xbox cloud)", "xbox")
-    STATE.cloud_download = download
-    STATE.cloud_point = point["id"]
+    with STATE.lock:
+        summary = open_save(download.files["Save Game Data"], f"{save.slot} (Xbox cloud)", "xbox")
+        STATE.cloud_download = download
+        STATE.cloud_point = point["id"]
     return summary
 
 
 def xbox_upload(job: Job) -> dict:
     cloud_client = require_cloud()
-    session = STATE.require_session()
-    if STATE.cloud_download is None or session.source != "xbox":
-        raise ApiError("not_from_xbox", "Download the save from Xbox cloud first, then edit and send it back.")
-    if not session.history:
-        raise ApiError("no_changes", "There are no edits to send.")
+    with STATE.lock:  # build the files from one consistent state of the save, not mid-edit
+        session = STATE.require_session()
+        download, point = STATE.cloud_download, STATE.cloud_point
+        if download is None or session.source != "xbox":
+            raise ApiError("not_from_xbox", "Download the save from Xbox cloud first, then edit and send it back.")
+        if not session.history:
+            raise ApiError("no_changes", "There are no edits to send.")
+        job.stage = "Building the edited save"
+        files = session.export_files(container.XBOX)
     cloud_client.progress = lambda stage: setattr(job, "stage", stage)
-    job.stage = "Building the edited save"
-    files = session.export_files(container.XBOX)
-    if "Save Game Header" not in STATE.cloud_download.files:
+    if "Save Game Header" not in download.files:
         files.pop("Save Game Header", None)
-    result = cloud_client.upload(STATE.cloud_download, files)
-    if STATE.cloud_point:
+    result = cloud_client.upload(download, files)
+    if point:
         try:
-            originals.mark_sent(STATE.vault_root, STATE.cloud_point, files)
+            originals.mark_sent(STATE.vault_root, point, files)
         except (OSError, ValueError, CloudError):
             pass  # the send itself succeeded; only the restore point's note is missing
     job.stage = "Refreshing"
-    STATE.cloud_download = cloud_client.download(STATE.cloud_download.save)
+    fresh = cloud_client.download(download.save)
+    with STATE.lock:
+        if STATE.session is session:
+            STATE.cloud_download = fresh
     return result
 
 
@@ -290,7 +324,7 @@ def _ping(q, body):
 
 @route("POST", "/api/pick")
 def _pick(q, body):
-    data = json.loads(body or b"{}")
+    data = body_json(body)
     return {"path": pick(data.get("kind", "file"), data.get("title", ""))}
 
 
@@ -318,7 +352,7 @@ def _open(q, body):
 
 @route("POST", "/api/save/open-path")
 def _open_path(q, body):
-    path = Path(json.loads(body)["path"])
+    path = Path(body_json(body)["path"])
     if not path.is_file() or path.stat().st_size > MAX_UPLOAD:
         raise ApiError("bad_file", "Choose a GTA VI save file.")
     return open_save(path.read_bytes(), path.name)
@@ -326,8 +360,10 @@ def _open_path(q, body):
 
 @route("POST", "/api/save/close")
 def _close(q, body):
-    STATE.session = None
-    STATE.cloud_download = None
+    with STATE.lock:
+        STATE.session = None
+        STATE.cloud_download = None
+        STATE.cloud_point = None
     return status()
 
 
@@ -348,35 +384,38 @@ def _inventory(q, body):
 
 @route("POST", "/api/save/stat")
 def _set_stat(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     with STATE.lock:
-        result = STATE.require_session().edit_stat(d["group"], int(d["row"]), d["value"], d.get("expect"))
-    return {**result, "summary": STATE.session.summary()}
+        session = STATE.require_session()
+        result = session.edit_stat(d["group"], int(d["row"]), d["value"], d.get("expect"))
+        return {**result, "summary": session.summary()}
 
 
 @route("POST", "/api/save/quantity")
 def _set_quantity(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     with STATE.lock:
-        result = STATE.require_session().edit_quantity(int(d["character"]), int(d["row"]), int(d["quantity"]),
-                                                       d.get("expect"))
-    return {**result, "summary": STATE.session.summary()}
+        session = STATE.require_session()
+        result = session.edit_quantity(int(d["character"]), int(d["row"]), int(d["quantity"]), d.get("expect"))
+        return {**result, "summary": session.summary()}
 
 
 @route("POST", "/api/save/cash")
 def _set_cash(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     with STATE.lock:
-        result = STATE.require_session().edit_cash(int(d["character"]), int(d["amount"]))
-    return {**result, "summary": STATE.session.summary()}
+        session = STATE.require_session()
+        result = session.edit_cash(int(d["character"]), int(d["amount"]))
+        return {**result, "summary": session.summary()}
 
 
 @route("POST", "/api/save/account")
 def _set_account(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     with STATE.lock:
-        result = STATE.require_session().edit_account(int(d["character"]), str(d["kind"]), int(d["amount"]))
-    return {**result, "summary": STATE.session.summary()}
+        session = STATE.require_session()
+        result = session.edit_account(int(d["character"]), str(d["kind"]), int(d["amount"]))
+        return {**result, "summary": session.summary()}
 
 
 @route("GET", "/api/save/arsenal")
@@ -386,7 +425,7 @@ def _arsenal(q, body):
 
 @route("POST", "/api/save/arsenal")
 def _arsenal_add(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     with STATE.lock:
         session = STATE.require_session()
         if d.get("kind") == "ammo":
@@ -399,7 +438,7 @@ def _arsenal_add(q, body):
             result = session.add_legendary(int(d["character"]), list(d["items"]))
         else:
             result = session.add_guns(int(d["character"]), list(d["items"]))
-    return {**result, "summary": STATE.session.summary(), "arsenal": STATE.session.arsenal()}
+        return {**result, "summary": session.summary(), "arsenal": session.arsenal()}
 
 
 @route("GET", "/api/save/garage")
@@ -409,10 +448,11 @@ def _garage(q, body):
 
 @route("POST", "/api/save/garage")
 def _garage_edit(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     with STATE.lock:
-        result = STATE.require_session().garage_edit(str(d.get("action", "")), d)
-    return {**result, "summary": STATE.session.summary(), "garage": STATE.session.garage()}
+        session = STATE.require_session()
+        result = session.garage_edit(str(d.get("action", "")), d)
+        return {**result, "summary": session.summary(), "garage": session.garage()}
 
 
 @route("GET", "/api/save/completion")
@@ -422,10 +462,11 @@ def _completion(q, body):
 
 @route("POST", "/api/save/completion")
 def _completion_edit(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     with STATE.lock:
-        result = STATE.require_session().completion_edit(d)
-    return {**result, "summary": STATE.session.summary(), "completion": STATE.session.completion()}
+        session = STATE.require_session()
+        result = session.completion_edit(d)
+        return {**result, "summary": session.summary(), "completion": session.completion()}
 
 
 @route("GET", "/api/save/wardrobe")
@@ -435,10 +476,11 @@ def _wardrobe(q, body):
 
 @route("POST", "/api/save/wardrobe")
 def _wardrobe_edit(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     with STATE.lock:
-        result = STATE.require_session().wardrobe_edit(str(d.get("action", "")), d)
-    return {**result, "summary": STATE.session.summary(), "wardrobe": STATE.session.wardrobe()}
+        session = STATE.require_session()
+        result = session.wardrobe_edit(str(d.get("action", "")), d)
+        return {**result, "summary": session.summary(), "wardrobe": session.wardrobe()}
 
 
 # 1.10.0: play as another character
@@ -449,11 +491,12 @@ def _playas(q, body):
 
 @route("POST", "/api/save/playas")
 def _playas_edit(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     with STATE.lock:
-        result = STATE.require_session().playas_edit(str(d.get("action", "")), d)
-    return {**result, "summary": STATE.session.summary(), "playas": STATE.session.playas(),
-            "wardrobe": STATE.session.wardrobe()}
+        session = STATE.require_session()
+        result = session.playas_edit(str(d.get("action", "")), d)
+        return {**result, "summary": session.summary(), "playas": session.playas(),
+                "wardrobe": session.wardrobe()}
 
 
 # 1.8.0: bank extras, weapon gear and the character screen
@@ -464,10 +507,11 @@ def _bank(q, body):
 
 @route("POST", "/api/save/bank")
 def _bank_edit(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     with STATE.lock:
-        result = STATE.require_session().bank_edit(str(d.get("action", "")), d)
-    return {**result, "summary": STATE.session.summary(), "bank": STATE.session.bank()}
+        session = STATE.require_session()
+        result = session.bank_edit(str(d.get("action", "")), d)
+        return {**result, "summary": session.summary(), "bank": session.bank()}
 
 
 @route("GET", "/api/save/gear")
@@ -477,15 +521,16 @@ def _gear(q, body):
 
 @route("POST", "/api/save/gear")
 def _gear_edit(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     with STATE.lock:
-        result = STATE.require_session().gear_edit(str(d.get("action", "")), d)
-    return {**result, "summary": STATE.session.summary()}
+        session = STATE.require_session()
+        result = session.gear_edit(str(d.get("action", "")), d)
+        return {**result, "summary": session.summary()}
 
 
 @route("POST", "/api/save/gear/gun")
 def _gear_gun(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     return STATE.require_session().gear_gun(int(d.get("character", 0)), str(d.get("gun", "")))
 
 
@@ -496,34 +541,35 @@ def _character(q, body):
 
 @route("POST", "/api/save/character")
 def _character_edit(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     with STATE.lock:
-        result = STATE.require_session().character_edit(str(d.get("action", "")), d)
-    return {**result, "summary": STATE.session.summary(), "character": STATE.session.character()}
+        session = STATE.require_session()
+        result = session.character_edit(str(d.get("action", "")), d)
+        return {**result, "summary": session.summary(), "character": session.character()}
 
 
 @route("POST", "/api/save/wardrobe/catalogue")
 def _wardrobe_catalogue(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     return STATE.require_session().wardrobe_catalogue(str(d.get("who", "")), str(d.get("kind", "")),
                                                       str(d.get("q", "")))
 
 
 @route("POST", "/api/save/wardrobe/wearable")
 def _wardrobe_wearable(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     return STATE.require_session().wardrobe_wearable(str(d.get("who", "")))
 
 
 @route("POST", "/api/save/garage/parts")
 def _garage_parts(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     return STATE.require_session().garage_parts(str(d.get("guid", "")))
 
 
 @route("POST", "/api/save/garage/share")
 def _garage_share(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     return STATE.require_session().garage_share(str(d.get("guid", "")))
 
 
@@ -534,47 +580,61 @@ def _cheats(q, body):
 
 @route("POST", "/api/save/cheats")
 def _cheats_unlock(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     with STATE.lock:
-        result = STATE.require_session().unlock_cheats(list(d.get("ids") or []), bool(d.get("storyFlag")))
-    return {**result, "summary": STATE.session.summary(), "cheats": STATE.session.cheats()}
+        session = STATE.require_session()
+        result = session.unlock_cheats(list(d.get("ids") or []), bool(d.get("storyFlag")))
+        return {**result, "summary": session.summary(), "cheats": session.cheats()}
 
 
 @route("POST", "/api/save/map")
 def _map(q, body):
     with STATE.lock:
-        result = STATE.require_session().reveal_map()
-    return {**result, "summary": STATE.session.summary(), "cheats": STATE.session.cheats()}
+        session = STATE.require_session()
+        result = session.reveal_map()
+        return {**result, "summary": session.summary(), "cheats": session.cheats()}
 
 
 @route("POST", "/api/save/gyms")
 def _gyms(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     with STATE.lock:
-        result = STATE.require_session().add_gyms(list(d.get("ids") or []))
-    return {**result, "summary": STATE.session.summary(), "cheats": STATE.session.cheats()}
+        session = STATE.require_session()
+        result = session.add_gyms(list(d.get("ids") or []))
+        return {**result, "summary": session.summary(), "cheats": session.cheats()}
 
 
 @route("POST", "/api/save/raw")
 def _set_raw(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     with STATE.lock:
-        result = STATE.require_session().edit_raw(int(d["section"]), list(d["path"]), d["value"], d.get("expect"))
-    return {**result, "summary": STATE.session.summary()}
+        session = STATE.require_session()
+        result = session.edit_raw(int(d["section"]), list(d["path"]), d["value"], d.get("expect"))
+        return {**result, "summary": session.summary()}
 
 
 @route("POST", "/api/save/undo")
 def _undo(q, body):
     with STATE.lock:
-        STATE.require_session().undo()
-    return STATE.session.summary()
+        session = STATE.require_session()
+        session.undo()
+        return session.summary()
+
+
+@route("POST", "/api/save/redo")
+def _redo(q, body):
+    with STATE.lock:
+        session = STATE.require_session()
+        session.redo()
+        return session.summary()
 
 
 @route("POST", "/api/save/revert")
 def _revert(q, body):
     with STATE.lock:
-        STATE.require_session().revert_all()
-    return STATE.session.summary()
+        session = STATE.require_session()
+        session.revert_all()
+        return session.summary()
 
 
 @route("GET", "/api/save/sections")
@@ -584,7 +644,7 @@ def _sections(q, body):
 
 @route("POST", "/api/save/tree")
 def _tree(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     return STATE.require_session().browse(int(d["section"]), list(d.get("path") or []))
 
 
@@ -605,7 +665,7 @@ def _xbox_saves(q, body):
 
 @route("POST", "/api/xbox/download")
 def _xbox_download(q, body):
-    name = json.loads(body)["name"]
+    name = body_json(body)["name"]
     return STATE.run_job("Download from Xbox", lambda job: xbox_download(job, name))
 
 
@@ -638,7 +698,7 @@ def _vault(q, body):
 
 @route("POST", "/api/vault/root")
 def _vault_root(q, body):
-    root = Path(json.loads(body)["root"])
+    root = Path(body_json(body)["root"])
     root.mkdir(parents=True, exist_ok=True)
     STATE.vault_root = root
     return {"root": str(root), "backups": discover_backups(root)}
@@ -646,18 +706,18 @@ def _vault_root(q, body):
 
 @route("POST", "/api/vault/verify")
 def _vault_verify(q, body):
-    return verify_backup(Path(json.loads(body)["path"]))
+    return verify_backup(Path(body_json(body)["path"]))
 
 
 @route("POST", "/api/vault/export")
 def _vault_export(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     return {"path": str(restore_backup(Path(d["path"]), Path(d["destination"])))}
 
 
 @route("POST", "/api/vault/open")
 def _vault_open(q, body):
-    path = Path(json.loads(body)["path"])
+    path = Path(body_json(body)["path"])
     if not verify_backup(path)["valid"]:
         raise ApiError("tampered", "This backup failed its integrity check; it will not be opened.")
     return open_save(path.read_bytes(), path.name, "vault")
@@ -677,26 +737,26 @@ def _inspect(q, body):
 
 @route("POST", "/api/tools/compare")
 def _compare(q, body):
-    d = json.loads(body)
+    d = body_json(body)
     return compare_files(Path(d["a"]), Path(d["b"]))
 
 
 @route("POST", "/api/tools/json")
 def _json(q, body):
-    data = parse_json_file(Path(json.loads(body)["path"]))
+    data = parse_json_file(Path(body_json(body)["path"]))
     text = json.dumps(data, indent=2, ensure_ascii=False)
     return {"ok": True, "preview": text[:200000], "truncated": len(text) > 200000}
 
 
 @route("POST", "/api/tools/inspect-path")
 def _inspect_path(q, body):
-    report = inspect_file(Path(json.loads(body)["path"]))
+    report = inspect_file(Path(body_json(body)["path"]))
     return report.__dict__
 
 
 @route("POST", "/api/research/scan")
 def _scan(q, body):
-    root = Path(json.loads(body)["root"])
+    root = Path(body_json(body)["root"])
 
     def work(job: Job) -> dict:
         job.stage = f"Scanning {root.name}"
@@ -711,7 +771,7 @@ def _scan(q, body):
 def _scan_export(q, body):
     if not STATE.forensics_report:
         raise ApiError("no_report", "Run a scan first.")
-    return {"path": str(write_scan_report(STATE.forensics_report, Path(json.loads(body)["path"])))}
+    return {"path": str(write_scan_report(STATE.forensics_report, Path(body_json(body)["path"])))}
 
 
 @route("GET", "/api/research/datasets")
@@ -727,7 +787,7 @@ def _datasets(q, body):
 
 @route("POST", "/api/research/download")
 def _download(q, body):
-    label = json.loads(body).get("label")
+    label = body_json(body).get("label")
     if label == "*":
         return STATE.run_job("Download all datasets", lambda job: download_all_datasets())
     return STATE.run_job(f"Download {label}", lambda job: download_dataset(label))
@@ -769,7 +829,7 @@ def _findings(q, body):
 
 @route("POST", "/api/research/experiment")
 def _experiment(q, body):
-    record = json.loads(body)
+    record = body_json(body)
     record["steps"] = [s.strip() for s in str(record.get("steps", "")).split("\n") if s.strip()]
     folder = data_dir() / "experiments"
     safe = "".join(c.lower() if c.isalnum() else "-" for c in record.get("title", "")).strip("-")[:60] or "experiment"
@@ -785,13 +845,24 @@ def _experiments(q, body):
     if folder.is_dir():
         for path in sorted(folder.glob("*.json"), reverse=True)[:200]:
             try:
-                items.append({**json.loads(path.read_text(encoding="utf-8")), "path": str(path)})
+                record = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 continue
+            if isinstance(record, dict):
+                items.append({**record, "path": str(path)})
     return {"experiments": items}
 
 
 # ------------------------------------------------------------------------------------------------ HTTP plumbing
+SESSION_ROUTES = ("/api/save/", "/api/presets/apply", "/api/presets/capture", "/api/ports/open", "/api/ports/export",
+                  "/api/ports/current")
+
+
+def _uses_session(path: str) -> bool:
+    """Routes that read or change the open save run one at a time under STATE.lock."""
+    return path.startswith(SESSION_ROUTES)
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "STUMF"
     sys_version = ""
@@ -842,15 +913,25 @@ class Handler(BaseHTTPRequestHandler):
             self._json(403, {"error": "forbidden", "message": "Missing app token."})
             return
         query = parse_qs(parts.query)
-        length = int(self.headers.get("Content-Length") or 0)
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = -1
+        if length < 0:
+            self.close_connection = True
+            self._json(400, {"error": "bad_request", "message": "Bad Content-Length."})
+            return
         if length > MAX_UPLOAD:
+            self.close_connection = True
             self._json(413, {"error": "too_big", "message": "That file is too large."})
             return
         body = self.rfile.read(length) if length else b""
         if parts.path == "/api/save/export" and method == "GET":
             try:
-                data, filename = export_zip(query.get("platform", ["xbox"])[0])
-                self._send(200, data, "application/zip", {"Content-Disposition": f'attachment; filename="{filename}"'})
+                with STATE.lock:
+                    data, filename = export_zip(query.get("platform", ["xbox"])[0])
+                self._send(200, data, "application/zip",
+                           {"Content-Disposition": f'attachment; filename="{safe_filename(filename)}"'})
             except (ApiError, SaveFormatError, EditError) as exc:
                 self._json(400, {"error": getattr(exc, "code", "error"), "message": str(exc)})
             return
@@ -859,10 +940,14 @@ class Handler(BaseHTTPRequestHandler):
             self._json(404, {"error": "not_found", "message": "Unknown endpoint."})
             return
         try:
-            result = handler(query, body)
+            if _uses_session(parts.path):
+                with STATE.lock:  # views and edits of the open save never interleave
+                    result = handler(query, body)
+            else:
+                result = handler(query, body)
             if isinstance(result, RawFile):
                 self._send(200, result.data, result.content_type,
-                           {"Content-Disposition": f'attachment; filename="{result.filename}"'})
+                           {"Content-Disposition": f'attachment; filename="{safe_filename(result.filename)}"'})
             else:
                 self._json(200, result)
         except ApiError as exc:
@@ -871,7 +956,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(400, {"error": exc.code, "message": str(exc)})
         except FileExistsError:
             self._json(409, {"error": "exists", "message": "A file with that name already exists; choose a new name."})
-        except (OSError, ValueError, KeyError, TypeError) as exc:
+        except (OSError, ValueError, LookupError, TypeError) as exc:
             self._json(400, {"error": "bad_request", "message": str(exc) or type(exc).__name__})
         except Exception as exc:  # pragma: no cover
             traceback.print_exc()
