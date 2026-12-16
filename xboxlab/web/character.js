@@ -1,5 +1,6 @@
-/* STUMF's Mods: Character. Health and stamina bars, physique levels, skills, the special meter, body armour and the
-   named stats the game shows. Everything goes through POST /api/save/character {action, ...}. */
+/* STUMF's Mods: Character. Health and stamina bars, physique levels, repairing a body whose values disagree, skills,
+   the special meter, body armour and the named stats the game shows (with Max all stats). Everything goes through
+   POST /api/save/character {action, ...}. */
 "use strict";
 (function () {
   const ui = { who: 0, keepTotal: true, cat: "progress" };
@@ -11,11 +12,20 @@
     count: { show: (v) => String(v), read: (t) => Number(t), suffix: "", cap: (c) => c },
   };
   const unitOf = (s) => UNIT[s.unit] || UNIT.count;
+  /* What each bodyCheck problem code means, in words. */
+  const PROBLEM = {
+    body_value: "the body value doesn't match strength and weight",
+    copies: "the stats and the record disagree",
+    slots: "the muscle and body-fat slots disagree",
+    top_weight: "top strength with a weight above the lowest",
+    above_top: "past this character's top strength",
+    weight_range: "a weight outside the game's range",
+  };
 
   defineArea({
     id: "character", label: "Character", group: "Progress", icon: "user",
     about: "Health and stamina bars, strength and cardio levels, skills, the special meter, armour and the stats screen.",
-    exp: "physique levels and raising skills",
+    exp: "physique levels, raising skills and Max all stats",
     async render(host, ctx) {
       const data = await ctx.get("/api/save/character");
       draw(host, ctx, data);
@@ -35,6 +45,7 @@
     const expHint = exp ? "" : `<span class="hint">Turn on Experimental to use this.</span>`;
 
     host.innerHTML = `<div class="row" style="margin-bottom:18px">${seg("who", data.people.map((x) => [x.index, x.name]), ui.who, "Character")}</div>
+      ${repairCard(p)}
       <div class="grid-2">
         ${card({ title: "Bars", sub: "0 to 100. Each bar is kept in up to four places; STUMF sets them all alike.",
           body: p.bars ? p.bars.map((b) => `<div class="bar-row"><div class="top"><span>${esc(b.label)}${b.outOfStep ? ` ${badge("copies differ", "warn")}` : ""}</span><b class="num">${b.value}</b></div>
@@ -67,9 +78,12 @@
           <div class="table-wrap"><table class="data"><thead><tr><th>Stat</th><th class="right">Game total</th><th class="right">Lucia</th><th class="right">Jason</th></tr></thead><tbody>
           ${rows.map((s) => `<tr><td><div class="cell-name">${esc(s.label)}${s.risk === "danger" ? ` ${badge("trophy", "warn")}` : ""}</div><div class="cell-sub">${esc(s.help)}${s.unit !== "flag" && s.cap ? ` Up to ${unitOf(s).cap(s.cap).toLocaleString()} ${unitOf(s).suffix}.` : ""}</div></td>
             ${["total", "lucia", "jason"].map((w) => `<td class="right">${cell(s, w)}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="4">${emptyState({ title: "No stats in this group" })}</td></tr>`}
-          </tbody></table></div>` })}`;
+          </tbody></table></div>`,
+        foot: `<button class="btn ${exp ? "" : "ghost"}" id="c-max" ${exp ? "" : "disabled"}>${icon("bolt")}Max all stats</button>${expBadge()}
+          <label class="check"><input type="checkbox" id="c-max-trophy" ${exp ? "" : "disabled"}> Trophy counters too</label>
+          <span class="hint">${exp ? "Raises every named stat with a cap to that cap, for Lucia, Jason and the game total; never lowers one. Percentages are left to Completion. Trophy counters can disagree with the game's own checklists, so they're left unless you tick them." : "Turn on Experimental to use this."}</span>` })}`;
 
-    const send = (action, payload) => ctx.edit("/api/save/character", { action, experimental: exp, ...payload }, (r) => r.label || "Done.");
+    const send = (action, payload, msg) => ctx.edit("/api/save/character", { action, experimental: exp, ...payload }, msg || ((r) => r.label || "Done."));
     bindSeg(host, "who", (v) => { ui.who = Number(v); draw(host, ctx, data); });
     bindSeg(host, "cat", (v) => { ui.cat = v; draw(host, ctx, data); });
     $("#c-total", host).onchange = (e) => { ui.keepTotal = e.target.checked; };
@@ -87,6 +101,12 @@
       return send("skills", { who, value: v });
     });
     onPress($("#c-meter", host), () => send("meter", { who }));
+    onPress($("#c-repair", host), () => {
+      const strength = Number($("#c-repair-at", host).value);
+      return send("repairBody", { who, strength });
+    });
+    onPress($("#c-max", host), () => send("maxStats", { includeTrophies: $("#c-max-trophy", host).checked },
+      (r) => r.raised ? `Max all stats: raised ${plural(r.raised, "stat")} to ${r.raised === 1 ? "its" : "their"} cap.` : "Nothing to raise: every stat with a cap is already there."));
     onPress($("#c-armour", host), () => send("armour", { who }));
     $$("[data-stat]", host).forEach((input) => {
       const commit = () => {
@@ -110,6 +130,22 @@
       input.onchange = commit;
       if (input.tagName === "INPUT") input.onkeydown = (e) => { if (e.key === "Enter") input.blur(); if (e.key === "Escape") { input.value = input.dataset.was; input.blur(); } };
     });
+  }
+
+  /* A body whose values disagree (after an edit in another tool, usually) stops the game changing muscle or fat. */
+  function repairCard(p) {
+    const c = p.bodyCheck;
+    if (!c || !c.needsRepair) return "";
+    const top = Math.max(0, Number(c.top) || 0);
+    const pick = Math.min(top, Math.max(0, Number(c.pick) || 0));
+    const problems = (c.problems || []).map((k) => `<li>${esc(PROBLEM[k] || k)}</li>`).join("");
+    return card({ title: `Repair ${p.name}'s body`, cls: "warn", badges: badge("Needs repair", "warn"),
+      sub: "This body's values disagree (after an edit), so the game can't change muscle or fat any more.",
+      body: `${problems ? `<ul class="plain-list">${problems}</ul>` : ""}
+        <p class="small faint mt-s">Body value now ${esc(c.value)}, strength ${esc(c.strength)}, weight ${esc(c.weight)}. Repairing writes every copy from the strength you pick, keeping the weight${top ? ` (at strength ${top}, the top, the game keeps weight at its lowest)` : ""}.</p>`,
+      foot: `<label class="small muted" for="c-repair-at">Strength</label>
+        <select class="input auto" id="c-repair-at">${Array.from({ length: top + 1 }, (_, n) => `<option value="${n}" ${n === pick ? "selected" : ""}>Level ${n}${n === pick ? " (suggested)" : ""}${n === top ? " (top)" : ""}</option>`).join("")}</select>
+        <button class="btn primary" id="c-repair">${icon("restore")}Repair body</button>` }) + '<div class="mt"></div>';
   }
 
   function cell(s, w) {

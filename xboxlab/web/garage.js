@@ -1,5 +1,5 @@
-/* STUMF's Mods: Garage & properties. Your cars (plate, trunk, tracker, condition, paint and parts), adding cars,
-   share codes, garages and properties, and edition cars. */
+/* STUMF's Mods: Garage & properties. Your cars (plate, trunk, tracker, condition, paint, parts and bulletproofing),
+   one plate on many cars, adding cars, share codes, garages and properties, and edition cars. */
 "use strict";
 (function () {
   const ui = { tab: "cars", q: "", cls: "all", model: "" };
@@ -16,12 +16,21 @@
   /* Free spots including safehouse parking, which only Experimental may use. */
   const parkingSpots = (data) => Math.max(0, data.properties.filter((p) => p.owned).reduce((t, p) => t + (p.free || 0), 0) - data.freeSpots);
   const anySpot = (data, exp) => data.freeSpots > 0 || (exp && parkingSpots(data) > 0);
+  const PROTECT = [["glass", "glass"], ["tyres", "tyres"], ["body", "body"]];
+  /* The bulletproof badge for a car: every part, some parts (named), or nothing. */
+  function protectBadge(bp) {
+    if (!bp) return "";
+    if (bp.full) return badge("Bulletproof", "ok");
+    const parts = PROTECT.filter(([k]) => bp[k]).map(([, l]) => l);
+    return parts.length ? badge(`Bulletproof ${parts.join(" + ")}`, "accent") : "";
+  }
+  const PLATE_OK = /^[A-Z0-9 ]{1,8}$/;
   const garageEdit = (ctx, payload, msg) => ctx.edit("/api/save/garage", { ...payload, experimental: ctx.exp }, (r) => r.done && r.done.length ? msg(r.done) : "Nothing to change.");
 
   defineArea({
     id: "garage", label: "Garage & properties", group: "Vehicles", icon: "car",
     about: "Your cars, their plates, trunks and parts, new cars in free spots, share codes, garages and edition cars.",
-    exp: "models not seen in a game save, safehouse parking, paint finishes, repair/refuel/clean and the car part editor",
+    exp: "models not seen in a game save, safehouse parking, paint finishes, repair/refuel/clean, Make Bulletproof and the car part editor",
     async render(host, ctx) {
       const data = await ctx.get("/api/save/garage");
       const owned = data.properties.filter((p) => p.owned);
@@ -41,18 +50,25 @@
 
   function drawCars(body, ctx, data) {
     body.innerHTML = `<div class="grid-wide">
-      ${card({ title: "Your cars", sub: "Edit a car's plate, trunk and tracker, or share it as a code.",
-        body: data.cars.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Car</th><th>Plate</th><th>Trunk</th><th class="right"></th></tr></thead><tbody>
+      ${card({ title: "Your cars", sub: `Edit a car's plate, trunk and tracker, or share it as a code.${ctx.exp ? " Make Bulletproof fits bulletproof glass, run-flat tyres and the strongest body armour; taking it off puts a factory body grade back." : ""}`,
+        body: data.cars.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Car</th><th>Plate</th><th>Trunk</th>${ctx.exp ? `<th>Bulletproof ${expBadge()}</th>` : ""}<th class="right"></th></tr></thead><tbody>
           ${data.cars.map((c) => `<tr><td><div class="cell-name">${esc(c.label)}</div><div class="cell-sub">${esc(c.where)}${c.class ? ` · ${esc(c.class)}` : ""}${c.paint ? ` · ${esc(c.paint)}` : ""}${c.noRecord ? " · not driven yet" : ""}</div>
-              ${c.trackers.length ? `<span class="badge warn" style="margin-top:4px">${esc(c.trackers.join(" + "))} tracker</span>` : ""}</td>
+              ${c.trackers.length || protectBadge(c.bulletproof) ? `<div class="row tight" style="margin-top:4px">${c.trackers.length ? `<span class="badge warn">${esc(c.trackers.join(" + "))} tracker</span>` : ""}${protectBadge(c.bulletproof)}</div>` : ""}</td>
             <td class="num">${esc(c.plate || "–")}</td><td class="num">${c.trunk ? `${c.trunk} slots` : "–"}</td>
+            ${ctx.exp ? `<td>${bulletproofButton(c)}</td>` : ""}
             <td class="right"><div class="row tight end"><button class="btn sm" data-car="${esc(c.guid)}" ${c.editable || c.trunk || c.condition ? "" : "disabled"}>${icon("edit")}Edit</button>
               <button class="btn sm ghost" data-share="${esc(c.guid)}" ${c.noRecord ? "disabled title=\"Drive it once in game first\"" : ""}>${icon("share")}Share</button></div></td></tr>`).join("")}
           </tbody></table></div>` : emptyState({ ic: "car", title: "No cars yet", text: "Add one from the Add a car tab, or from a share code." }) })}
-      ${card({ title: "Add from a share code", sub: "Paste a code someone made with STUMF's Mods. It holds the car's parts and plate, never a tracker.",
+      <div>${card({ title: "Add from a share code", sub: "Paste a code someone made with STUMF's Mods. It holds the car's parts and plate, never a tracker.",
         body: `<div class="field"><label for="g-code">Share code</label><textarea class="input code" id="g-code" rows="3" placeholder="STUMF1-…"></textarea></div>
           <div class="field"><label for="g-cplate">Plate (optional)</label><input class="input" id="g-cplate" maxlength="8" placeholder="Keep the code's plate"></div>`,
-        foot: `<button class="btn primary" id="g-import" ${anySpot(data, ctx.exp) ? "" : "disabled"}>${icon("plus")}Add car</button>${anySpot(data, ctx.exp) ? "" : `<span class="hint">No free spot: get a garage first.</span>`}` })}</div>`;
+        foot: `<button class="btn primary" id="g-import" ${anySpot(data, ctx.exp) ? "" : "disabled"}>${icon("plus")}Add car</button>${anySpot(data, ctx.exp) ? "" : `<span class="hint">No free spot: get a garage first.</span>`}` })}
+      ${platesCard(data)}</div></div>`;
+    wirePlates(body, ctx, data);
+    $$("[data-bp]", body).forEach((b) => onPress(b, () => {
+      const on = b.dataset.on === "1";
+      return garageEdit(ctx, { action: "edit", edits: [{ guid: b.dataset.bp, bulletproof: on }] }, (d) => d.join("; "));
+    }));
     onPress($("#g-import", body), async () => {
       const code = $("#g-code", body).value.trim();
       if (!code) { toast("Paste a share code first.", "info"); $("#g-code", body).focus(); return; }
@@ -63,6 +79,50 @@
       codeDialog("Share this car", "Anyone with STUMF's Mods can add this car to their own save. It holds the parts and plate, never a tracker.", r.code);
     }));
     $$("[data-car]", body).forEach((b) => b.onclick = () => editCar(ctx, data, data.cars.find((c) => c.guid === b.dataset.car)));
+  }
+
+  function bulletproofButton(c) {
+    if (!c.bulletproof || !c.editable) return `<span class="small faint">${c.noRecord ? "Drive it once first" : "Can't be changed"}</span>`;
+    return c.bulletproof.full
+      ? `<button class="btn sm ghost" data-bp="${esc(c.guid)}" data-on="0">${icon("x")}Take it off</button>`
+      : `<button class="btn sm" data-bp="${esc(c.guid)}" data-on="1">${icon("bolt")}Make Bulletproof</button>`;
+  }
+
+  /* One plate on many cars: POST {action:"plates", plate, guids}. Cars that can't take it come back as skipped. */
+  function platesCard(data) {
+    if (!data.cars.length) return "";
+    const editable = data.cars.filter((c) => c.editable).length;
+    return '<div class="mt"></div>' + card({ title: "Change plates on many cars", sub: "One plate on every car you tick, as one change. Cars that can't take a plate are left as they are and listed with why.",
+      body: `<div class="field"><label for="g-mplate">Plate</label><input class="input mono" id="g-mplate" maxlength="8" placeholder="ABC 123" autocomplete="off" spellcheck="false">
+          <span class="help">Up to 3 letters or numbers each side of the state emblem, or one block of 7 or 8.</span></div>
+        <div class="list-tools"><span class="small muted" style="flex:1">${plural(editable, "car")} can take a plate</span><button class="btn sm ghost" id="g-mall" type="button">Tick every car</button><button class="btn sm ghost" id="g-mnone" type="button">Clear</button></div>
+        <div class="picklist short">${data.cars.map((c) => pickRow({ value: c.guid, label: c.label, checked: c.editable, attrs: "data-mplate",
+          sub: `${esc(c.plate || "No plate")}${c.editable ? "" : c.noRecord ? " · not driven yet" : " · its record can't be changed"}` })).join("")}</div>`,
+      foot: `<button class="btn primary" id="g-mgo">Set plates</button><span class="hint" id="g-mcount"></span>` });
+  }
+  function wirePlates(body, ctx, data) {
+    const go = $("#g-mgo", body);
+    if (!go) return;
+    const input = $("#g-mplate", body);
+    const count = () => { const n = ticked(body, "[data-mplate]").length; $("#g-mcount", body).textContent = n ? `${plural(n, "car")} ticked` : "Tick a car"; };
+    $$("[data-mplate]", body).forEach((x) => x.onchange = count);
+    $("#g-mall", body).onclick = () => { tickAll(body, "[data-mplate]"); count(); };
+    $("#g-mnone", body).onclick = () => { tickAll(body, "[data-mplate]", false); count(); };
+    input.oninput = () => { const pos = input.selectionStart; input.value = input.value.toUpperCase(); try { input.setSelectionRange(pos, pos); } catch (e) { /* not a text box */ } };
+    input.onkeydown = (e) => { if (e.key === "Enter") go.click(); };
+    count();
+    onPress(go, async () => {
+      const plate = input.value.trim().replace(/\s+/g, " ").toUpperCase();
+      if (!PLATE_OK.test(plate)) { toast("Plates use the letters A to Z, numbers and a space.", "bad"); input.focus(); return; }
+      const guids = ticked(body, "[data-mplate]");
+      if (!guids.length) { toast("Tick a car first.", "info"); return; }
+      const r = await garageEdit(ctx, { action: "plates", plate, guids }, (d) => `Plate ${plate} on ${plural(d.length, "car")}.`);
+      if (r && r.skipped && r.skipped.length) {
+        dialog({ title: `${plural(r.skipped.length, "car")} kept ${r.skipped.length === 1 ? "its" : "their"} plate`, intro: `${plural((r.done || []).length, "car")} got ${esc(plate)}. These were left as they were:`,
+          body: `<ul class="plain-list">${r.skipped.map((x) => `<li><b>${esc(x.label)}</b>: ${esc(x.why)}</li>`).join("")}</ul>`,
+          actions: [{ label: "OK", kind: "primary" }] });
+      }
+    });
   }
 
   function drawAdd(body, ctx, data) {
