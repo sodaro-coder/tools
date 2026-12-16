@@ -9,8 +9,8 @@ exactly as the game writes an entry, never changing or moving existing ones, and
 from __future__ import annotations
 
 from .arsenal import _restore, _snapshot, _values, catalog
-from .editors import GROUP_TYPES, K_BASE, K_QUAL, K_VALUE, T_BASES, T_QUALS, Stats
-from .jsav import CODE_BLOCK, EditError, JsavDocument, locate
+from .editors import GROUP_TYPES, K_BASE, K_QUAL, K_VALUE, T_BASES, T_QUALS, Stats, _Batch
+from .jsav import CODE_BLOCK, EditError, JsavDocument
 from .names import joaat
 
 K_VERSION, K_LIST, K_ID, K_TYPE = "$0x3521b964", "$0x31bfd061", "$0xbf2c8a79", "$0x9e96c714"
@@ -87,21 +87,18 @@ def reveal_map(doc: JsavDocument) -> dict:
             if rid in have and have[rid] != kind:
                 raise EditError("map_layout", "A known region is listed with the other type; nothing was changed.")
         missing = [(rid, kind) for rid, kind in wanted.items() if rid not in have]
-        if missing:
-            text = doc.text(index)
-            start, end = locate(text, path)
-            empty = text[start + 1:end - 1].strip() == ""
-            tokens = ",".join('{"%s":%d,"%s":%d}' % (K_ID, rid, K_TYPE, kind) for rid, kind in missing)
-            new = text[:end - 1] + ("" if empty else ",") + tokens + text[end - 1:]
-            doc.sections[index].text = new.encode("utf-8")
-            doc.dirty.add(index)
+        # one batch on the writer: the new regions appended, the visited flags set, then everything read back
+        batch = _Batch(doc)
+        for rid, kind in missing:
+            batch.writer.append(index, path, '{"%s":%d,"%s":%d}' % (K_ID, rid, K_TYPE, kind))
         stats = Stats(doc)
         stats.rows()
         marked = 0
         for group, row, value in _visited_rows(doc):
             if not value:
-                stats.set(group, row, True, expect=False)
+                stats.set(group, row, True, expect=False, batch=batch)
                 marked += 1
+        batch.commit()
         _, _, after = _layout(doc)
         if any(rid not in after for rid in wanted):
             raise EditError("verify_failed", "The map didn't come out complete.")

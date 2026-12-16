@@ -41,6 +41,8 @@ def locate(text: str, path: Iterable[str | int]) -> tuple[int, int]:
     """Character span of the value at `path` inside JSON `text` without building the whole tree."""
     i = _skip_ws(text, 0)
     for step in path:
+        if isinstance(step, bool) or isinstance(step, int) and step < 0:
+            raise EditError("path_missing", f"{step!r} is not a list position.")
         if isinstance(step, int):
             if text[i] != "[":
                 raise EditError("path_missing", f"Expected an array at step {step!r}.")
@@ -165,7 +167,13 @@ class JsavDocument:
 
     # -- editing
     def set_value(self, index: int, path: list[str | int], value: Any, *, expect: Any = None) -> tuple[Any, Any]:
-        """Replace one scalar in place. Returns (old, new). `expect` guards against stale edits."""
+        """Replace one scalar in place. Returns (old, new). `expect` guards against stale edits.
+
+        The write goes through the batched writer (arsenal._Writer) like every other save edit: it is queued, written,
+        the section is parsed again and the value is read back; on any failure the section is left as it was."""
+        if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < len(self.sections):
+            raise EditError("section_missing", "That section isn't in this save.")
+        path = list(path)
         text = self.text(index)
         start, end = locate(text, path)
         old_token = text[start:end]
@@ -176,10 +184,19 @@ class JsavDocument:
                                                        and abs(old - expect) < 1e-6):
             raise EditError("stale", "The save changed since this value was read; reload and try again.")
         new_token = format_like(old_token, value)
-        new_text = text[:start] + new_token + text[end:]
-        self.sections[index].text = new_text.encode("utf-8")
-        self.dirty.add(index)
-        return old, json.loads(new_token)
+        new = json.loads(new_token)
+        from .arsenal import _Writer  # local import: arsenal builds on this module
+        before = self.sections[index].text
+        try:
+            writer = _Writer(None, self)
+            writer.set(index, path, new_token)
+            writer.verify()
+            if self.read(index, path) != new:
+                raise EditError("verify_failed", "The value didn't come out as planned, so nothing was changed.")
+        except Exception:
+            self.sections[index].text = before
+            raise
+        return old, new
 
     def validate(self) -> None:
         for i in sorted(self.dirty):
