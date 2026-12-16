@@ -7,7 +7,7 @@ gta6-ps5-to-victory). STUMF writes its own code. Save Garage's code is never cop
 Status: ✅ done · 🟡 partial · ⬜ to do · ✖ not planned. "Tested" means confirmed on a real console. Until then every feature is
 synthetic-tested only.
 
-Save Garage tracked at commit `4232e85` (1.60.1). Check https://github.com/NotHGM/save-garage/releases for newer releases.
+Save Garage tracked at commit `bdf5ee1` (1.63.1; feature by feature in docs/PARITY.md). Check https://github.com/NotHGM/save-garage/releases for newer releases.
 
 ## Platform and safety
 - ✅ Xbox Series container (ASAV v2) read/write, Save Game Header blob, PS5 container convert
@@ -41,7 +41,7 @@ Save Garage tracked at commit `4232e85` (1.60.1). Check https://github.com/NotHG
 ## Stats and character
 - ✅ Every stat in the save (named where research knows it)
 - ✅ Friendly stat screen (Editor → Character): 91 named stats in 8 groups with the game's labels, STUMF's help text and caps, per-character values that can move the game total, and the trophy counters marked (1.8.0). Trophy counters can disagree with the game's own checklists
-- 🟡 Repair body after an edit (every body copy written again from a strength you pick) and Max all stats (parity branch; experimental, synthetic-tested only)
+- 🟡 Repair body after an edit (every body copy written again from a strength you pick) and Max all stats (1.12.0; experimental, synthetic-tested only)
 - 🟡 The four bars (health, stamina, melee stamina, special ability; every copy set alike), body armour (needs the vest), strength, cardio, focus and weight levels, skills and the special meter (1.8.0). Bars and armour follow what another editor's players confirmed on a PS5; levels, skills and the meter are experimental. All synthetic-tested only in STUMF
 
 ## Completion and story
@@ -51,20 +51,20 @@ Save Garage tracked at commit `4232e85` (1.60.1). Check https://github.com/NotHG
 - ✅ 62 story cheats (unlock bit; option to use before the ending)
 - 🟡 Missed events, story fixes (Raul's Plan softlock), gang hideout watches (1.7.0). The 1010 x Grotti collab post can be offered again; Raul's Plan, the Dumpster Lawyer cooldown and the hideout watch repair are experimental.
 - ✅ Map reveal (889 regions, named regions marked visited)
-- 🟡 Time of day, health, criminal profile (and its breaking-point level), Remove body armour, mark the news read, unlock story-gated radio tracks and The Vault Radio (parity branch; experimental, synthetic-tested only)
+- 🟡 Time of day, health, criminal profile (and its breaking-point level), Remove body armour, mark the news read, unlock story-gated radio tracks and The Vault Radio (1.12.0; experimental, synthetic-tested only)
 - ✅ Teleport to the 28 save spots; custom position experimental (1.7.0)
 
 ## Garage and vehicles
 - ✅ Add cars/bikes to free garage spots (up to 40), edition cars, police/emergency looks, standout vehicles (1.5.0)
 - ✅ Remove tracker, plates, paint finish, trunks, liveries, car editor (every mod slot), condition (repair, refuel, clean) and performance parts (1.5.0)
 - ✅ Garages and properties; vehicle share codes (1.5.0)
-- 🟡 Make Bulletproof (glass, run-flat tyres, body armour, and off again) and one plate on many cars at once (parity branch; bulletproof is experimental, synthetic-tested only)
+- 🟡 Make Bulletproof (glass, run-flat tyres, body armour, and off again) and one plate on many cars at once (1.12.0; bulletproof is experimental, synthetic-tested only)
 
 ## Wardrobe and looks
 - ✅ Clothing catalogue (add items), unlock all clothing, saved outfits, outfit editor, share codes (1.6.0)
 - ✅ Hair, make-up, tattoos, piercings, nails; barber; fix look after story hairstyle (1.6.0)
-- 🟡 Play as another character: Lucia as Vicki, Mandy, Sexyy Red or Valentina, with or without her own clothes, and Put Lucia back byte for byte (1.10.0, experimental: written the way working community saves do it, tested on a test save only)
-- 🟡 Body sliders: 35 body-shape controls (chest, hips, muscle and fat per region) on Lucia's or Jason's own body, body codes, take every slider out (parity branch; experimental, synthetic-tested only)
+- 🟡 Play as another character: Lucia as Vicki, Mandy, Sexyy Red or Valentina, with or without her own clothes, and Put Lucia back byte for byte (1.10.0; Vicki's own full body, skin and hair tint, none of Lucia's body sliders, barber hair or piercings left underneath, 1.12.0; experimental: written the way working community saves do it, tested on a test save only)
+- 🟡 Body sliders: 35 body-shape controls (chest, hips, muscle and fat per region) on Lucia's or Jason's own body, body codes, take every slider out (1.12.0; experimental, synthetic-tested only)
 - 🟡 Take off all clothes: every garment out of the looks the game draws, none left marked worn, hair, tattoos and saved outfits kept (1.10.0, experimental: the game may dress the character again). Off while Lucia wears a look modelled on a real person (1.10.1)
 - ⬜ 3D wardrobe (out of scope for now: needs game models STUMF can't ship)
 

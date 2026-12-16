@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.12.0 — Vicki fixed, a rebuilt app, Save Garage 1.63.1 features and a bug sweep
+
+- **Play as Vicki now gives Vicki.** Lucia came out as herself with a fuller body because STUMF left her own body
+  underneath. Vicki's look now carries her own build (4f23a9d1, on the same body-shape layer as Lucia's build) and two
+  more shape kits, and leaves out Lucia's upper-body skin (Vicki brings her own). Under every look, Lucia's own
+  body-shape and slider kits, barber hairstyles, hair colours, brows, lashes and piercings now come out with her face
+  (face piercings also out of the outfit she wears; earrings stay), and her barber hairstyle row comes out so the game
+  doesn't bring her hair back after it saves. Vicki's bun is written with its hair tints on, so it no longer shows
+  black. Put Lucia back still returns her look, and her barber row, byte for byte. A save that already has the old
+  Vicki look needs Put Lucia back first, then Play as Vicki again. Facts from Save Garage's 1.60–1.63.1 notes; no code.
+- **A rebuilt app**: every area redone in the style of the sodaro sites, one file per area, clearer headers and
+  messages, and 14 front-end bugs fixed (among them Send to Xbox calling revert, the trunk size default, buttons that
+  could submit twice, experimental items not gated, and number boxes that could send NaN).
+- **New from Save Garage 1.63.1** (docs/PARITY.md lists every feature): body sliders (35 controls, body codes, take
+  them all out), Repair body and Max all stats, time of day, health, criminal profile, Remove body armour, mark the
+  news read, unlock radio tracks and The Vault Radio, Make Bulletproof and one plate on many cars. Each has a screen.
+- **Code audit, 13 fixes with tests**: single values and the map reveal now go through the batched writer; negative or
+  true/false list positions are refused; Save Vault backups made in the same clock tick no longer clash and a bad
+  manifest no longer breaks the list; the updater never installs a build that isn't newer; bad input to the local API
+  is a 400 instead of a 500; the open save is locked per request; Redo; edits that change nothing aren't recorded;
+  export names are cleaned; Play as takes the look off again if its kept copy can't be written. docs/API.md lists
+  every endpoint.
+
 ## 1.11.0 — A new, step-by-step app layout and one-click updates
 
 - The app now works in four steps, shown in a bar at the top: **Get a save → Edit → Review → Save & send**. The left rail and the 13-tab strip are gone.

@@ -49,12 +49,13 @@ class PlayAsTests(unittest.TestCase):
             self.assertTrue(look <= set(have), hex(key))
             for own in ps.OWN_FACE:          # her own face, eyes, hands, brows, lashes, complexion are gone
                 self.assertNotIn(own, have)
-            for keep in ps.OWN_KEEP:         # skin overlay, teeth, eye caps and upper-body skin stay
+            for keep in ps.OWN_KEEP[:3]:     # skin overlay, teeth and eye caps stay
                 self.assertIn(keep, have)
+            self.assertNotIn(playas.UPPER_SKIN, have)   # her upper-body skin doesn't: Vicki brings her own
         worn = kits(d, playas.WORN)
         self.assertTrue({k for k, _ in vicki["worn"]} <= set(worn))
         self.assertNotIn(wardrobe_ids()[0]["garments"][1], worn)   # Lucia's own garment came off
-        for keep in ps.OWN_KEEP:
+        for keep in ps.OWN_KEEP[:3]:
             self.assertIn(keep, worn)
         e = playas._Entry(d)
         self.assertEqual((e.pointer(playas.K_ACTIVE), e.pointer(playas.K_LAST)), (playas.WORN, playas.WORN))
@@ -68,6 +69,79 @@ class PlayAsTests(unittest.TestCase):
             self.assertIn(k, cache)
         again = JsavDocument.parse(d.to_bytes())          # the save still parses and reads the same
         self.assertEqual(playas.view(again)["wearing"], "vicki")
+
+    def test_vicki_is_the_full_body_version(self):
+        """Aj's report: Vicki came out as Lucia with a bigger chest. The working save carries Vicki's own build and
+        two shape kits, and none of Lucia's build or slider kits; without them the game drew the body it had."""
+        d = JsavDocument.parse(ps.jsav(extra=(ps.LUCIA_BUILD, ps.LUCIA_SLIDER)))
+        playas.wear(d, "vicki", experimental=True)
+        shape = playas.data()["shape"]
+        for key in playas.FACE_RECORDS:
+            have = kits(d, key)
+            for k in playas.BODY_EXTRA["vicki"]:
+                self.assertIn(k, have, hex(k))
+            self.assertNotIn(ps.LUCIA_BUILD, have)
+            self.assertNotIn(ps.LUCIA_SLIDER, have)
+            layers = [shape[k] for k in have if k in shape]
+            self.assertEqual(len(layers), len(set(layers)), "two kits on one body-shape layer")
+        state = dict(playas._Entry(d).records[playas.FACE_RECORDS[0]]["kits"])
+        self.assertEqual(state[0x4F23A9D1], playas.BASE_STATE)
+
+    def test_other_looks_keep_her_upper_body_skin_and_lose_her_body_shape(self):
+        for lid in ("mandy", "tal_sr", "valentina"):
+            d = JsavDocument.parse(ps.jsav(extra=(ps.LUCIA_BUILD, ps.LUCIA_SLIDER)))
+            playas.wear(d, lid, experimental=True)
+            for key in playas.FACE_RECORDS:
+                have = kits(d, key)
+                self.assertIn(playas.UPPER_SKIN, have, lid)
+                self.assertNotIn(ps.LUCIA_SLIDER, have, lid)
+                self.assertNotIn(ps.LUCIA_BUILD, have, lid)
+
+    def test_vicki_bun_is_cached_with_its_tints_on(self):
+        entry = playas.data()["looks"]["vicki"]["cache"][0x49AC91C5]
+        self.assertIn(playas._TINT255, entry)
+        self.assertNotIn(playas._TINT0, entry)
+        d = doc()
+        playas.wear(d, "vicki", experimental=True)
+        cache = playas._Entry(d).cache()
+        bun = [x for x in cache if playas._kit_of(x) == 0x49AC91C5]
+        if bun:
+            self.assertIn(playas._TINT255, bun[0])
+
+    def test_her_barber_hair_and_piercings_come_off_with_her_face(self):
+        d = JsavDocument.parse(ps.jsav(extra=(ps.NOSE_RING, ps.EARRINGS)))
+        wd = wardrobe_ids()[0]
+        playas.wear(d, "mandy", experimental=True)
+        for key in playas.FACE_RECORDS:
+            have = kits(d, key)
+            for k in (wd["style"], wd["colour"], ps.NOSE_RING, ps.EARRINGS):
+                self.assertNotIn(k, have, hex(k))
+        worn = kits(d, playas.WORN)
+        self.assertNotIn(ps.NOSE_RING, worn)   # a face piercing comes out of the outfit she wears
+        self.assertIn(ps.EARRINGS, worn)       # earrings are part of her outfit and stay
+
+    def test_her_barber_row_comes_out_and_goes_back(self):
+        d = doc()
+        start = d.to_bytes()
+        style = wardrobe_ids()[0]["style"]
+        self.assertEqual([r["item"] for r in wardrobe.Closet(d, 0).barber["style"]], [style])
+        r = playas.wear(d, "vicki", experimental=True)
+        self.assertEqual(wardrobe.Closet(d, 0).barber["style"], [])
+        self.assertEqual(r["kept"]["barberRows"]["rows"][0]["item"], f"{style:08x}")
+        playas.put_back(d, json.loads(json.dumps(r["kept"])))
+        self.assertEqual(d.to_bytes(), start)
+
+    def test_her_barber_row_goes_back_as_a_new_row_when_the_inventory_moved_on(self):
+        d = doc()
+        style = wardrobe_ids()[0]["style"]
+        r = playas.wear(d, "vicki", experimental=True)
+        from xboxlab.save import arsenal
+        w = arsenal._Writer(arsenal.InventoryView(d, 0))   # the game adds something meanwhile
+        c = wardrobe.Closet(d, 0)
+        w.add_row(1, c.wardrobe, wardrobe_ids()[0]["garments"][1], 0x12345678, 1, False)
+        w.verify()
+        playas.put_back(d, json.loads(json.dumps(r["kept"])))
+        self.assertEqual([x["item"] for x in wardrobe.Closet(d, 0).barber["style"]], [style])
 
     def test_every_look_wears_and_puts_back_byte_for_byte(self):
         for lid in playas.data()["looks"]:

@@ -7,7 +7,7 @@ copied or adapted (see NOTICE.md).
 
 Key: **OK** present and working · **Behind** present, but Save Garage has moved on (what changed is named) ·
 **Missing** · **N/A** not applicable to STUMF (PS5-only, GarlicSaves, jailbroken PS5, Discord, 3D model viewers that
-need game assets STUMF can't ship, translations). **Plan**: ✅ done on branch `parity` · ⏭ later (with the reason).
+need game assets STUMF can't ship, translations). **Plan**: ✅ done in 1.12.0 · ⏭ later (with the reason).
 
 Everything STUMF adds is synthetic-tested only and marked experimental until a console test is recorded.
 
@@ -63,9 +63,9 @@ Everything STUMF adds is synthetic-tested only and marked experimental until a c
 | Clothing catalogue, unlock all, remove, barber, story hairstyles, tattoos, saved outfits, outfit editor, share codes, take off all clothes | OK | – |
 | **Body sliders** (35 body-shape controls, 1.60–1.62; a body code) | Missing | ✅ `/api/save/body` |
 | Fix look after a story hairstyle (piercings coming back) | OK (`repair`) | – |
-| Shop piercings worn as look kits; hairstyle-row fixes (1.61) | Behind (STUMF's repair handles barber rows; the 1.61 piercing kit rules aren't in) | ⏭ needs the piercing kit table; the Play-as owner covers the Vicki side |
-| Play as Mandy / Vicki / others, Put back (1.61–1.63.1 Vicki fixes) | Behind | ⏭ owned by the Play-as work (not this branch) |
-| Custom hashes with a look (1.62.0 anyhash) | Missing | ⏭ with Play-as |
+| Shop piercings worn as look kits; hairstyle-row fixes (1.61) | OK for Play as: piercings come out of the look records with her face, face piercings out of the outfit she wears, and her barber hairstyle row comes out (and back with Put Lucia back). STUMF's repair handles barber rows | ✅ |
+| Play as Mandy / Vicki / others, Put back (1.61–1.63.1 Vicki fixes) | OK: Vicki's own build and two shape kits, no Lucia upper-body skin under her, her bun's hair tints on, every Lucia body-shape, barber hair and piercing kit out | ✅ |
+| Custom hashes with a look (1.62.0 anyhash) | Missing | ⏭ writing unknown hashes into a look can stop a save loading; STUMF only writes kits it can name |
 | Equip item by hash / Add by item code | Missing (STUMF adds catalogue items by id, which covers Add by item code for known items) | ⏭ UI can call wardrobe `add` with any catalogue id |
 | 3D wardrobe | N/A (needs game models) | – |
 
@@ -94,63 +94,8 @@ Everything STUMF adds is synthetic-tested only and marked experimental until a c
 | Teleport anywhere on a 3D map | Behind (save spots plus a custom position) | ⏭ needs ground data |
 | Missions list, progress export | Missing | ⏭ read-only extras |
 
-## UI needed
+## Screens
 
-Every endpoint below is live on the backend. The UI (being rebuilt) needs these controls. All edits take
-`"experimental": true` where marked, reply with `summary` (undo history) and a fresh view of their page, and refuse with
-`400 {"error", "message"}` leaving the save unchanged.
-
-### Body sliders (Looks area, new "Body shape" panel) — experimental
-
-- Read `GET /api/save/body`. For each of Lucia and Jason (`characters[]`, `key`, `name`, `available`, `reason`) show
-  the 35 controls in `controls[]` grouped by `group` (Chest, Hips and butt, Muscle, Weight, Other). Each control:
-  `layer`, `label`, `steps` (the amounts the game offers, e.g. `[-1, -0.8, … 1]`), `value` (the amount the character
-  wears now, or `null` for the build's own) and a **Reset** link.
-- Control per row: a stepped slider over `steps` plus a "Build's own" toggle (null).
-- Buttons: **Apply body shape** → `POST /api/save/body {"action":"set","who":"lucia","shape":{"<layer>": 0.4,
-  "<layer2>": null},"experimental":true}`. **Take every slider out** → `{"action":"clear","who":"lucia"}`.
-- **Copy body code** shows `characters[].code` (`STUMF-BODY1-…`); **Paste a body code** → `{"action":"code","who",
-  "code","experimental":true}`.
-- Show the note: "Experimental. Written the way players' tested body-slider saves hold it; not tested by STUMF on an
-  Xbox. Load the save as the other character, then switch back, if the body doesn't change."
-
-### Repair body (Character area, per character)
-
-- `GET /api/save/character` → `people[].bodyCheck`: `{"needsRepair", "problems": [codes], "pick", "expected", "value",
-  "top"}`. When `needsRepair` is true show a warning card "This body's values disagree (after an edit), so the game
-  can't change muscle or fat any more", with a strength picker (0 to `top`, default `pick`) and **Repair body** →
-  `POST /api/save/character {"action":"repairBody","who":"lucia","strength":3}`. Problem codes and their text:
-  `body_value` "the body value doesn't match strength and weight", `copies` "the stats and the record disagree",
-  `slots` "the muscle and body-fat slots disagree", `top_weight` "top strength with a weight above the lowest",
-  `above_top` "past this character's top strength".
-
-### Max all stats (Character area, Stats card) — experimental
-
-- Button **Max all stats** → `POST /api/save/character {"action":"maxStats","experimental":true}`; reply `raised`
-  (count). Note: "Raises every named stat with a cap to that cap; never lowers one; percentages are left to Completion."
-
-### World (World & cheats area, new cards) — experimental where marked
-
-- `GET /api/save/world` → `{clock, health, profiles, characters[], news, radio}` (each part `null` with `errors[part]`
-  when the save can't show it).
-- **Time of day**: hour (0–23) and minute (0–59) inputs showing `clock`; **Set time** →
-  `POST /api/save/world {"time":{"hour":21,"minute":30}}`. Note: "the date stays the same".
-- **Health**: number input 1–250 (`health.value`, `health.max`); **Set health** → `{"health":250}`.
-- **Criminal profile** (per character, experimental): show `characters[].profile` and `profileLevel`; picker of
-  `profiles[]` (`key`, `name`, `tested`) or a number −100..4; **Set profile** →
-  `{"lucia":{"profile":"professional"},"experimental":true}` or `{"lucia":{"profile":4.0}}`. A checkbox **Clear the
-  breaking points** adds `"profileLevel":0`. Lucia's note: "may stay where the story holds it".
-- **Remove body armour** (per character, experimental; shown when `characters[].vests` > 0): **Remove vests** →
-  `{"jason":{"removeVest":true},"experimental":true}`. Note: "for the vest colour bug: buy a new vest in game".
-- **News**: "N unread of M"; **Mark all read** → `{"news":"read","experimental":true}`.
-- **Radio**: "N locked tracks"; **Unlock music** → `{"radio":"music","experimental":true}`, **Unlock talk too** →
-  `{"radio":"all",...}`, **Unlock The Vault Radio** (when `radio.vault.canUnlock`) → `{"radio":"vault",...}`.
-
-### Garage: Make Bulletproof and plates on many cars — experimental
-
-- `GET /api/save/garage` → each car has `bulletproof`: `{"glass", "tyres", "body", "full"}` (booleans). Car card:
-  toggle **Bulletproof** → `POST /api/save/garage {"action":"edit","edits":[{"guid":"…","bulletproof":true}],
-  "experimental":true}` (`false` takes the parts off and puts a factory body grade back).
-- **Change plates on many cars**: a text input (up to 8 characters, A–Z 0–9 and space), car checkboxes (default: every
-  car with `editable`), **Set plates** → `POST /api/save/garage {"action":"plates","plate":"STUMF","guids":[…]}`
-  (omit `guids` for every editable car). Reply `done` lists each car changed and `skipped` each one left (with why).
+Every ✅ row above has a screen in 1.12.0: body sliders and body codes in Looks → Body shape (body.js), Repair body and
+Max all stats in Character (character.js), time, health, criminal profile, Remove body armour, news and radio in World
+(world.js), and Make Bulletproof and plates on many cars in Garage (garage.js). The API is in docs/API.md.

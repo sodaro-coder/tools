@@ -52,7 +52,7 @@ edit clears redo.
 **Status** (`Status` below):
 
 ```json
-{"version": "1.11.0", "platform": "win32", "crypto": "<backend>", "keys": true, "keysSource": "<url>",
+{"version": "1.12.0", "platform": "win32", "crypto": "<backend>", "keys": true, "keysSource": "<url>",
  "names": {...}, "save": Summary|null,
  "xbox": {"connected": false, "gamertag": "", "available": true},
  "dataDir": "<path>", "vault": "<path>"}

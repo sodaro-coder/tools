@@ -9,6 +9,8 @@ from xboxlab.save import playas
 WORN = 0x9D26590D
 OWN_FACE = [0x9B098D4E, 0x144E6EE3, 0x492EEE75, 0x20EAFFA6, 0x5305781B, 0x10DB4714]  # eyes, head, hands, brows, lashes, complexion
 OWN_KEEP = [0x00500C4F, 0x998D7603, 0xADB206B7, 0xC4A50FF5]  # overlay, teeth, eye caps, upper-body skin
+LUCIA_BUILD, LUCIA_SLIDER = 0x22A15897, 0x452EA98B  # her build and a chest slider kit, both body-shape kits
+NOSE_RING, EARRINGS = 0x01C26B79, 0x02D135CB  # a shop face piercing (list 1) and earrings (list 4)
 USER_CACHE = 0x0BADCAFE  # a cache entry no look owns (a hat the game resolved): it moves along, never dropped
 
 
@@ -20,16 +22,17 @@ def entry(n):
     return playas.EMPTY_ENTRY.replace('"0x00000000"', '"0x%08x"' % n, 1)
 
 
-def looks_section(pointers: bool = True, worn: bool = True) -> bytes:
+def looks_section(pointers: bool = True, worn: bool = True, extra: tuple = ()) -> bytes:
     data = json.loads(ss.looks_section().replace(b"0.000000", b'"@A@"'))
     entries = data[ss.CODE]["$0x9653b39d"]["$0x32fe6867"]
     lucia = next(e for e in entries if int(e["$key"], 16) == ss.joaat("player_lucia"))
     garment = ss.wardrobe_ids()[0]["garments"][1]
     for r in lucia["$0x05d6ce7c"]:
         if int(r["$key"], 16) in (0x3DB5F65A, 0x2750D0B2, 0x13CBED55):
-            r["$0xfb5bb20d"] = [kit(n) for n in OWN_FACE + OWN_KEEP] + r["$0xfb5bb20d"]
+            r["$0xfb5bb20d"] = [kit(n) for n in OWN_FACE + OWN_KEEP + list(extra)] + r["$0xfb5bb20d"]
     if worn:
-        lucia["$0x05d6ce7c"].append({"$key": "0x%08x" % WORN, "$0xfb5bb20d": [kit(garment)] + [kit(n) for n in OWN_KEEP],
+        lucia["$0x05d6ce7c"].append({"$key": "0x%08x" % WORN, "$0xfb5bb20d": [kit(garment)] + [kit(n) for n in OWN_KEEP]
+                                     + [kit(n) for n in extra if n in (NOSE_RING, EARRINGS)],
                                      "$0x890aca98": [], "$0xce95106e": {"$data": "0x00000000"}, "$0xd690d968": 0})
     if pointers:
         lucia["$0x6a7e136d"] = {"$data": "0x%08x" % WORN}

@@ -28,7 +28,8 @@
       play = card({ title: "Play as another character", cls: "accent", badges: `${badge(`Now: ${pa.wearingName}`, "accent")}${expBadge()}`,
         body: `<p>Lucia is wearing <b>${esc(pa.wearingName)}</b>'s look.</p>
           ${pa.kept ? note("STUMF kept Lucia's own look on this PC, so you can put it back exactly.", "ok", "check")
-            : note("STUMF has no kept copy of Lucia's own look for this save. To get it back, undo this change in Review, or open the original from the Save Vault.", "warn")}`,
+            : note("STUMF has no kept copy of Lucia's own look for this save. To get it back, undo this change in Review, or open the original from the Save Vault.", "warn")}
+          ${pa.wearing === "vicki" ? `<p class="small faint mt-s">Vicki looked like Lucia with a fuller body in STUMF 1.11 and earlier. If this look was written then, put Lucia back and play as Vicki again to get Vicki's own body.</p>` : ""}`,
         foot: `<button class="btn primary" id="pa-back" ${pa.kept ? "" : "disabled"}>${icon("restore")}Put Lucia back</button>` });
     } else {
       play = card({ title: "Play as another character", sub: "Lucia stays Lucia to the game, wearing another character's face, hair, body and, unless you keep her own, clothes.", badges: expBadge(),
@@ -39,7 +40,7 @@
               : `<label class="check"><input type="checkbox" id="pa-keep" ${ui.keep ? "checked" : ""}> Keep Lucia's own clothes (only the face, hair and body change)</label>`}` : ""}`,
         foot: `<button class="btn primary" id="pa-wear" ${pa.available && exp && look.id ? "" : "disabled"}>${icon("user")}Play as ${esc(look.name || "…")}</button>${expNote}` });
     }
-    playHost.innerHTML = play + `<p class="small faint mt-s">Written the way working community saves do it. STUMF keeps Lucia's own look on this PC so you can put it back. Tested on a test save, not yet on a console.</p>`;
+    playHost.innerHTML = play + `<p class="small faint mt-s">Written the way working community saves do it: the look's own body build, skin and hair tint, and none of Lucia's body sliders, barber hair or piercings left underneath. STUMF keeps Lucia's own look on this PC so you can put it back. Tested on a test save, not yet on a console.</p>`;
 
     undressHost.innerHTML = card({ title: "Take off all clothes", badges: expBadge(),
       sub: `Every garment comes off ${esc(name)}: out of every look the game draws, and no wardrobe garment stays marked worn. Hair, tattoos, make-up and saved outfits stay, and nothing new is added, so the game's own base body shows.`,
