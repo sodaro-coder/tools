@@ -116,6 +116,8 @@ that page, so the UI doesn't need a second request.
 | POST | `/api/save/wardrobe/wearable` | JSON `{"who"}` | `{"items": [...]}` |
 | GET | `/api/save/playas` | – | `{looks: [{id,name,model,realPerson}], who, kept, available, reason, wearing, wearingName, wearingRealPerson, pointers}` |
 | POST | `/api/save/playas` | JSON `{"action": "wear", "look", "keepClothes"?, "experimental": true}` or `{"action": "putback"}` | `{done, look?, name?, "summary", "playas", "wardrobe"}` |
+| GET | `/api/save/body` | – | `{characters: [{key, name, available, reason, records, set, code, controls: [{layer, group, label, steps, value}]}], groups: [{key, label}], experimental}`. `value` is the amount the character wears now, or `null` for the build's own; `code` is a `STUMF-BODY1-` body code of what is set (empty when nothing is) |
+| POST | `/api/save/body` | JSON `{"action": "set", "who": "lucia\|jason", "shape": {"<layer>": amount\|null}, "experimental": true}`, `{"action": "code", "who", "code", "experimental": true}` (the body becomes exactly the code's controls) or `{"action": "clear", "who"}` (every slider out) | `{who, records, shape, code, "summary", "body"}`. Refusals: `experimental_only`, `bad_request` (unknown control or empty pick), `out_of_range` (an amount the control doesn't offer), `bad_code`, `no_body` (no look of the character holds a body yet) |
 | GET | `/api/save/bank` | – | `{characters, ledger, pendingQueue}` |
 | POST | `/api/save/bank` | JSON `{"action": "checking\|savings\|stash\|pending\|repair", "character", "amount"?, "tier"?, "stacks"?}` | `{changed, from, to, ..., "summary", "bank"}` |
 | GET | `/api/save/gear` | – | `{characters, compendium, limits}` |

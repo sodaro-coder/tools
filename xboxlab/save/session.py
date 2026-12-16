@@ -11,7 +11,7 @@ from typing import Any
 
 from . import container
 from .container import SaveFormatError, SaveKeys
-from . import arsenal, bank, character as character_mod, completion, gear, garage, playas, wardrobe, world
+from . import arsenal, bank, bodyshape, character as character_mod, completion, gear, garage, playas, wardrobe, world
 from .editors import Inventory, Stats, set_account, set_cash
 from .jsav import EditError, JsavDocument, browse, search
 
@@ -374,6 +374,29 @@ class SaveSession:
             raise EditError("bad_request", "Unknown wardrobe action.")
         if any(a.text != b for a, b in zip(self.doc.sections, snapshot)):
             self._record("Wardrobe", label, snapshot)
+        return out
+
+    def body(self) -> dict:
+        return bodyshape.view(self.doc)
+
+    def body_edit(self, action: str, d: dict) -> dict:
+        """Body sliders: set controls, paste a body code or take every slider out; recorded for undo."""
+        snapshot = self._snapshot()
+        who = str(d.get("who", ""))
+        experimental = bool(d.get("experimental"))
+        if action == "set":
+            out = bodyshape.set_shape(self.doc, who, d.get("shape"), experimental)
+            label = f"{who.title()}: body shape ({len(d.get('shape') or {})} control(s))"
+        elif action == "code":
+            out = bodyshape.apply_code(self.doc, who, str(d.get("code", "")), experimental)
+            label = f"{who.title()}: body code applied"
+        elif action == "clear":
+            out = bodyshape.clear(self.doc, who)
+            label = f"{who.title()}: body sliders taken out"
+        else:
+            raise EditError("bad_request", "Unknown body shape action.")
+        if self._changed(snapshot):
+            self._record("Body shape", label, snapshot)
         return out
 
     # Kept copies for "Put Lucia back" live on this PC, named by the PlayerAppearance text the look left, so they

@@ -499,6 +499,21 @@ def _playas_edit(q, body):
                 "wardrobe": session.wardrobe()}
 
 
+# parity: body sliders
+@route("GET", "/api/save/body")
+def _body(q, body):
+    return STATE.require_session().body()
+
+
+@route("POST", "/api/save/body")
+def _body_edit(q, body):
+    d = body_json(body)
+    with STATE.lock:
+        session = STATE.require_session()
+        result = session.body_edit(str(d.get("action", "")), d)
+        return {**result, "summary": session.summary(), "body": session.body()}
+
+
 # 1.8.0: bank extras, weapon gear and the character screen
 @route("GET", "/api/save/bank")
 def _bank(q, body):
