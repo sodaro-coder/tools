@@ -121,8 +121,8 @@ that page, so the UI doesn't need a second request.
 | GET | `/api/save/gear` | – | `{characters, compendium, limits}` |
 | POST | `/api/save/gear` | JSON `{"action": "parts\|fit\|variants\|discover", "character", "gun"?, "ids"?, "id"?, "fit"?, "experimental"?}` | `{done, compendium?, gear, "summary"}` |
 | POST | `/api/save/gear/gun` | JSON `{"character", "gun"}` | the details of one gun |
-| GET | `/api/save/character` | – | `{categories, people, stats, statsMissing}` |
-| POST | `/api/save/character` | JSON `{"action": "stat\|bar\|level\|skills\|meter\|armour", ...}` | the action's result plus `summary` and `character` |
+| GET | `/api/save/character` | – | `{categories, people, stats, statsMissing}`. Each person may carry `bodyCheck`: `{value, strength, weight, top, weightMax, pick, expected, problems, needsRepair}` (problems: `above_top`, `weight_range`, `top_weight`, `body_value`, `copies`, `slots`) |
+| POST | `/api/save/character` | JSON `{"action": "stat\|bar\|level\|skills\|meter\|armour\|repairBody\|maxStats", ...}`. `repairBody`: `{"who", "strength"?}` (default `bodyCheck.pick`) writes every body copy from that strength, keeping the weight (0 at the top strength). `maxStats`: `{"experimental": true, "includeTrophies"?}` raises every capped count, time, money and distance stat to its cap, never lowering one | the action's result plus `summary` and `character` (`repairBody`: `strength, weight, body`; `maxStats`: `raised`) |
 | GET | `/api/save/cheats` | – | `{cheats, gyms, map, storyMarker}` |
 | POST | `/api/save/cheats` | JSON `{"ids": [str], "storyFlag"?: bool}` | `{"unlocked", "summary", "cheats"}` |
 | POST | `/api/save/map` | – | `{"added", "visited", "summary", "cheats"}` |

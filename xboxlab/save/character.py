@@ -190,6 +190,9 @@ def view(doc: JsavDocument) -> dict:
             p["levels"] = levels
             if d["physique"]["body"] in rec:
                 p["body"] = int(rec[d["physique"]["body"]])
+            check = body_check(ctx, character)
+            if check is not None:
+                p["bodyCheck"] = check
         arm = ctx.armour(character)
         if arm:
             parts = arm[2][K_PARTS]
@@ -230,7 +233,8 @@ def edit(doc: JsavDocument, action: str, d: dict) -> dict:
         writer = _Writer(None, doc)
         ctx = _Ctx(doc, writer)
         fn = {"stat": _edit_stat, "bar": _edit_bar, "level": _edit_level, "skills": _edit_skills,
-              "meter": _edit_meter, "armour": _edit_armour}.get(action)
+              "meter": _edit_meter, "armour": _edit_armour, "repairBody": _edit_repair_body,
+              "maxStats": _edit_max_stats}.get(action)
         if fn is None:
             raise EditError("bad_request", "Unknown character change.")
         out = fn(ctx, d)
@@ -316,6 +320,20 @@ def _edit_level(ctx: _Ctx, d: dict) -> dict:
         if lv["key"] == "weight" and value and s >= strength["max"][who]:
             raise EditError("out_of_range", "At the top strength level the game keeps weight at its lowest.")
         want = {"strength": s, "weight": w}
+    changed = _write_levels(ctx, character, want, body=lv["key"] == "strength" or "strength" in want)
+    return {"label": f"{who.title()}: " + ("; ".join(changed) or f"{lv['label']} unchanged"), "experimental": True}
+
+
+def _write_levels(ctx: _Ctx, character: int, want: dict, body: bool) -> list[str]:
+    """Write levels the way a game-written save holds them: the record (points and session meter of a level that moves
+    set back to 0), currentlevel in the stats with the up/down counters, and, with body, the body value 4 x strength +
+    weight and the muscle and body-fat attribute slots that follow it."""
+    who = WHO[character]
+    dd = data()
+    levels = {lv["key"]: lv for lv in dd["levels"]}
+    index, path, rec = ctx.physique(character)
+    strength, weight = levels["strength"], levels["weight"]
+    has_weight = weight["level"] in rec
     changed = []
     for key, new in want.items():
         spec = levels[key]
@@ -335,12 +353,15 @@ def _edit_level(ctx: _Ctx, d: dict) -> dict:
                     kind = "numlevelups" if new > stat_old else "numleveldowns"
                     for c in ctx.stat_rows(kind, spec["stat"], who)[:1]:
                         ctx.stats.set(ctx.writer, c, int(c["value"]) + abs(new - stat_old))
-    if "strength" in want or lv["key"] == "strength":
+                if old == new:
+                    changed.append(f"{spec['label']} stat {stat_old} → {new}")
+    if body:
         s = want.get("strength", int(rec[strength["level"]]))
         w = want.get("weight", int(rec.get(weight["level"], 0) or 0))
         body_key = dd["physique"]["body"]
         if body_key in rec and int(rec[body_key]) != 4 * s + w:
             ctx.writer.set(index, path + [body_key], str(4 * s + w))
+            changed.append(f"body value {int(rec[body_key])} → {4 * s + w}")
         attrs = ctx.attributes(character)
         if attrs is not None:
             look = dd["look"]
@@ -352,7 +373,115 @@ def _edit_level(ctx: _Ctx, d: dict) -> dict:
                 body_weight = look["weight"][min(w, len(look["weight"]) - 1)]
                 if values[look["weightSlot"]] != body_weight:
                     ctx.writer.set(a_index, a_path + [look["weightSlot"]], str(body_weight))
-    return {"label": f"{who.title()}: " + ("; ".join(changed) or f"{lv['label']} unchanged"), "experimental": True}
+    return changed
+
+
+# ------------------------------------------------------------------------------------------------ repair body
+# Facts from public research on game-written saves: the physique record's body value is 4 x strength + weight (weight
+# 0 to 3), the game moves it only when a level moves, the stats repeat both levels, attribute slots 29 and 14 follow
+# the body value, and at a character's top strength the game keeps the weight at 0. A save whose copies disagree (left
+# by an older editor) is stuck: the game draws low muscle and low fat and training can't move it. The repair writes
+# every copy again from one strength the player picks, keeping the weight where the strength allows it.
+def body_check(ctx: _Ctx, character: int) -> dict | None:
+    """How this character's body copies stand, or None when the save doesn't hold the weight."""
+    phys = ctx.physique(character)
+    if phys is None:
+        return None
+    _index, _path, rec = phys
+    dd = data()
+    who = WHO[character]
+    levels = {lv["key"]: lv for lv in dd["levels"]}
+    strength, weight = levels["strength"], levels["weight"]
+    body_key = dd["physique"]["body"]
+    if weight["level"] not in rec or strength["level"] not in rec or body_key not in rec:
+        return None
+    try:
+        s, w, body = int(rec[strength["level"]]), int(rec[weight["level"]]), int(rec[body_key])
+    except (TypeError, ValueError):
+        return None
+    top, wmax = strength["max"][who], weight["max"][who]
+    problems = []
+    if s > top or body > 4 * top + wmax:
+        problems.append("above_top")
+    if w > wmax or w < 0:
+        problems.append("weight_range")
+    if s >= top and w > 0 or body > 4 * top:
+        problems.append("top_weight")
+    if body != 4 * s + w:
+        problems.append("body_value")
+    stat_s = [r["value"] for r in ctx.stat_rows("currentlevel", strength["stat"], who)[:1]]
+    stat_w = [r["value"] for r in ctx.stat_rows("currentlevel", weight["stat"], who)[:1]]
+    if (stat_s and int(stat_s[0]) != s) or (stat_w and int(stat_w[0]) != w):
+        problems.append("copies")
+    attrs = ctx.attributes(character)
+    if attrs is not None:
+        look = dd["look"]
+        values = attrs[2]
+        muscles = look["muscle"][who]
+        if values[look["muscleSlot"]] != muscles[max(0, min(body // 4, len(muscles) - 1))] or \
+                values[look["weightSlot"]] != look["weight"][max(0, min(body % 4, len(look["weight"]) - 1))]:
+            problems.append("slots")
+    kept = max(0, min(w, wmax))
+    pick = max(0, min(s, top))
+    if pick >= top and kept > 0:
+        pick = top - 1          # one level below the top keeps the weight and leaves the gym room to grow
+    return {"value": body, "strength": s, "weight": w, "top": top, "weightMax": wmax, "pick": pick,
+            "expected": 4 * pick + (0 if pick >= top else kept), "problems": problems,
+            "needsRepair": bool(problems), "experimental": True}
+
+
+def _edit_repair_body(ctx: _Ctx, d: dict) -> dict:
+    character = _who(d.get("who"))
+    who = WHO[character]
+    check = body_check(ctx, character)
+    if check is None:
+        raise EditError("levels_layout", "This save doesn't hold the body value and weight, so there's nothing to repair.")
+    s = check["pick"] if d.get("strength") in (None, "") else _number(d.get("strength"), 0, check["top"], "Strength")
+    w = 0 if s >= check["top"] else max(0, min(check["weight"], check["weightMax"]))
+    changed = _write_levels(ctx, character, {"strength": s, "weight": w}, body=True)
+    return {"label": f"{who.title()}: body repaired at strength {s}, weight {w}" + (f" ({'; '.join(changed)})" if changed else ""),
+            "strength": s, "weight": w, "body": 4 * s + w, "experimental": True}
+
+
+# ------------------------------------------------------------------------------------------------ max all stats
+MAX_UNITS = ("count", "ms", "money", "distance")
+
+
+def _edit_max_stats(ctx: _Ctx, d: dict) -> dict:
+    """Raise every named stat that has a cap to it, never lowering one. Percentages and switches are left alone, and
+    the trophy counters only with includeTrophies (they can disagree with the game's own checklists)."""
+    if not d.get("experimental"):
+        raise EditError("experimental_only", "Max all stats is experimental. Turn on experimental to use it.")
+    if ctx.stats is None:
+        raise EditError("stats_layout", "This save's stats table wasn't found.")
+    trophies = bool(d.get("includeTrophies"))
+    raised = 0
+    for spec in data()["stats"]:
+        if spec["unit"] not in MAX_UNITS or (spec["cat"] == "trophies" and not trophies):
+            continue
+        cap = spec["cap"]
+        if spec["owners"] == "total":
+            for r in ctx.stat_rows(spec["base"], spec["qual"], "total")[:1]:
+                if r["kind"] != "bool" and (r["value"] or 0) < cap:
+                    ctx.stats.set(ctx.writer, r, cap)
+                    raised += 1
+            continue
+        news = []
+        for who in ("lucia", "jason"):
+            for r in ctx.stat_rows(spec["base"], spec["qual"], who)[:1]:
+                if r["kind"] == "bool":
+                    continue
+                value = r["value"] or 0
+                if value < cap:
+                    ctx.stats.set(ctx.writer, r, cap)
+                    raised += 1
+                    value = cap
+                news.append(value)
+        for t in ctx.stat_rows(spec["base"], spec["qual"], "total")[:1]:
+            if t["kind"] != "bool" and news and (t["value"] or 0) < sum(news):
+                ctx.stats.set(ctx.writer, t, sum(news))
+                raised += 1
+    return {"label": f"Max all stats: {raised} raised", "raised": raised, "experimental": True}
 
 
 def _edit_skills(ctx: _Ctx, d: dict) -> dict:

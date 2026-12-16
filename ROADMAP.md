@@ -41,6 +41,7 @@ Save Garage tracked at commit `4232e85` (1.60.1). Check https://github.com/NotHG
 ## Stats and character
 - ✅ Every stat in the save (named where research knows it)
 - ✅ Friendly stat screen (Editor → Character): 91 named stats in 8 groups with the game's labels, STUMF's help text and caps, per-character values that can move the game total, and the trophy counters marked (1.8.0). Trophy counters can disagree with the game's own checklists
+- 🟡 Repair body after an edit (every body copy written again from a strength you pick) and Max all stats (parity branch; experimental, synthetic-tested only)
 - 🟡 The four bars (health, stamina, melee stamina, special ability; every copy set alike), body armour (needs the vest), strength, cardio, focus and weight levels, skills and the special meter (1.8.0). Bars and armour follow what another editor's players confirmed on a PS5; levels, skills and the meter are experimental. All synthetic-tested only in STUMF
 
 ## Completion and story
