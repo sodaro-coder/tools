@@ -43,6 +43,22 @@ def inspect_file(path: Path, preview_bytes: int = 256) -> FileReport:
     return FileReport(str(path), stat.st_size, modified, sha256_file(path), preview.hex(" "))
 
 
+def _new_backup_dir(backup_root: Path) -> Path:
+    """A fresh timestamped folder for one backup. Two backups in the same clock tick (Windows' clock can tick only
+    every 15 ms, and an Xbox pull backs up two files back to back) get a numbered folder instead of failing."""
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
+    base = backup_root.expanduser().resolve()
+    base.mkdir(parents=True, exist_ok=True)
+    for n in range(1000):
+        target_dir = base / (stamp if n == 0 else f"{stamp}-{n}")
+        try:
+            target_dir.mkdir(exist_ok=False)
+            return target_dir
+        except FileExistsError:
+            continue
+    raise FileExistsError(f"Too many backups at {stamp}.")
+
+
 def create_backup(source: Path, backup_root: Path) -> Path:
     """Create a timestamped, hash-verified backup plus a portable JSON manifest."""
     source = source.expanduser()
@@ -52,10 +68,7 @@ def create_backup(source: Path, backup_root: Path) -> Path:
     if not source.is_file():
         raise ValueError(f"Not a regular file: {source}")
     before_hash = sha256_file(source)
-    before_stat = source.stat()
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
-    target_dir = backup_root.expanduser().resolve() / stamp
-    target_dir.mkdir(parents=True, exist_ok=False)
+    target_dir = _new_backup_dir(backup_root)
     target = target_dir / source.name
     try:
         shutil.copy2(source, target)
@@ -95,6 +108,8 @@ def verify_backup(backup_path: Path) -> dict[str, Any]:
     if not manifest_path.is_file():
         raise ValueError("No manifest found beside this backup; it cannot be verified by the Save Vault.")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict):
+        raise ValueError("Backup manifest is not readable.")
     if manifest.get("backup_file") != backup_path.name:
         raise ValueError("Manifest does not identify this backup file.")
     actual_hash = sha256_file(backup_path)
@@ -140,9 +155,7 @@ def restore_backup(backup_path: Path, destination: Path) -> Path:
 def backup_bytes(data: bytes, name: str, backup_root: Path, note: str = "") -> Path:
     """Store in-memory data (for example a cloud download) as a verified Save Vault backup."""
     safe = "".join(ch if ch.isalnum() or ch in "._- " else "_" for ch in name).strip(" .") or "save.bin"
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
-    target_dir = backup_root.expanduser().resolve() / stamp
-    target_dir.mkdir(parents=True, exist_ok=False)
+    target_dir = _new_backup_dir(backup_root)
     target = target_dir / safe
     try:
         with target.open("xb") as stream:

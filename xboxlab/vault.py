@@ -21,6 +21,8 @@ def discover_backups(root: Path, max_entries: int = 5000) -> list[dict[str, Any]
             continue
         try:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if not isinstance(manifest, dict):
+                continue
             filename = manifest.get("backup_file")
             if not isinstance(filename, str) or Path(filename).name != filename:
                 continue
