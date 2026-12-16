@@ -11,7 +11,7 @@ from typing import Any
 
 from . import container
 from .container import SaveFormatError, SaveKeys
-from . import arsenal, bank, bodyshape, character as character_mod, completion, gear, garage, playas, wardrobe, world
+from . import arsenal, bank, bodyshape, character as character_mod, completion, gear, garage, playas, wardrobe, world, worldstate
 from .editors import Inventory, Stats, set_account, set_cash
 from .jsav import EditError, JsavDocument, browse, search
 
@@ -294,6 +294,18 @@ class SaveSession:
         if result["added"] or result["visited"]:
             self._record("Map", f"Revealed {result['added']} map regions, {result['visited']} marked visited", snapshot)
         return result
+
+    def world_state(self) -> dict:
+        return worldstate.view(self.doc)
+
+    def world_edit(self, d: dict) -> dict:
+        """Time of day, health, criminal profile, vest removal, news and radio as one change, recorded for undo."""
+        snapshot = self._snapshot()
+        out = worldstate.edit(self.doc, d)
+        if self._changed(snapshot):
+            done = out["done"]
+            self._record("World", "; ".join(done[:3]) + ("…" if len(done) > 3 else ""), snapshot)
+        return out
 
     def garage(self) -> dict:
         return garage.view(self.doc)

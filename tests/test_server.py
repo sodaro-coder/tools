@@ -186,6 +186,28 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(b["characters"][0]["checking"]["value"], 5000)
         self.call("POST", "/api/save/close")
 
+    def test_parity_routes(self):
+        status, _ = self.call("POST", "/api/save/open?name=SARC0003", asav())
+        self.assertEqual(status, 200)
+        status, b = self.call("GET", "/api/save/body")
+        self.assertEqual((status, len(b["characters"])), (200, 2), b)
+        status, bad = self.call("POST", "/api/save/body", {"action": "set", "who": "lucia", "shape": {"x": 1},
+                                                           "experimental": True})
+        self.assertEqual(status, 400)
+        status, w = self.call("GET", "/api/save/world")
+        self.assertEqual(status, 200, w)
+        self.assertIn("clock", w["errors"])
+        status, r = self.call("POST", "/api/save/world", {"jason": {"profile": "professional"}, "experimental": True})
+        self.assertEqual(status, 200, r)
+        self.assertEqual(r["world"]["characters"][1]["profile"], 4.0)
+        self.assertEqual(r["summary"]["changes"][-1]["label"], "World")
+        status, r = self.call("POST", "/api/save/character", {"action": "maxStats", "experimental": True})
+        self.assertEqual(status, 200, r)
+        self.assertGreater(r["raised"], 0)
+        status, r = self.call("POST", "/api/save/character", {"action": "repairBody", "who": "lucia"})
+        self.assertEqual(status, 200, r)
+        self.call("POST", "/api/save/close")
+
 
 if __name__ == "__main__":
     unittest.main()

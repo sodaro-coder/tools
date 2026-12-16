@@ -51,6 +51,7 @@ Save Garage tracked at commit `4232e85` (1.60.1). Check https://github.com/NotHG
 - ✅ 62 story cheats (unlock bit; option to use before the ending)
 - 🟡 Missed events, story fixes (Raul's Plan softlock), gang hideout watches (1.7.0). The 1010 x Grotti collab post can be offered again; Raul's Plan, the Dumpster Lawyer cooldown and the hideout watch repair are experimental.
 - ✅ Map reveal (889 regions, named regions marked visited)
+- 🟡 Time of day, health, criminal profile (and its breaking-point level), Remove body armour, mark the news read, unlock story-gated radio tracks and The Vault Radio (parity branch; experimental, synthetic-tested only)
 - ✅ Teleport to the 28 save spots; custom position experimental (1.7.0)
 
 ## Garage and vehicles

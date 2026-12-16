@@ -514,6 +514,21 @@ def _body_edit(q, body):
         return {**result, "summary": session.summary(), "body": session.body()}
 
 
+# parity: time of day, health, criminal profile, vest removal, news and radio
+@route("GET", "/api/save/world")
+def _world(q, body):
+    return STATE.require_session().world_state()
+
+
+@route("POST", "/api/save/world")
+def _world_edit(q, body):
+    d = body_json(body)
+    with STATE.lock:
+        session = STATE.require_session()
+        result = session.world_edit(d)
+        return {**result, "summary": session.summary(), "world": session.world_state()}
+
+
 # 1.8.0: bank extras, weapon gear and the character screen
 @route("GET", "/api/save/bank")
 def _bank(q, body):
