@@ -92,7 +92,7 @@
             <div class="row mt-s"><button class="btn" data-prof-go="${ch.key}" ${dis}>Set profile</button>${expHint}</div>`}</div>
           <div class="divider"></div>
           <div class="field"><span class="label">Body armour vest ${expBadge()}</span>
-            ${vest.rows ? `<p class="small muted">${plural(vest.rows, "vest")} owned${vest.worn ? ", worn now" : ""}${vest.armour ? `, ${Math.round(vest.armour)} armour` : ""}. For the vest colour bug: take the vests out here, then buy a new vest in game.</p>
+            ${vest.rows || vest.canRemove ? `<p class="small muted">${vest.rows ? plural(vest.rows, "vest") + " owned" : "No vest owned, but some vest armour is left"}${vest.worn ? ", worn now" : ""}${vest.armour ? `, ${Math.round(vest.armour)} armour` : ""}. For the vest colour bug: take the vests out here, then buy a new vest in game.</p>
               <div class="row"><button class="btn warn" data-vest="${ch.key}" ${exp && vest.canRemove ? "" : "disabled"}>${icon("trash")}Remove vests</button>${expHint}</div>`
               : `<p class="small faint">${ch.name} has no body armour vest.</p>`}</div>` });
     });
