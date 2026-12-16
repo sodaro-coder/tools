@@ -4,61 +4,78 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="stumf-token" content="__STUMF_TOKEN__">
+  <meta name="color-scheme" content="dark">
   <title>STUMF's Mods</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="preload" href="fonts/orbitron-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <div class="backdrop" aria-hidden="true"></div>
+  <a class="skip" href="#view">Skip to content</a>
+  <div class="glow" aria-hidden="true"></div>
 
   <div class="boot" id="boot" role="status" aria-live="polite">
-    <div class="corner tl"><span>Node</span><b>This PC</b></div>
-    <div class="corner tr"><span>Link</span><b id="boot-clock">--:--:--</b></div>
-    <div class="corner bl"><span>Menu</span><b>Mods · GTA VI</b></div>
-    <div class="corner br"><span>Status</span><b id="boot-state">Booting</b></div>
     <div class="boot-inner">
-      <div class="boot-holo"><canvas class="holo" id="boot-holo" aria-hidden="true"></canvas></div>
+      <canvas id="boot-holo" aria-hidden="true"></canvas>
       <div class="boot-title">STUMF'S MODS</div>
-      <div class="boot-sub">Mod menu · GTA VI · Xbox Series</div>
-      <div class="boot-log"><ul class="term" id="boot-log"></ul></div>
-      <div class="bar"><i id="boot-bar" style="width:0%"></i></div>
-      <div class="boot-pct" id="boot-pct">SYSTEMS 0%</div>
+      <div class="boot-sub" id="boot-sub">Starting the save engine…</div>
+      <div class="indeterminate"></div>
     </div>
   </div>
 
-  <div class="shell">
-    <header class="topbar">
-      <a class="brand" href="#/start" aria-label="STUMF's Mods, start">
-        <div class="brand-mark" aria-hidden="true"><i></i><i></i><b></b></div>
-        <div class="brand-name">STUMF'S MODS<small>GTA VI · XBOX</small></div>
+  <div class="app">
+    <aside class="side" id="side" aria-label="Main menu">
+      <a class="brand" href="#/start">
+        <img src="icon.svg" alt="">
+        <span><b>STUMF'S MODS</b><small>GTA VI · XBOX SAVE EDITOR</small></span>
       </a>
-      <nav aria-label="Steps"><ol class="stepper" id="stepper"></ol></nav>
-      <div class="top-right">
-        <button class="chip" id="chip-keys" title="Save keys"></button>
-        <button class="chip" id="chip-xbox" title="Xbox app link"></button>
-        <div class="more">
-          <button class="btn ghost small" id="more-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu">More ▾</button>
-          <div class="menu" id="more-menu" role="menu" hidden></div>
-        </div>
+      <nav class="side-scroll" id="nav" aria-label="Pages"></nav>
+      <div class="side-foot">
+        <button class="status-row" id="st-keys" type="button"></button>
+        <button class="status-row" id="st-xbox" type="button"></button>
+        <label class="exp-toggle" title="Experimental items haven't been confirmed on a console yet.">
+          <input type="checkbox" id="exp-switch"><span class="switch" aria-hidden="true"></span>
+          <span><b id="exp-label">Experimental: off</b><small>Shows edits not yet confirmed on a console</small></span>
+        </label>
       </div>
-    </header>
-    <div class="savestrip empty" id="savestrip" role="region" aria-label="Open save"></div>
-    <main class="stage" id="stage">
-      <div class="view" id="view" tabindex="-1"></div>
-    </main>
+    </aside>
+    <div class="side-scrim" id="side-scrim"></div>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="btn ghost icon-only menu-btn" id="menu-btn" type="button" aria-label="Open the menu" aria-controls="side" aria-expanded="false"></button>
+        <div class="crumbs" id="crumbs"></div>
+        <div class="top-actions" id="top-actions"></div>
+      </header>
+      <main class="stage" id="stage">
+        <div class="view" id="view" tabindex="-1"></div>
+      </main>
+    </div>
   </div>
+
   <div class="toasts" id="toasts" aria-live="polite"></div>
   <input type="file" id="file-picker" hidden>
+
+  <script src="ui.js"></script>
   <script src="holo.js"></script>
+  <script src="money.js"></script>
+  <script src="arsenal.js"></script>
+  <script src="inventory.js"></script>
   <script src="garage.js"></script>
   <script src="wardrobe.js"></script>
   <script src="playas.js"></script>
   <script src="completion.js"></script>
-  <script src="bank.js"></script>
-  <script src="gear.js"></script>
   <script src="character.js"></script>
-  <script src="platforms.js"></script>
+  <script src="world.js"></script>
+  <script src="presets.js"></script>
+  <script src="expert.js"></script>
+  <script src="review.js"></script>
+  <script src="xbox.js"></script>
+  <script src="vault.js"></script>
+  <script src="ports.js"></script>
+  <script src="files.js"></script>
+  <script src="research.js"></script>
+  <script src="settings.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

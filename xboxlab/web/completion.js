@@ -1,199 +1,206 @@
-/* STUMF's Mods: the Completion tab (the 100% checklist, its categories, story fixes and teleport). Uses the helpers in app.js. */
-const compUi = { exp: false, open: {} };
+/* STUMF's Mods: Completion. The game's 100% checklist, each activity it counts, story fixes and missed events,
+   gang hideout watches, and teleport. Everything goes through POST /api/save/completion {feature, options, experimental}. */
+"use strict";
+(function () {
+  const ui = { tab: "checklist" };
+  const TABS = [["checklist", "100% checklist"], ["activities", "Activities"], ["story", "Story fixes"], ["teleport", "Teleport"]];
+  const pct = (v) => (v === null || v === undefined ? "–" : `${Number(v).toFixed(2)}%`);
+  const num = (v) => (v === null || v === undefined ? "–" : String(v));
+  const bar = (p) => `<div class="meter" style="min-width:80px"><i style="width:${Math.max(0, Math.min(100, Number(p) || 0))}%"></i></div>`;
+  const table = (head, rows) => `<div class="table-wrap"><table class="data"><thead><tr>${head.map((h, i) => `<th class="${i ? "right" : ""}">${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+  const tr = (cells) => `<tr>${cells.map((c, i) => `<td class="${i ? "num right" : ""}">${c}</td>`).join("")}</tr>`;
+  /* Checkbox row for choosing which parts a panel completes. items: [id, label, disabled, checked] */
+  const checks = (name, items) => `<div class="chips" style="margin-top:12px">${items.map(([id, label, off, on]) => `<label class="check chip-check ${off ? "is-off" : ""}"><input type="checkbox" data-${name} value="${esc(id)}" ${on && !off ? "checked" : ""} ${off ? "disabled" : ""}> ${esc(label)}</label>`).join("")}</div>`;
+  const picked = (root, name) => $$(`[data-${name}]:checked`, root).map((e) => e.value);
+  const lbl = (id) => cap(String(id).replace(/[_-]+/g, " "));
 
-const pctText = (v) => (v === null || v === undefined ? "–" : `${Number(v).toFixed(2)}%`);
-const countText = (v) => (v === null || v === undefined ? "–" : String(v));
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many || `${one}s`}`;
-
-function compBar(pct) {
-  const w = Math.max(0, Math.min(100, Number(pct) || 0));
-  return `<div class="bar" style="min-width:80px"><i style="width:${w}%"></i></div>`;
-}
-
-function compChecks(name, items, checked = () => true) {
-  return `<div class="row" style="flex-wrap:wrap;gap:6px 14px;margin:8px 0">${items.map(([id, label, disabled]) => `<label class="row small"><input type="checkbox" data-${name} value="${esc(id)}" ${checked(id) ? "checked" : ""} ${disabled ? "disabled" : ""}> ${esc(label)}</label>`).join("")}</div>`;
-}
-
-/* What each category panel shows, and the options it sends. */
-const COMP_PANELS = {
-  stunts: (f) => ({
-    body: `<p class="small muted">Unique stunts for the checklist: ${countText(f.unique)} of ${f.forHundred}.</p>
-      <table class="data"><thead><tr><th>Kind</th><th class="right">In save</th><th class="right">Done</th></tr></thead><tbody>
-      ${f.kinds.map((k) => `<tr><td>${esc(k.label)}</td><td class="num right">${k.rows} of ${k.total}</td><td class="num right">${k.done}</td></tr>`).join("")}</tbody></table>
-      ${compChecks("kinds", f.kinds.map((k) => [k.id, k.label, !k.rows]), (id) => f.kinds.find((k) => k.id === id).rows)}`,
-    opts: () => ({ kinds: $$("[data-kinds]:checked").map((e) => e.value) }),
-  }),
-  hoops: (f) => ({
-    body: `<p class="small muted">Scored: ${countText(f.scored)} (${f.forHundred} count for 100%).${f.eris ? " Eris's challenge done." : ""}</p>
-      <table class="data"><thead><tr><th>County</th><th class="right">In save</th><th class="right">Scored</th></tr></thead><tbody>
-      ${f.counties.map((c) => `<tr><td>${esc(c.label)}</td><td class="num right">${c.rows} of ${c.total}</td><td class="num right">${c.scored}</td></tr>`).join("")}</tbody></table>
-      ${compChecks("counties", f.counties.map((c) => [c.id, c.label, !c.rows]), (id) => f.counties.find((c) => c.id === id).rows)}`,
-    opts: () => ({ counties: $$("[data-counties]:checked").map((e) => e.value) }),
-  }),
-  meditation: (f) => ({ body: `<p class="small muted">${f.done} of ${f.spots} spots meditated at (${f.rows} in this save). Counter ${countText(f.counter)} of ${f.forHundred}.</p>
-      <div class="row small"><span>Count the sessions for</span><select class="input" id="c-med-who" style="max-width:140px"><option value="lucia">Lucia</option><option value="jason">Jason</option></select></div>`,
-    opts: () => ({ character: $("#c-med-who").value }) }),
-  arcade: (f) => ({ body: `<p class="small muted">${f.games.filter((g) => g.started).length} of ${f.games.length} started: ${f.games.map((g) => esc(g.label)).join(", ")}. Starting them also unlocks their cheats.</p>` }),
-  races: (f) => ({ body: `<p class="small muted">${f.won} of ${f.races} races won (${f.rows} in this save). Counter ${countText(f.counter)} of ${f.forHundred}.</p>
-      <div class="small muted">${f.groups.map((g) => `${esc(g.label)}: ${countText(g.won)} of ${g.size}`).join(" · ")}</div>` }),
-  racechallenges: (f) => ({ body: `<p class="small muted">${f.challenges.filter((c) => c.medal >= 4).length} of ${f.challenges.length} at gold. Counter ${countText(f.counter)} of ${f.forHundred}. Gold is taken to be medal 4.</p>` }),
-  ranges: (f) => ({ body: `<p class="small muted">${f.gold} of ${f.courses} courses at gold (${f.rows} in this save). Gold medals ${countText(f.counter)} of ${f.forHundred}.</p>` }),
-  pool: (f) => ({ body: `<p class="small muted">${f.beaten} of ${f.venues} opponents beaten (${f.rows} in this save). Counter ${countText(f.counter)} of ${f.forHundred}.</p>` }),
-  minigolf: (f) => ({ body: `<p class="small muted">${f.courses.map((c) => `${esc(c.label)}: ${c.done ? "done" : c.row ? "not yet" : "not in this save"}`).join(" · ")}</p>` }),
-  drones: (f) => ({ body: `<p class="small muted">${f.venues.filter((v) => v.found).length} of ${f.venues.length} venues found, routes ${countText(f.counter)} of ${f.forHundred}. ${f.venues.filter((v) => !v.row).length} venues not in this save yet.</p>` }),
-  bret: (f) => ({ body: `<p class="small muted">Target decks ${countText(f.total)} of ${f.forHundred}.</p>` }),
-  challenges: (f) => ({
-    body: f.available === false ? `<p class="small muted">${esc(f.reason)}</p>` : `<table class="data"><thead><tr><th>Menu</th><th class="right">Done</th></tr></thead><tbody>
-      ${f.categories.map((c) => `<tr><td>${esc(c.label)}</td><td class="num right">${c.present ? `${c.done} of ${c.total}` : "not in this save"}</td></tr>`).join("")}</tbody></table>
-      ${compChecks("cats", f.categories.map((c) => [c.id, c.label, !c.present]), (id) => f.categories.find((c) => c.id === id).present)}`,
-    opts: () => ({ categories: $$("[data-cats]:checked").map((e) => e.value) }),
-  }),
-  compendium: (f) => ({
-    body: f.available === false ? `<p class="small muted">${esc(f.reason)}</p>` : `<table class="data"><thead><tr><th>Entries</th><th class="right">Listed</th><th class="right">To add</th></tr></thead><tbody>
-      ${f.types.map((t) => `<tr><td>${esc(t.id)}${t.experimental ? ' <span class="pill warn">Experimental</span>' : ""}</td><td class="num right">${t.listed}</td><td class="num right">${t.missing}</td></tr>`).join("")}</tbody></table>
-      ${compChecks("ctypes", f.types.map((t) => [t.id, t.id, t.experimental && !compUi.exp]), (id) => id !== "vehicles")}`,
-    opts: () => ({ types: $$("[data-ctypes]:checked").map((e) => e.value) }),
-  }),
-  robberies: (f) => ({
-    body: f.available === false ? `<p class="small muted">${esc(f.reason)}</p>` : `<table class="data"><thead><tr><th>Line</th><th class="right">Fully robbed</th><th class="right">No map state</th></tr></thead><tbody>
-      ${f.lines.map((l) => `<tr><td>${esc(l.id)}</td><td class="num right">${l.full} of ${l.locations}</td><td class="num right">${l.noEntry}</td></tr>`).join("")}</tbody></table>
-      ${compChecks("rlines", f.lines.map((l) => [l.id, l.id]))}
-      <div class="row small"><span>Vaults</span><select class="input" id="c-vaults" style="max-width:260px"><option value="known">The five known vaults</option><option value="likely" ${compUi.exp ? "" : "disabled"}>Every large bank (experimental)</option></select></div>
-      <p class="small muted">Locations with no map state yet are left alone unless Experimental is on.</p>`,
-    opts: () => ({ lines: $$("[data-rlines]:checked").map((e) => e.value), vaults: $("#c-vaults").value }),
-  }),
-  collectibles: (f) => ({
-    body: f.available === false ? `<p class="small muted">${esc(f.reason)}</p>` : `<table class="data"><thead><tr><th>Kind</th><th class="right">In table</th><th class="right">Found</th></tr></thead><tbody>
-      ${f.kinds.map((k) => `<tr><td>${esc(k.id)}${k.experimental ? ' <span class="pill warn">Experimental</span>' : ""}</td><td class="num right">${k.inTable} of ${k.total}</td><td class="num right">${k.found}</td></tr>`).join("")}</tbody></table>
-      ${compChecks("ckinds", f.kinds.map((k) => [k.id, k.id, k.experimental && !compUi.exp]), (id) => !f.kinds.find((k) => k.id === id).experimental)}
-      <p class="small muted">The ${f.hideoutWatches} gang hideout watches are left for the hideout panel below. Card pickups stay on the map.</p>`,
-    opts: () => ({ kinds: $$("[data-ckinds]:checked").map((e) => e.value) }),
-  }),
-};
-
-const STORY_TEXT = {
-  raul: { stuck: ["warn", "Stuck: Raul never calls Lucia after Heavy Lifting"], armed: ["ok", "Fixed: the call is waiting"], done: ["ok", "Raul's Plan is done"],
-    not_reached: ["", "Not at this point of the story"], no_sign: ["", "No sign of the softlock"], unknown: ["", "Can't tell from this save"] },
-  collab: { missed: ["warn", "Missed: chapter 3 ended before the post was read"], unopened: ["warn", "The post is waiting, unread"], opened: ["ok", "Read, the collab is offered"],
-    done: ["ok", "Collab done"], not_reached: ["", "Not offered yet in this save"], unknown: ["", "Can't tell from this save"] },
-};
-
-async function tabCompletion(body) {
-  body.innerHTML = `<div class="panel empty">Loading completion</div>`;
-  let data;
-  try { data = await api("GET", "/api/save/completion"); } catch (e) { body.innerHTML = `<div class="panel empty"><h3>Completion unavailable</h3><p>${esc(e.message)}</p></div>`; return; }
-  const c = data.checklist;
-  const F = data.features;
-  const panels = Object.keys(COMP_PANELS).filter((k) => F[k]);
-  const story = ["raul", "collab", "encounters"];
-  const tele = F.teleport;
-  const ch = data.chapter;
-
-  body.innerHTML = `
-    <div class="panel">
-      <div class="panel-head"><h2>100% checklist</h2>
-        ${c.available ? `<span class="pill ${c.inStep ? "ok" : "warn"}">Worked out ${pctText(c.computed)} · in the save ${pctText(c.stored)}</span>` : ""}</div>
-      ${c.available ? `<div class="row" style="margin-bottom:12px;flex-wrap:wrap">
-          <button class="btn primary small" id="c-all">${icon("send")}Complete every safe category</button>
-          <button class="btn ghost small" id="c-overall" ${c.inStep ? "disabled" : ""}>Write the worked-out figure</button>
-          ${ch.known ? `<span class="pill">${ch.chapter ? `Chapter ${ch.chapter}` : "Story not started"}</span>` : ""}</div>
-        <div class="table-wrap"><table class="data"><thead><tr><th>Line</th><th>Page</th><th class="right">Weight</th><th class="right">Count</th><th>Done</th><th class="right">Adds</th><th class="right"></th></tr></thead><tbody>
-        ${c.lines.map((l) => `<tr><td><div class="cell-name">${esc(l.label)}</div>${l.hasRow ? "" : '<div class="cell-sub">not in this save yet</div>'}</td><td class="small muted">${esc(l.page)}</td>
-          <td class="num right">${l.weight}%</td><td class="num right">${l.total ? `${countText(l.shown)} / ${l.total}${l.derived ? "*" : ""}` : "–"}</td>
-          <td><div class="row" style="gap:8px">${compBar(l.pct)}<span class="num small">${pctText(l.pct)}</span></div></td>
-          <td class="num right">${Number(l.contribution).toFixed(2)}</td>
-          <td class="right">${l.feature && F[l.feature] ? `<button class="btn ghost small" data-goto="${esc(l.feature)}">Edit</button>` : ""}</td></tr>`).join("")}
-        </tbody></table></div>
-        <p class="small muted" style="margin-top:8px">The figure is worked out the way the game does: each line's share of its total, weighted and added up in single precision. * counted from the line's percentage. Lines with no editor here (story, gangs, sales, Kenton, Waink, underwater) change only by playing.</p>`
-      : `<p class="muted">${esc(c.reason || "This save has no checklist yet.")}</p>`}
-    </div>
-    <div class="grid-2" style="margin-top:16px">
-      ${panels.map((k) => {
-        const f = F[k];
-        const p = COMP_PANELS[k](f);
-        const locked = f.experimental && !compUi.exp;
-        return `<div class="panel" id="c-panel-${k}">
-          <div class="panel-head"><h2>${esc(f.label)}</h2>${f.experimental ? '<span class="pill warn">Experimental</span>' : ""}</div>
-          ${p.body}
-          <div class="row" style="margin-top:10px"><button class="btn small" data-do="${k}" ${locked || f.available === false ? "disabled" : ""}>Complete</button>${locked ? '<span class="small muted">Tick Experimental to use</span>' : ""}</div>
-        </div>`;
-      }).join("")}
-    </div>
-    <div class="grid-2" style="margin-top:16px">
-      <div class="panel">
-        <div class="panel-head"><h2>Story fixes and missed events</h2></div>
-        ${story.map((k) => {
-          const f = F[k];
-          let line = "", action = "";
-          if (k === "raul" || k === "collab") {
-            const [tone, text] = STORY_TEXT[k][f.state] || ["", f.state];
-            line = `<span class="pill ${tone}">${esc(text)}</span>`;
-            if (k === "raul") action = `<button class="btn small" data-story="raul" ${f.state === "stuck" && compUi.exp ? "" : "disabled"}>Give Lucia the call again</button>
-              <span class="small muted">${f.photoShoot === false ? "Photo/Shoot isn't done yet: guides say the call comes after it. " : ""}After loading, play as Lucia and walk around for 2 to 3 minutes.</span>`;
-            else action = `<select class="input" id="c-collab-mode" style="max-width:220px"><option value="read">Mark the post read</option><option value="delivered">Mark it delivered and read</option></select>
-              <button class="btn small" data-story="collab" ${f.canReoffer ? "" : "disabled"}>Offer it again</button>`;
-          } else {
-            line = f.available ? `<span class="pill ${f.blocked ? "warn" : "ok"}">${f.blocked ? `${plural(f.blocked, "record")} never expire` : "Nothing blocked"}</span>` : '<span class="pill">Not in this save</span>';
-            action = `<button class="btn small" data-story="encounters" ${f.blocked && compUi.exp ? "" : "disabled"}>Let him come back</button>`;
-          }
-          return `<div style="margin-bottom:14px"><div class="row" style="margin-bottom:6px"><span class="cell-name">${esc(f.label)}</span>${f.experimental ? '<span class="pill warn">Experimental</span>' : ""}${line}</div><div class="row">${action}</div></div>`;
-        }).join("")}
-        <div class="tag" style="color:var(--ink-3);margin:18px 0 8px">Gang hideout watches <span class="pill warn">Experimental</span></div>
-        <p class="small muted">When a hideout's watch pickup won't let you take it, the watch is usually already in the wardrobe. Taking it out lets the pickup give it again.</p>
-        <div class="list">${(F.hideouts.hideouts || []).map((h) => `<label class="pick"><input type="checkbox" data-hide value="${esc(h.id)}" ${h.state === "stuck" && compUi.exp ? "" : "disabled"}>
-          <span><span class="cell-name">${esc(h.watch)}</span><span class="cell-sub" style="display:block">${esc(h.who)} · ${esc(h.id.replace(/^compound/, ""))}</span></span>
-          <span class="pill ${h.state === "stuck" ? "warn" : h.state === "taken" ? "ok" : ""}">${esc({ stuck: "Stuck", taken: "Taken", not_owned: "Not in wardrobe", worn: "Worn", no_watch_seen: "Not seen yet" }[h.state] || h.state)}</span></label>`).join("")}</div>
-        <div class="row" style="margin-top:10px"><button class="btn small" id="c-hide">Take the selected watches out</button></div>
-      </div>
-      <div class="panel">
-        <div class="panel-head"><h2>Teleport</h2>${tele.character ? `<span class="pill">${esc(tele.character)}</span>` : ""}</div>
-        ${tele.available ? `<p class="small muted">Now at x ${tele.position.x.toFixed(1)}, y ${tele.position.y.toFixed(1)}, z ${tele.position.z.toFixed(1)}. The game puts you where the save says when it loads.</p>
-          <div class="row"><select class="input" id="c-spot" style="flex:1">${tele.spots.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join("")}</select><button class="btn small" id="c-tp">Go to save spot</button></div>
-          <div class="tag" style="color:var(--ink-3);margin:18px 0 8px">Custom position <span class="pill warn">Experimental</span></div>
-          <div class="row">${["x", "y", "z"].map((a) => `<input class="input" id="c-${a}" placeholder="${a} (${tele.bounds[a][0]} to ${tele.bounds[a][1]})" style="flex:1" inputmode="decimal">`).join("")}
-            <button class="btn small" id="c-tp-custom" ${compUi.exp ? "" : "disabled"}>Go</button></div>
-          <p class="small muted" style="margin-top:8px">A spot in the air or under the map may leave you falling or stuck. Save spots are safe places the game itself saves at.</p>`
-        : `<p class="muted">${esc(tele.reason)}</p>`}
-      </div>
-    </div>
-    <div class="note" style="margin-top:16px"><strong>Only what the save already holds is changed.</strong> A stat, list entry or record the game hasn't written yet is never made up: STUMF lists it after the edit, and it fills in when you play that part. Race, range and drone result records the game keeps per event are left alone. Experimental items haven't been confirmed on a console save yet. The save list's completion figure updates the next time the game saves.</div>`;
-
-  const send = async (payload, label) => {
-    try {
-      const r = await api("POST", "/api/save/completion", { ...payload, experimental: compUi.exp });
-      const missing = r.missing || [];
-      afterEdit(r, r.done && r.done.length ? `${label}: ${r.done.join(", ")}` : "Nothing to change.");
-      if (missing.length || (r.kept && r.kept.length)) {
-        modal(`<h2>Done, with gaps</h2><p class="small muted">These aren't in this save yet, so they weren't changed. They fill in when you play that part.</p>
-          <div class="list" style="max-height:300px">${[...missing, ...(r.kept || [])].map((m) => `<div class="small">${esc(m)}</div>`).join("")}</div>
-          <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn small" data-close>OK</button></div>`,
-        { onMount: (m, close) => { $("[data-close]", m).onclick = close; } });
-      }
-      tabCompletion(body);
-      return r;
-    } catch (e) { fail(e); }
+  /* What each activity panel shows, and the options it sends. exp is whether Experimental is on. */
+  const PANELS = {
+    stunts: (f) => ({
+      sub: `Unique stunts for the checklist: ${num(f.unique)} of ${f.forHundred}.`,
+      body: table(["Kind", "In save", "Done"], f.kinds.map((k) => tr([esc(k.label), `${k.rows} of ${k.total}`, k.done]))) + checks("kinds", f.kinds.map((k) => [k.id, k.label, !k.rows, true])),
+      opts: (root) => ({ kinds: picked(root, "kinds") }),
+    }),
+    hoops: (f) => ({
+      sub: `Scored: ${num(f.scored)} (${f.forHundred} count for 100%).${f.eris ? " Eris's challenge done." : ""}`,
+      body: table(["County", "In save", "Scored"], f.counties.map((c) => tr([esc(c.label), `${c.rows} of ${c.total}`, c.scored]))) + checks("counties", f.counties.map((c) => [c.id, c.label, !c.rows, true])),
+      opts: (root) => ({ counties: picked(root, "counties") }),
+    }),
+    meditation: (f) => ({
+      sub: `${f.done} of ${f.spots} spots meditated at (${f.rows} in this save). Counter ${num(f.counter)} of ${f.forHundred}.`,
+      body: `<div class="field"><label for="c-med-who">Count the sessions for</label><select class="input auto" id="c-med-who"><option value="lucia">Lucia</option><option value="jason">Jason</option></select></div>`,
+      opts: (root) => ({ character: $("#c-med-who", root).value }),
+    }),
+    arcade: (f) => ({ sub: `${f.games.filter((g) => g.started).length} of ${f.games.length} started. Starting them also unlocks their cheats.`,
+      body: `<div class="chips">${f.games.map((g) => `<span class="chip">${g.started ? icon("tick") : ""}${esc(g.label)}</span>`).join("")}</div>` }),
+    races: (f) => ({ sub: `${f.won} of ${f.races} races won (${f.rows} in this save). Counter ${num(f.counter)} of ${f.forHundred}.`,
+      body: table(["Series", "Won"], f.groups.map((g) => tr([esc(g.label), `${num(g.won)} of ${g.size}`]))) }),
+    racechallenges: (f) => ({ sub: `${f.challenges.filter((c) => c.medal >= 4).length} of ${f.challenges.length} at gold. Counter ${num(f.counter)} of ${f.forHundred}. Gold is taken to be medal 4.` }),
+    ranges: (f) => ({ sub: `${f.gold} of ${f.courses} courses at gold (${f.rows} in this save). Gold medals ${num(f.counter)} of ${f.forHundred}.` }),
+    pool: (f) => ({ sub: `${f.beaten} of ${f.venues} opponents beaten (${f.rows} in this save). Counter ${num(f.counter)} of ${f.forHundred}.` }),
+    minigolf: (f) => ({ sub: f.courses.map((c) => `${esc(c.label)}: ${c.done ? "done" : c.row ? "not yet" : "not in this save"}`).join(" · ") }),
+    drones: (f) => ({ sub: `${f.venues.filter((v) => v.found).length} of ${f.venues.length} venues found, routes ${num(f.counter)} of ${f.forHundred}. ${f.venues.filter((v) => !v.row).length} venues not in this save yet.` }),
+    bret: (f) => ({ sub: `Target decks ${num(f.total)} of ${f.forHundred}.` }),
+    challenges: (f, exp) => ({
+      body: table(["Menu", "Done"], f.categories.map((c) => tr([esc(c.label), c.present ? `${c.done} of ${c.total}` : "not in this save"]))) + checks("cats", f.categories.map((c) => [c.id, c.label, !c.present, true])),
+      opts: (root) => ({ categories: picked(root, "cats") }),
+    }),
+    compendium: (f, exp) => ({
+      body: table(["Entries", "Listed", "To add"], f.types.map((t) => tr([`${esc(lbl(t.id))}${t.experimental ? " " + expBadge() : ""}`, t.listed, t.missing])))
+        + checks("ctypes", f.types.map((t) => [t.id, lbl(t.id), t.experimental && !exp, !t.experimental])),
+      opts: (root) => ({ types: picked(root, "ctypes") }),
+    }),
+    robberies: (f, exp) => ({
+      body: table(["Line", "Fully robbed", "No map state"], f.lines.map((l) => tr([esc(lbl(l.id)), `${l.full} of ${l.locations}`, l.noEntry])))
+        + checks("rlines", f.lines.map((l) => [l.id, lbl(l.id), false, true]))
+        + `<div class="field mt-s"><label for="c-vaults">Vaults</label><select class="input auto" id="c-vaults"><option value="known">The five known vaults</option>${exp ? `<option value="likely">Every large bank (experimental)</option>` : ""}</select>
+          <span class="help">Locations with no map state yet are left alone unless Experimental is on.</span></div>`,
+      opts: (root) => ({ lines: picked(root, "rlines"), vaults: $("#c-vaults", root).value }),
+    }),
+    collectibles: (f, exp) => ({
+      body: table(["Kind", "In table", "Found"], f.kinds.map((k) => tr([`${esc(lbl(k.id))}${k.experimental ? " " + expBadge() : ""}`, `${k.inTable} of ${k.total}`, k.found])))
+        + checks("ckinds", f.kinds.map((k) => [k.id, lbl(k.id), k.experimental && !exp, !k.experimental]))
+        + `<p class="small faint mt-s">The ${f.hideoutWatches} gang hideout watches are on the Story fixes tab. Card pickups stay on the map.</p>`,
+      opts: (root) => ({ kinds: picked(root, "ckinds") }),
+    }),
   };
-
-  if (!c.available) return;
-  $("#c-all").onclick = () => send({ feature: "all" }, "Completed");
-  $("#c-overall").onclick = () => send({ feature: "overall" }, "Overall figure");
-  $$("[data-goto]", body).forEach((b) => b.onclick = () => { const el = $(`#c-panel-${b.dataset.goto}`); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); });
-  $$("[data-do]", body).forEach((b) => b.onclick = () => {
-    const k = b.dataset.do;
-    const p = COMP_PANELS[k](F[k]);
-    send({ feature: k, options: p.opts ? p.opts() : {} }, F[k].label);
-  });
-  $$("[data-story]", body).forEach((b) => b.onclick = () => {
-    const k = b.dataset.story;
-    send({ feature: k, options: k === "collab" ? { mode: $("#c-collab-mode").value } : {} }, F[k].label);
-  });
-  $("#c-hide").onclick = () => {
-    const ids = $$("[data-hide]:checked").map((e) => e.value);
-    if (!ids.length) return toast("Pick a stuck hideout first.", "bad");
-    send({ feature: "hideouts", options: { hideouts: ids } }, "Hideout watches");
+  const STORY = {
+    raul: { stuck: ["warn", "Stuck: Raul never calls Lucia after Heavy Lifting"], armed: ["ok", "Fixed: the call is waiting"], done: ["ok", "Raul's Plan is done"],
+      not_reached: ["", "Not at this point of the story"], no_sign: ["", "No sign of the softlock"], unknown: ["", "Can't tell from this save"] },
+    collab: { missed: ["warn", "Missed: chapter 3 ended before the post was read"], unopened: ["warn", "The post is waiting, unread"], opened: ["ok", "Read: the collab is offered"],
+      done: ["ok", "Collab done"], not_reached: ["", "Not offered yet in this save"], unknown: ["", "Can't tell from this save"] },
   };
-  if (tele.available) {
-    $("#c-tp").onclick = () => send({ feature: "teleport", options: { spot: $("#c-spot").value } }, "Teleport");
-    $("#c-tp-custom").onclick = () => send({ feature: "teleport", options: { custom: { x: $("#c-x").value, y: $("#c-y").value, z: $("#c-z").value } } }, "Teleport");
+  const HIDE = { stuck: ["warn", "Stuck"], taken: ["ok", "Taken"], not_owned: ["", "Not in wardrobe"], worn: ["", "Worn"], no_watch_seen: ["", "Not seen yet"] };
+
+  /* Send one completion edit; list anything the save doesn't hold yet. */
+  async function complete(ctx, payload, label) {
+    let gaps = [];
+    const r = await ctx.edit("/api/save/completion", { ...payload, experimental: ctx.exp }, (res) => {
+      gaps = [...(res.missing || []), ...(res.kept || [])];
+      return res.done && res.done.length ? `${label}: ${res.done.join(", ")}` : "Nothing to change: that's already complete.";
+    });
+    if (r && gaps.length) {
+      dialog({ title: "Done, with gaps", intro: "These aren't in this save yet, so they weren't changed. They fill in when you play that part.",
+        body: `<ul class="plain-list">${gaps.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>`, actions: [{ label: "OK", kind: "primary" }] });
+    }
+    return r;
   }
-}
+
+  defineArea({
+    id: "completion", label: "Completion", group: "Progress", icon: "trophy",
+    about: "The 100% checklist and every activity it counts, story softlock fixes, hideout watches and teleport.",
+    exp: "story fixes, custom teleport positions and categories not yet confirmed on a console",
+    async render(host, ctx) {
+      const data = await ctx.get("/api/save/completion");
+      const c = data.checklist, ch = data.chapter;
+      host.innerHTML = `<div class="stats" style="margin-bottom:20px">
+          <div class="stat"><span>Worked out</span><b>${c.available ? pct(c.computed) : "–"}</b></div>
+          <div class="stat"><span>In the save</span><b>${c.available ? pct(c.stored) : "–"}</b></div>
+          <div class="stat"><span>Story</span><b>${ch.known ? (ch.chapter ? `Chapter ${ch.chapter}` : "Not started") : "Unknown"}</b></div>
+          <div class="stat"><span>Lines done</span><b>${c.available ? `${c.lines.filter((l) => Number(l.pct) >= 100).length} of ${c.lines.length}` : "–"}</b></div></div>
+        <div class="tabs" role="tablist">${TABS.map(([id, l]) => `<button role="tab" data-tab="${id}" aria-selected="${ui.tab === id}">${l}</button>`).join("")}</div><div id="c-body"></div>
+        <div class="mt"></div>${note("<b>Only what the save already holds is changed.</b> A stat, list entry or record the game hasn't written yet is never made up: STUMF lists it after the edit, and it fills in when you play that part. The save list's completion figure updates the next time the game saves.")}`;
+      $$("[data-tab]", host).forEach((b) => b.onclick = () => { ui.tab = b.dataset.tab; ctx.reload(); });
+      const body = $("#c-body", host);
+      ({ checklist: drawChecklist, activities: drawActivities, story: drawStory, teleport: drawTeleport })[ui.tab](body, ctx, data);
+    },
+  });
+
+  function drawChecklist(body, ctx, data) {
+    const c = data.checklist, F = data.features;
+    if (!c.available) { body.innerHTML = card({ body: emptyState({ ic: "trophy", title: "No checklist in this save yet", text: esc(c.reason || "Play on a little and save again in game. The activities and story tabs may still work.") }) }); return; }
+    body.innerHTML = card({ title: "100% checklist", sub: "Worked out the way the game does: each line's share of its total, weighted and added up.",
+      badges: badge(c.inStep ? "Save agrees" : "Save differs", c.inStep ? "ok" : "warn"),
+      body: `<div class="table-wrap"><table class="data"><thead><tr><th>Line</th><th class="right">Weight</th><th class="right">Count</th><th>Done</th><th class="right">Adds</th><th></th></tr></thead><tbody>
+        ${c.lines.map((l) => `<tr><td><div class="cell-name">${esc(cap(l.label.toLowerCase()))}</div><div class="cell-sub">${esc(l.page)}${l.hasRow ? "" : " · not in this save yet"}</div></td>
+          <td class="num right">${l.weight}%</td><td class="num right">${l.total ? `${num(l.shown)} / ${l.total}${l.derived ? "*" : ""}` : "–"}</td>
+          <td><div class="row tight nowrap">${bar(l.pct)}<span class="num small">${pct(l.pct)}</span></div></td>
+          <td class="num right">${Number(l.contribution).toFixed(2)}</td>
+          <td class="right">${l.feature && F[l.feature] ? `<button class="btn sm ghost" data-goto="${esc(l.feature)}">Open</button>` : ""}</td></tr>`).join("")}</tbody></table></div>
+        <p class="small faint mt-s">* counted from the line's percentage. Lines with no editor here (story, gangs, sales and the like) change only by playing.</p>`,
+      foot: `<button class="btn primary" id="c-all">${icon("bolt")}Complete every safe activity</button>
+        <button class="btn ghost" id="c-overall" ${c.inStep ? "disabled" : ""}>Write the worked-out figure to the save</button>` });
+    onPress($("#c-all", body), async () => {
+      if (!await confirmBox("Complete every safe activity?", "Every activity on the Activities tab that's confirmed safe is completed as far as this save allows. Experimental ones are left alone unless Experimental is on.", "Complete them")) return;
+      await complete(ctx, { feature: "all" }, "Completed");
+    });
+    onPress($("#c-overall", body), () => complete(ctx, { feature: "overall" }, "Overall figure"));
+    $$("[data-goto]", body).forEach((b) => b.onclick = () => { ui.tab = "activities"; ui.focus = b.dataset.goto; ctx.reload(); });
+  }
+
+  function drawActivities(body, ctx, data) {
+    const F = data.features, exp = ctx.exp;
+    const keys = Object.keys(PANELS).filter((k) => F[k]);
+    body.innerHTML = `<div class="grid-2">${keys.map((k) => {
+      const f = F[k], off = f.available === false, locked = f.experimental && !exp;
+      const p = off ? { sub: esc(f.reason || "Not in this save yet.") } : PANELS[k](f, exp);
+      return card({ title: f.label, sub: p.sub || "", badges: f.experimental ? expBadge() : "", id: `c-panel-${k}`, attrs: `data-panel="${k}"`,
+        body: p.body || "", foot: `<button class="btn" data-do="${k}" ${off || locked ? "disabled" : ""}>${icon("tick")}Complete ${esc(f.label.toLowerCase())}</button>${locked ? `<span class="hint">Turn on Experimental to use this.</span>` : ""}` });
+    }).join("")}</div>`;
+    $$("[data-do]", body).forEach((b) => onPress(b, async () => {
+      const k = b.dataset.do, root = b.closest("[data-panel]"), p = PANELS[k](F[k], exp);
+      await complete(ctx, { feature: k, options: p.opts ? p.opts(root) : {} }, F[k].label);
+    }));
+    if (ui.focus) {
+      const el = $(`#c-panel-${ui.focus}`, body);
+      ui.focus = null;
+      if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("flash"); }
+    }
+  }
+
+  function drawStory(body, ctx, data) {
+    const F = data.features, exp = ctx.exp;
+    const pill = (k, f) => { const [tone, text] = (STORY[k] || {})[f.state] || ["", f.state]; return badge(text, tone); };
+    const raul = F.raul, collab = F.collab, enc = F.encounters, hide = F.hideouts;
+    const lockHint = `<span class="hint">Turn on Experimental to use this.</span>`;
+    body.innerHTML = `<div class="grid-2">
+      ${raul ? card({ title: raul.label, badges: `${raul.experimental ? expBadge() : ""}${pill("raul", raul)}`,
+        sub: `When Raul never calls Lucia after Heavy Lifting, this gives her the call again.${raul.photoShoot === false ? " Photo/Shoot isn't done yet: guides say the call comes after it." : ""} After loading, play as Lucia and walk around for 2 to 3 minutes.`,
+        foot: `<button class="btn" data-story="raul" ${raul.state === "stuck" && (exp || !raul.experimental) ? "" : "disabled"}>Give Lucia the call again</button>${raul.experimental && !exp ? lockHint : ""}` }) : ""}
+      ${collab ? card({ title: collab.label, badges: `${collab.experimental ? expBadge() : ""}${pill("collab", collab)}`, sub: "Offers the collab post again when chapter 3 ended before it was read.",
+        body: `<div class="field"><label for="c-collab-mode">How to offer it</label><select class="input auto" id="c-collab-mode"><option value="read">Mark the post read</option><option value="delivered">Mark it delivered and read</option></select></div>`,
+        foot: `<button class="btn" data-story="collab" ${collab.canReoffer && (exp || !collab.experimental) ? "" : "disabled"}>Offer it again</button>` }) : ""}
+      ${enc ? card({ title: enc.label, badges: `${enc.experimental ? expBadge() : ""}${enc.available ? badge(enc.blocked ? `${plural(enc.blocked, "record")} never expire` : "Nothing blocked", enc.blocked ? "warn" : "ok") : badge("Not in this save")}`,
+        sub: "Lets a random encounter that's stuck as never-expiring come back.",
+        foot: `<button class="btn" data-story="encounters" ${enc.blocked && (exp || !enc.experimental) ? "" : "disabled"}>Let him come back</button>${enc.experimental && !exp ? lockHint : ""}` }) : ""}
+      ${hide ? card({ title: hide.label, badges: hide.experimental ? expBadge() : "", sub: "When a hideout's watch pickup won't let you take it, the watch is usually already in the wardrobe. Taking it out lets the pickup give it again.",
+        body: `<div class="picklist">${(hide.hideouts || []).map((h) => { const [tone, text] = HIDE[h.state] || ["", h.state];
+          return pickRow({ value: h.id, label: h.watch, sub: `${esc(cap(h.who))} · ${esc(lbl(h.id.replace(/^compound/, "")))}`, attrs: "data-hide", off: !(h.state === "stuck" && (exp || !hide.experimental)), tag: badge(text, tone) }); }).join("") || emptyState({ title: "No hideouts in this save" })}</div>`,
+        foot: `<button class="btn" id="c-hide" ${(hide.hideouts || []).some((h) => h.state === "stuck") && (exp || !hide.experimental) ? "" : "disabled"}>Take the ticked watches out</button>${hide.experimental && !exp ? lockHint : ""}` }) : ""}
+      </div>`;
+    $$("[data-story]", body).forEach((b) => onPress(b, () => {
+      const k = b.dataset.story;
+      return complete(ctx, { feature: k, options: k === "collab" ? { mode: $("#c-collab-mode", body).value } : {} }, F[k].label);
+    }));
+    onPress($("#c-hide", body), async () => {
+      const ids = ticked(body, "[data-hide]");
+      if (!ids.length) { toast("Tick a stuck hideout first.", "info"); return; }
+      await complete(ctx, { feature: "hideouts", options: { hideouts: ids } }, "Hideout watches");
+    });
+  }
+
+  function drawTeleport(body, ctx, data) {
+    const t = data.features.teleport, exp = ctx.exp;
+    if (!t || !t.available) { body.innerHTML = card({ body: emptyState({ ic: "map", title: "Teleport isn't available", text: esc((t && t.reason) || "This save has no player position STUMF can read.") }) }); return; }
+    const p = t.position;
+    body.innerHTML = `<div class="grid-2">${card({ title: "Go to a save spot", sub: "Safe places the game itself saves at. The game puts you where the save says when it loads.",
+      badges: t.character ? badge(cap(t.character), "accent") : "",
+      body: `<dl class="kv"><dt>Now at</dt><dd class="mono">x ${p.x.toFixed(1)}, y ${p.y.toFixed(1)}, z ${p.z.toFixed(1)}</dd></dl>
+        <div class="field mt-s"><label for="c-spot">Spot</label><select class="input" id="c-spot">${t.spots.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join("")}</select></div>`,
+      foot: `<button class="btn primary" id="c-tp">${icon("map")}Go there</button>` })}
+      ${card({ title: "Custom position", badges: expBadge(), sub: "A spot in the air or under the map may leave you falling or stuck.",
+        body: `<div class="grid-3">${["x", "y", "z"].map((a) => `<div class="field"><label for="c-${a}">${a.toUpperCase()}</label><input class="input num" id="c-${a}" inputmode="decimal" placeholder="${t.bounds[a][0]} to ${t.bounds[a][1]}" ${exp ? "" : "disabled"}></div>`).join("")}</div>`,
+        foot: `<button class="btn" id="c-tp-custom" ${exp ? "" : "disabled"}>${icon("map")}Go to position</button>${exp ? "" : `<span class="hint">Turn on Experimental to use this.</span>`}` })}</div>`;
+    onPress($("#c-tp", body), () => complete(ctx, { feature: "teleport", options: { spot: $("#c-spot", body).value } }, "Teleport"));
+    onPress($("#c-tp-custom", body), async () => {
+      const custom = {};
+      for (const a of ["x", "y", "z"]) {
+        const v = Number($(`#c-${a}`, body).value.trim().replace(",", "."));
+        const [lo, hi] = t.bounds[a];
+        if ($(`#c-${a}`, body).value.trim() === "" || !Number.isFinite(v) || v < lo || v > hi) { toast(`${a.toUpperCase()} must be a number from ${lo} to ${hi}.`, "bad"); $(`#c-${a}`, body).focus(); return; }
+        custom[a] = v;
+      }
+      await complete(ctx, { feature: "teleport", options: { custom } }, "Teleport");
+    });
+  }
+})();

@@ -1,112 +1,122 @@
-/* STUMF's Mods: the Character tab (named stats, capacity bars, physique levels, skills, special meter, armour).
-   Uses the helpers in app.js. */
-const charUi = { who: 0, exp: false, keepTotal: true, cat: "progress" };
-
-const UNIT = {
-  ms: { show: (v) => (Number(v) / 3600000).toFixed(2), read: (t) => Math.round(Number(t) * 3600000), suffix: "h", cap: (c) => c / 3600000 },
-  distance: { show: (v) => (Number(v) / 1000).toFixed(2), read: (t) => Number(t) * 1000, suffix: "km", cap: (c) => c / 1000 },
-  percent: { show: (v) => Number(v).toFixed(2), read: (t) => Number(t), suffix: "%", cap: (c) => c },
-  money: { show: (v) => String(v), read: (t) => Number(String(t).replace(/[^\d.]/g, "")), suffix: "$", cap: (c) => c },
-  count: { show: (v) => String(v), read: (t) => Number(t), suffix: "", cap: (c) => c },
-};
-
-async function tabCharacter(body) {
-  body.innerHTML = `<div class="panel empty">Loading character</div>`;
-  let data;
-  try { data = await api("GET", "/api/save/character"); } catch (e) { body.innerHTML = `<div class="panel empty"><h3>Character unavailable</h3><p>${esc(e.message)}</p></div>`; return; }
-  charDraw(body, data);
-}
-
-function charDraw(body, data) {
-  const p = data.people[charUi.who];
-  const cats = data.categories.filter((c) => data.stats.some((s) => s.cat === c.key));
-  if (!cats.some((c) => c.key === charUi.cat) && cats.length) charUi.cat = cats[0].key;
-  const cat = data.categories.find((c) => c.key === charUi.cat);
-  const rows = data.stats.filter((s) => s.cat === charUi.cat);
-  const who = ["lucia", "jason"][charUi.who];
-  body.innerHTML = `
-    <div class="row" style="margin-bottom:14px">
-      ${data.people.map((x) => `<button class="btn small ${x.index === charUi.who ? "primary" : "ghost"}" data-cw="${x.index}">${esc(x.name)}</button>`).join("")}
-    </div>
-    <div class="grid-2">
-      <div class="panel">
-        <div class="panel-head"><h2>Bars</h2><span class="pill">0 to 100</span></div>
-        ${p.bars ? p.bars.map((b) => `<div class="meter" style="margin:0 0 12px;padding:0;border:0;background:none">
-          <div class="meter-top"><span>${esc(b.label)}${b.outOfStep ? ' <span class="pill warn">copies differ</span>' : ""}</span><b>${b.value}</b></div>
-          <div class="bar"><i style="width:${Math.min(100, b.value)}%"></i></div>
-          <div class="row" style="margin-top:8px"><input class="input num-in" style="max-width:90px" inputmode="numeric" value="${b.value}" data-bar="${b.key}" aria-label="${esc(b.label)}">
-            <button class="btn small" data-bar-go="${b.key}">Set</button><button class="btn ghost small" data-bar-max="${b.key}">Max</button></div></div>`).join("")
-          : `<p class="small muted">This save's character attributes weren't found.</p>`}
-        <p class="small muted">Each bar is kept in four places (two attribute copies and two stats); STUMF sets all four alike. Reported working on a PS5 with another editor; synthetic-tested in STUMF.</p>
-      </div>
-      <div class="panel">
-        <div class="panel-head"><h2>Levels</h2><span class="pill warn">experimental</span></div>
-        ${p.levels ? `<table class="data"><tbody>${p.levels.map((l) => `<tr><td><div class="cell-name">${esc(l.label)}</div><div class="cell-sub">level ${l.value} (0 to ${l.max})${l.stat !== null && l.stat !== l.value ? ` · stats say ${l.stat}` : ""}</div></td>
-          <td class="right"><select class="input" style="max-width:130px" data-level="${l.key}">${Array.from({ length: l.max + 1 }, (_, n) => `<option value="${n}" ${n === l.value ? "selected" : ""}>Level ${n}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table>
-          ${p.body !== undefined ? `<p class="small muted">Body value ${p.body} (4 × strength + weight). At the top strength level the game keeps weight at its lowest.</p>` : ""}`
-          : `<p class="small muted">This save's physique record wasn't found.</p>`}
-        <p class="small muted">Both copies the game keeps are set together, the level's progress starts again at 0, and the look values the game works out from the body follow.${who === "jason" ? " Jason's strength stops one level below Lucia's, the last level a game-written save shows for him." : ""}</p>
-      </div>
-    </div>
-    <div class="grid-2" style="margin-top:16px">
-      <div class="panel">
-        <div class="panel-head"><h2>Skills and special meter</h2></div>
-        ${p.skills ? `<div class="small muted" style="margin-bottom:8px">Skill values now: ${p.skills.values.join(", ")}</div>
-          <div class="row"><input class="input num-in" style="max-width:90px" inputmode="numeric" value="${p.skills.max}" id="c-skill" aria-label="Skill value">
-            <button class="btn small" id="c-skill-go" ${charUi.exp ? "" : "disabled"}>Raise skills</button><span class="pill warn">experimental</span></div>
-          <p class="small muted">Raises the seven skill values up to ${p.skills.max}; never lowers one.</p>
-          <div class="row" style="margin-top:10px"><span class="small">Special meter ${p.meter.value} of ${p.meter.max}</span><button class="btn small" id="c-meter" ${p.meter.value >= p.meter.max ? "disabled" : ""}>Fill</button></div>
-          <p class="small muted">The game rewrites the meter when it saves, so it may not stay full.</p>` : `<p class="small muted">This save's character attributes weren't found.</p>`}
-      </div>
-      <div class="panel">
-        <div class="panel-head"><h2>Body armour</h2>${p.armour ? `<span class="pill ${p.armour.value ? "ok" : ""}">${Math.round(p.armour.value)} of ${Math.round(p.armour.max || p.armour.full)}</span>` : ""}</div>
-        ${p.armour ? `<p class="small muted">${p.armour.vest ? "You own the vest." : "Buy the body armour vest in game first: the armour belongs to it."} The game shows the armour while the vest is worn; put it on at a wardrobe.</p>
-          <button class="btn small" id="c-armour" ${p.armour.vest && p.armour.value < p.armour.full ? "" : "disabled"}>Fill armour</button>` : `<p class="small muted">This save's armour record wasn't found.</p>`}
-      </div>
-    </div>
-    <div class="panel" style="margin-top:16px">
-      <div class="panel-head"><h2>Stats</h2><span class="pill">${data.stats.length} named${data.statsMissing ? `, ${data.statsMissing} not in this save yet` : ""}</span></div>
-      <div class="chips" style="margin-bottom:12px">${cats.map((c) => `<button class="btn small ${c.key === charUi.cat ? "primary" : "ghost"}" data-cat="${c.key}">${esc(c.label)}</button>`).join("")}</div>
-      ${cat && cat.note ? `<div class="note" style="margin-bottom:12px">${esc(cat.note)}</div>` : ""}
-      <label class="small muted" style="display:block;margin-bottom:8px"><input type="checkbox" id="c-total" ${charUi.keepTotal ? "checked" : ""}> Move the game total with Lucia's and Jason's values</label>
-      <div class="table-wrap"><table class="data"><thead><tr><th>Stat</th><th class="right">Game total</th><th class="right">Lucia</th><th class="right">Jason</th></tr></thead><tbody>
-        ${rows.map((s) => `<tr><td><div class="cell-name">${esc(s.label)}${s.risk === "danger" ? ' <span class="pill warn">trophy</span>' : ""}</div><div class="cell-sub">${esc(s.help)}${s.unit !== "flag" && s.cap ? ` Up to ${UNIT[s.unit].cap(s.cap).toLocaleString()}${UNIT[s.unit].suffix}.` : ""}</div></td>
-          ${["total", "lucia", "jason"].map((w) => `<td class="right">${charCell(s, w)}</td>`).join("")}</tr>`).join("")}
-      </tbody></table></div>
-      <p class="small muted">Labels are the game's own. Times are in hours and distances in kilometres; STUMF converts them to what the save stores.</p>
-    </div>`;
-
-  const send = async (action, payload) => {
-    try {
-      const r = await api("POST", "/api/save/character", { action, experimental: charUi.exp, ...payload });
-      afterEdit(r, r.label || "Done.");
-      charDraw(body, r.character);
-    } catch (e) { fail(e); }
+/* STUMF's Mods: Character. Health and stamina bars, physique levels, skills, the special meter, body armour and the
+   named stats the game shows. Everything goes through POST /api/save/character {action, ...}. */
+"use strict";
+(function () {
+  const ui = { who: 0, keepTotal: true, cat: "progress" };
+  const UNIT = {
+    ms: { show: (v) => (Number(v) / 3600000).toFixed(2), read: (t) => Math.round(Number(t) * 3600000), suffix: "hours", cap: (c) => c / 3600000 },
+    distance: { show: (v) => (Number(v) / 1000).toFixed(2), read: (t) => Number(t) * 1000, suffix: "km", cap: (c) => c / 1000 },
+    percent: { show: (v) => Number(v).toFixed(2), read: (t) => Number(t), suffix: "%", cap: (c) => c },
+    money: { show: (v) => String(v), read: (t) => Number(String(t).replace(/[^\d.]/g, "")), suffix: "$", cap: (c) => c },
+    count: { show: (v) => String(v), read: (t) => Number(t), suffix: "", cap: (c) => c },
   };
-  $$("[data-cw]", body).forEach((b) => b.onclick = () => { charUi.who = Number(b.dataset.cw); charDraw(body, data); });
-  $("#c-total", body).onchange = (e) => { charUi.keepTotal = e.target.checked; };
-  $$("[data-cat]", body).forEach((b) => b.onclick = () => { charUi.cat = b.dataset.cat; charDraw(body, data); });
-  $$("[data-bar-go]", body).forEach((b) => b.onclick = () => send("bar", { who, bar: b.dataset.barGo, value: Number($(`[data-bar="${b.dataset.barGo}"]`, body).value) }));
-  $$("[data-bar-max]", body).forEach((b) => b.onclick = () => send("bar", { who, bar: b.dataset.barMax, value: 100 }));
-  $$("[data-level]", body).forEach((s) => s.onchange = () => send("level", { who, level: s.dataset.level, value: Number(s.value) }));
-  const skill = $("#c-skill-go", body);
-  if (skill) skill.onclick = () => send("skills", { who, value: Number($("#c-skill", body).value) });
-  const meter = $("#c-meter", body);
-  if (meter) meter.onclick = () => send("meter", { who });
-  const armour = $("#c-armour", body);
-  if (armour) armour.onclick = () => send("armour", { who });
-  $$("[data-stat]", body).forEach((input) => input.onchange = () => {
-    const [key, w] = input.dataset.stat.split(":");
-    const s = data.stats.find((x) => x.key === key);
-    const value = s.unit === "flag" ? input.value === "true" : UNIT[s.unit].read(input.value);
-    send("stat", { key, who: w, value, keepTotal: charUi.keepTotal });
-  });
-}
+  const unitOf = (s) => UNIT[s.unit] || UNIT.count;
 
-function charCell(s, w) {
-  const v = s.values[w];
-  if (!v) return `<span class="cell-sub">—</span>`;
-  if (s.unit === "flag") return `<select class="input" style="max-width:100px" data-stat="${s.key}:${w}"><option value="true" ${v.value ? "selected" : ""}>Yes</option><option value="false" ${!v.value ? "selected" : ""}>No</option></select>`;
-  const u = UNIT[s.unit];
-  return `<input class="input num-in" style="max-width:120px" inputmode="decimal" value="${esc(u.show(v.value))}" data-stat="${s.key}:${w}" aria-label="${esc(s.label)} ${w}">${u.suffix ? `<div class="cell-sub">${u.suffix}</div>` : ""}`;
-}
+  defineArea({
+    id: "character", label: "Character", group: "Progress", icon: "user",
+    about: "Health and stamina bars, strength and cardio levels, skills, the special meter, armour and the stats screen.",
+    exp: "physique levels and raising skills",
+    async render(host, ctx) {
+      const data = await ctx.get("/api/save/character");
+      draw(host, ctx, data);
+    },
+  });
+
+  function draw(host, ctx, data) {
+    const exp = ctx.exp;
+    if (!data.people[ui.who]) ui.who = 0;
+    const p = data.people[ui.who];
+    const who = ["lucia", "jason"][ui.who];
+    const cats = data.categories.filter((c) => data.stats.some((s) => s.cat === c.key));
+    if (!cats.some((c) => c.key === ui.cat) && cats.length) ui.cat = cats[0].key;
+    const cat = data.categories.find((c) => c.key === ui.cat);
+    const rows = data.stats.filter((s) => s.cat === ui.cat);
+    const missing = (what) => `<p class="small faint">STUMF couldn't find ${what} in this save.</p>`;
+    const expHint = exp ? "" : `<span class="hint">Turn on Experimental to use this.</span>`;
+
+    host.innerHTML = `<div class="row" style="margin-bottom:18px">${seg("who", data.people.map((x) => [x.index, x.name]), ui.who, "Character")}</div>
+      <div class="grid-2">
+        ${card({ title: "Bars", sub: "0 to 100. Each bar is kept in up to four places; STUMF sets them all alike.",
+          body: p.bars ? p.bars.map((b) => `<div class="bar-row"><div class="top"><span>${esc(b.label)}${b.outOfStep ? ` ${badge("copies differ", "warn")}` : ""}</span><b class="num">${b.value}</b></div>
+            <div class="meter"><i style="width:${Math.min(100, b.value)}%"></i></div>
+            <div class="row tight mt-s"><input class="input num" style="max-width:90px" inputmode="numeric" value="${b.value}" data-bar="${b.key}" aria-label="${esc(b.label)}">
+              <button class="btn sm" data-bar-go="${b.key}">Set</button><button class="btn sm ghost" data-bar-max="${b.key}" ${b.value >= 100 ? "disabled" : ""}>Max</button></div></div>`).join("") : missing("the character attributes") })}
+        ${card({ title: "Physique levels", badges: expBadge(), sub: `Both copies the game keeps are set together and the level's progress starts again at 0.${who === "jason" ? " Jason's strength stops one level below Lucia's, the last level a game-written save shows for him." : ""}`,
+          body: p.levels ? `<div class="table-wrap"><table class="data"><tbody>${p.levels.map((l) => `<tr><td><div class="cell-name">${esc(l.label)}</div><div class="cell-sub">Level ${l.value} of ${l.max}${l.stat !== null && l.stat !== l.value ? ` · stats say ${l.stat}` : ""}</div></td>
+              <td class="right"><select class="input auto" data-level="${l.key}" aria-label="${esc(l.label)} level" ${exp ? "" : "disabled"}>${Array.from({ length: l.max + 1 }, (_, n) => `<option value="${n}" ${n === l.value ? "selected" : ""}>Level ${n}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table></div>
+            ${p.body !== undefined ? `<p class="small faint mt-s">Body value ${p.body} (4 × strength + weight). At the top strength level the game keeps weight at its lowest.</p>` : ""}${exp ? "" : `<p class="small faint mt-s">Turn on Experimental to change levels.</p>`}` : missing("the physique record") })}
+      </div>
+      <div class="grid-2 mt">
+        ${card({ title: "Skills and special meter",
+          body: p.skills ? `<div class="field"><span class="label">Skill values now</span><div class="chips">${p.skills.values.map((v) => `<span class="chip num">${v}</span>`).join("")}</div></div>
+              <div class="field"><label for="c-skill">Raise every skill to ${expBadge()}</label><div class="row tight"><input class="input num" style="max-width:90px" inputmode="numeric" value="${p.skills.max}" id="c-skill" ${exp ? "" : "disabled"}>
+                <button class="btn" id="c-skill-go" ${exp ? "" : "disabled"}>Raise skills</button>${expHint}</div><span class="help">Raises the seven skill values up to ${p.skills.max}; never lowers one.</span></div>
+              <div class="bar-row"><div class="top"><span>Special meter</span><b class="num">${p.meter.value} of ${p.meter.max}</b></div><div class="meter"><i style="width:${Math.min(100, (p.meter.value / (p.meter.max || 100)) * 100)}%"></i></div>
+                <div class="row mt-s"><button class="btn sm" id="c-meter" ${p.meter.value >= p.meter.max ? "disabled" : ""}>Fill the meter</button><span class="small faint">The game rewrites it when it saves, so it may not stay full.</span></div></div>`
+            : missing("the character attributes") })}
+        ${card({ title: "Body armour", badges: p.armour ? badge(`${Math.round(p.armour.value)} of ${Math.round(p.armour.max || p.armour.full)}`, p.armour.value ? "ok" : "") : "",
+          body: p.armour ? `<p class="small faint">${p.armour.vest ? "You own the vest." : "Buy the body armour vest in game first: the armour belongs to it."} The game shows the armour while the vest is worn; put it on at a wardrobe.</p>` : missing("the armour record"),
+          foot: p.armour ? `<button class="btn" id="c-armour" ${p.armour.vest && p.armour.value < p.armour.full ? "" : "disabled"}>Fill armour</button>` : "" })}
+      </div>
+      <div class="mt"></div>
+      ${card({ title: "Stats screen", sub: "The game's own labels. Times are in hours and distances in kilometres; STUMF converts them to what the save stores. Press Enter or leave the box to save a value.",
+        badges: badge(`${data.stats.length} named${data.statsMissing ? `, ${data.statsMissing} not in this save yet` : ""}`),
+        body: `<div class="list-tools">${seg("cat", cats.map((c) => [c.key, c.label]), ui.cat, "Stat group")}</div>
+          ${cat && cat.note ? note(esc(cat.note)) + '<div class="mt-s"></div>' : ""}
+          <label class="check" style="margin-bottom:10px"><input type="checkbox" id="c-total" ${ui.keepTotal ? "checked" : ""}> Move the game total along with Lucia's and Jason's values</label>
+          <div class="table-wrap"><table class="data"><thead><tr><th>Stat</th><th class="right">Game total</th><th class="right">Lucia</th><th class="right">Jason</th></tr></thead><tbody>
+          ${rows.map((s) => `<tr><td><div class="cell-name">${esc(s.label)}${s.risk === "danger" ? ` ${badge("trophy", "warn")}` : ""}</div><div class="cell-sub">${esc(s.help)}${s.unit !== "flag" && s.cap ? ` Up to ${unitOf(s).cap(s.cap).toLocaleString()} ${unitOf(s).suffix}.` : ""}</div></td>
+            ${["total", "lucia", "jason"].map((w) => `<td class="right">${cell(s, w)}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="4">${emptyState({ title: "No stats in this group" })}</td></tr>`}
+          </tbody></table></div>` })}`;
+
+    const send = (action, payload) => ctx.edit("/api/save/character", { action, experimental: exp, ...payload }, (r) => r.label || "Done.");
+    bindSeg(host, "who", (v) => { ui.who = Number(v); draw(host, ctx, data); });
+    bindSeg(host, "cat", (v) => { ui.cat = v; draw(host, ctx, data); });
+    $("#c-total", host).onchange = (e) => { ui.keepTotal = e.target.checked; };
+    $$("[data-bar-go]", host).forEach((b) => onPress(b, () => {
+      const v = wholeNumber($(`[data-bar="${b.dataset.barGo}"]`, host).value);
+      if (!Number.isFinite(v) || v < 0 || v > 100) { toast("A bar goes from 0 to 100.", "bad"); return null; }
+      return send("bar", { who, bar: b.dataset.barGo, value: v });
+    }));
+    $$("[data-bar]", host).forEach((i) => i.onkeydown = (e) => { if (e.key === "Enter") $(`[data-bar-go="${i.dataset.bar}"]`, host).click(); });
+    $$("[data-bar-max]", host).forEach((b) => onPress(b, () => send("bar", { who, bar: b.dataset.barMax, value: 100 })));
+    $$("[data-level]", host).forEach((s) => s.onchange = () => { s.disabled = true; send("level", { who, level: s.dataset.level, value: Number(s.value) }); });
+    onPress($("#c-skill-go", host), () => {
+      const v = wholeNumber($("#c-skill", host).value);
+      if (!Number.isFinite(v) || v < 0 || v > p.skills.max) { toast(`Skills go from 0 to ${p.skills.max}.`, "bad"); return null; }
+      return send("skills", { who, value: v });
+    });
+    onPress($("#c-meter", host), () => send("meter", { who }));
+    onPress($("#c-armour", host), () => send("armour", { who }));
+    $$("[data-stat]", host).forEach((input) => {
+      const commit = () => {
+        const [key, w] = input.dataset.stat.split(":");
+        const s = data.stats.find((x) => x.key === key);
+        if (input.value === input.dataset.was) return;
+        let value;
+        if (s.unit === "flag") value = input.value === "true";
+        else {
+          value = unitOf(s).read(String(input.value).trim().replace(",", "."));
+          if (input.value.trim() === "" || !Number.isFinite(value) || value < 0 || (s.cap && value > s.cap)) {
+            toast(`${s.label}: enter a number from 0 to ${unitOf(s).cap(s.cap || 0).toLocaleString()}.`, "bad");
+            input.value = input.dataset.was;
+            return;
+          }
+        }
+        input.dataset.was = input.value;
+        input.disabled = true;
+        send("stat", { key, who: w, value, keepTotal: ui.keepTotal });
+      };
+      input.onchange = commit;
+      if (input.tagName === "INPUT") input.onkeydown = (e) => { if (e.key === "Enter") input.blur(); if (e.key === "Escape") { input.value = input.dataset.was; input.blur(); } };
+    });
+  }
+
+  function cell(s, w) {
+    const v = s.values[w];
+    if (!v) return `<span class="faint">–</span>`;
+    if (s.unit === "flag") return `<select class="input auto" data-stat="${s.key}:${w}" data-was="${v.value ? "true" : "false"}" aria-label="${esc(s.label)}, ${w}"><option value="true" ${v.value ? "selected" : ""}>Yes</option><option value="false" ${!v.value ? "selected" : ""}>No</option></select>`;
+    const u = unitOf(s), shown = u.show(v.value);
+    return `<input class="input num" style="max-width:130px;margin-left:auto" inputmode="decimal" value="${esc(shown)}" data-was="${esc(shown)}" data-stat="${s.key}:${w}" aria-label="${esc(s.label)}, ${w}${u.suffix ? ` (${u.suffix})` : ""}">${u.suffix ? `<div class="cell-sub">${u.suffix}</div>` : ""}`;
+  }
+})();

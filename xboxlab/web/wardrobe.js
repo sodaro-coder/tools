@@ -1,161 +1,210 @@
-/* STUMF's Mods: the Wardrobe tab (clothing, cosmetics, barber, tattoos, saved outfits). Uses the helpers in app.js. */
-const wardrobeUi = { who: "lucia", exp: false, kind: "clothing", q: "", tq: "" };
+/* STUMF's Mods: Wardrobe. Clothing and cosmetics, the barber, tattoos, saved outfits, and (from playas.js) playing as
+   another character. */
+"use strict";
+(function () {
+  const ui = { who: "lucia", tab: "items", kind: "clothing", q: "", tq: "" };
+  const NAME = { lucia: "Lucia", jason: "Jason" };
+  const BARBER = { style: "Hairstyle", colour: "Hair colour", story: "Story hairstyle", beard: "Beard", beardColour: "Beard colour", storyBeard: "Story beard", brows: "Brows", lashes: "Lashes" };
+  const TABS = [["items", "Clothing & cosmetics"], ["barber", "Barber"], ["tattoos", "Tattoos"], ["outfits", "Saved outfits"], ["more", "Play as & more"]];
 
-const BARBER_LABELS = { style: "Hairstyle", colour: "Hair colour", story: "Story hairstyle", beard: "Beard", beardColour: "Beard colour", storyBeard: "Story beard", brows: "Brows", lashes: "Lashes" };
+  const wardEdit = (ctx, payload, msg) => ctx.edit("/api/save/wardrobe", { who: ui.who, experimental: ctx.exp, ...payload }, msg);
 
-async function tabWardrobe(body) {
-  body.innerHTML = `<div class="panel empty">Loading wardrobe</div>`;
-  let data;
-  try { data = await api("GET", "/api/save/wardrobe"); } catch (e) { body.innerHTML = `<div class="panel empty"><h3>Wardrobe unavailable</h3><p>${esc(e.message)}</p></div>`; return; }
-  const who = wardrobeUi.who;
-  const ch = data.characters.find((c) => c.key === who);
-  const name = who === "lucia" ? "Lucia" : "Jason";
-  if (ch.error) { body.innerHTML = `<div class="panel empty"><h3>${name}'s wardrobe</h3><p>${esc(ch.error)}</p></div>`; return; }
-  const kinds = Object.entries(data.kinds).filter(([k]) => ch.offered[k]);
-  const used = ch.outfits.filter((o) => o.state === "used" || o.state === "unknown").length;
-  const presets = data.presets.filter((p) => p.who === (who === "lucia" ? "L" : "J"));
-  body.innerHTML = `
-    <div class="row" style="margin-bottom:14px">
-      ${data.characters.map((c) => `<button class="btn small ${c.key === who ? "primary" : "ghost"}" data-who="${c.key}">${c.key === "lucia" ? "Lucia" : "Jason"}</button>`).join("")}
-      <span class="pill ${ch.items > ch.limit ? "warn" : ""}">${ch.items} of ${ch.limit} items</span>
-      <span class="pill">${ch.owned.clothing || 0} garments</span><span class="pill">${ch.tattoos.length} tattoo${ch.tattoos.length === 1 ? "" : "s"}</span><span class="pill">${used} of 10 outfits</span>
-    </div>
-    <div class="grid-2">
-      <div class="panel">
-        <div class="panel-head"><h2>Clothing and cosmetics</h2><span class="pill">${Object.values(ch.owned).reduce((a, b) => a + b, 0)} owned</span></div>
-        <div class="row" style="margin-bottom:10px"><select class="input" id="w-kind" style="max-width:170px">${kinds.map(([k, l]) => `<option value="${k}" ${k === wardrobeUi.kind ? "selected" : ""}>${esc(l)} (${ch.offered[k]})</option>`).join("")}</select>
-          <div class="search" style="flex:1">${icon("research")}<input class="input" id="w-q" placeholder="Find by name, colour or id" value="${esc(wardrobeUi.q)}"></div></div>
-        <div class="list" id="w-items" style="max-height:340px"><p class="small muted">Searching…</p></div>
-        <div class="row" style="margin-top:12px"><button class="btn primary small" id="w-add">${icon("send")}Add ticked</button><button class="btn ghost small" id="w-remove">Remove ticked</button>
-          <button class="btn small" id="w-unlock" style="margin-left:auto">Unlock all ${esc((data.kinds[wardrobeUi.kind] || "").toLowerCase())}</button></div>
-        <p class="small muted" id="w-count" style="margin-top:8px"></p>
-      </div>
-      <div class="panel">
-        <div class="panel-head"><h2>Barber</h2><button class="btn ghost small" id="w-repair">Repair looks</button></div>
-        <div class="small muted" style="margin-bottom:10px">Now: ${["style", "colour", "beard"].filter((k) => ch.hair[k]).map((k) => `${BARBER_LABELS[k]} <strong>${esc(ch.hair[k].name)}</strong>`).join(" · ") || "no hair in the base look yet"}</div>
-        ${Object.entries(ch.barberOptions).map(([k, opts]) => `<div class="field"><label>${BARBER_LABELS[k]}</label><div class="row">
-          <select class="input" data-barber="${k}" style="flex:1"><option value="">Choose…</option>${opts.map((o) => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join("")}</select>
-          <button class="btn small" data-barber-go="${k}">Apply</button></div></div>`).join("")}
-        <p class="small muted">The barber keeps one row per slot: STUMF swaps it and changes the hair in every look that has hair. Story styles are worn as the game wears them, with no barber row.</p>
-      </div>
-    </div>
-    <div class="grid-2" style="margin-top:16px">
-      <div class="panel">
-        <div class="panel-head"><h2>Tattoos</h2><span class="pill">${ch.tattoos.length} of ${ch.tattoosOffered}</span></div>
-        <div class="list" style="max-height:150px;margin-bottom:10px">${ch.tattoos.map((t) => `<label class="pick owned"><input type="checkbox" data-tat-rm value="${esc(t.id)}"><span class="cell-name">${esc(t.name)}</span>${t.worn ? '<span class="pill ok">Last bought</span>' : ""}</label>`).join("") || `<p class="small muted">No tattoos yet.</p>`}</div>
-        <div class="search" style="margin-bottom:8px">${icon("research")}<input class="input" id="w-tq" placeholder="Find a tattoo the parlours sell" value="${esc(wardrobeUi.tq)}"></div>
-        <div class="list" id="w-tats" style="max-height:220px"></div>
-        <div class="row" style="margin-top:12px"><button class="btn primary small" id="w-tat-add">Get ticked</button><button class="btn ghost small" id="w-tat-rm">Remove ticked</button></div>
-        <p class="small muted">A tattoo is written as the game writes one: the row and the worn kit together, the newest one marked.</p>
-      </div>
-      <div class="panel">
-        <div class="panel-head"><h2>Saved outfits</h2><span class="pill ${used >= 10 ? "warn" : ""}">${used} of 10</span></div>
-        <div class="list" style="max-height:300px">${ch.outfits.map((o) => `<div class="pick ${o.state === "used" ? "owned" : ""}">
-          <span style="flex:1"><span class="cell-name">Slot ${o.n}${o.name ? ` · ${esc(o.name)}` : ""}</span><span class="cell-sub" style="display:block">${o.hidden ? "the game never lists this slot" : o.worn ? "being worn" : o.state === "empty" ? "empty" : o.state === "leftover" ? "a name with no garments (free)" : `${o.kits.length} piece${o.kits.length === 1 ? "" : "s"}`}</span></span>
-          ${o.kits.length ? `<button class="btn ghost small" data-o-share="${o.slot}">Share</button>` : ""}
-          ${!o.hidden && !o.worn ? `<button class="btn ghost small" data-o-edit="${o.slot}">Edit</button>` : ""}
-          ${(o.state !== "empty") && !o.worn ? `<button class="btn ghost small" data-o-clear="${o.slot}">Clear</button>` : ""}</div>`).join("")}</div>
-        <div class="row" style="margin-top:12px"><select class="input" id="w-preset" style="flex:1">${presets.map((p) => `<option value="${p.i}">${esc(p.name)} (${p.kits} pieces)</option>`).join("")}</select><button class="btn small" id="w-preset-go">Add ready outfit</button></div>
-        <div class="row" style="margin-top:8px"><input class="input" id="w-code" placeholder="STUMF-OUT1-…" style="flex:1"><button class="btn small" id="w-import">Add from code</button><button class="btn primary small" id="w-new">New outfit…</button></div>
-      </div>
-    </div>
-    <div class="grid-2" id="w-extras" style="margin-top:16px"></div>
-    <div class="note" style="margin-top:16px"><strong>Everything here is written the way the game writes it</strong> and checked after writing. Garments added for an outfit go into the wardrobe first. Items marked edited or itemdb were never seen in a game-written save and may be dropped by the game.</div>`;
-
-  const send = async (payload, message) => {
-    try {
-      const r = await api("POST", "/api/save/wardrobe", { who, experimental: wardrobeUi.exp, ...payload });
-      afterEdit(r, message(r));
-      tabWardrobe(body);
-      return r;
-    } catch (e) { fail(e); }
-  };
-  $$("[data-who]", body).forEach((b) => b.onclick = () => { wardrobeUi.who = b.dataset.who; tabWardrobe(body); });
-  wardrobeExtras($("#w-extras", body), who, wardrobeUi.exp, () => tabWardrobe(body));
-
-  let timer = null;
-  const drawItems = async () => {
-    try {
-      const r = await api("POST", "/api/save/wardrobe/catalogue", { who, kind: wardrobeUi.kind, q: wardrobeUi.q });
-      $("#w-items").innerHTML = r.items.map((x) => `<label class="pick ${x.owned ? "owned" : ""}"><input type="checkbox" value="${esc(x.id)}" data-item ${x.barber ? "disabled" : ""}>
-        <span style="flex:1"><span class="cell-name">${esc(x.name)}</span><span class="cell-sub" style="display:block">${esc(x.cat || "")} · ${esc(x.id)}${x.barber ? " · change it in the Barber" : ""}</span></span>
-        ${x.owned ? '<span class="pill ok">Owned</span>' : x.tags.includes("game") ? "" : `<span class="pill warn">${esc(x.tags[0] || "untested")}</span>`}</label>`).join("") || `<p class="small muted">Nothing matches.</p>`;
-      $("#w-count").textContent = r.total > r.items.length ? `Showing ${r.items.length} of ${r.total}. Search to narrow it down.` : `${r.total} item${r.total === 1 ? "" : "s"}.`;
-    } catch (e) { fail(e); }
-  };
-  drawItems();
-  $("#w-kind").onchange = (e) => { wardrobeUi.kind = e.target.value; tabWardrobe(body); };
-  $("#w-q").oninput = (e) => { wardrobeUi.q = e.target.value; clearTimeout(timer); timer = setTimeout(drawItems, 200); };
-  const ticked = (sel) => $$(`${sel}:checked`, body).map((x) => x.value);
-  $("#w-add").onclick = () => { const ids = ticked("[data-item]"); if (!ids.length) { toast("Tick an item first.", "bad"); return; }
-    send({ action: "add", ids }, (r) => `Added ${r.added.length}.${r.skipped.length ? ` Left out: ${r.skipped.join("; ")}` : ""}`); };
-  $("#w-remove").onclick = () => { const ids = ticked("[data-item]"); if (!ids.length) { toast("Tick an item first.", "bad"); return; }
-    send({ action: "remove", ids }, (r) => `Removed ${r.removed.length}.${r.kept.length ? ` Kept: ${r.kept.join("; ")}` : ""}`); };
-  $("#w-unlock").onclick = () => send({ action: "unlock", kinds: [wardrobeUi.kind] }, (r) => `Added ${r.added}${r.leftOut ? `, ${r.leftOut} left out to stay within the item limit` : ""}.`);
-
-  $$("[data-barber-go]", body).forEach((b) => b.onclick = () => {
-    const kind = b.dataset.barberGo;
-    const item = $(`[data-barber="${kind}"]`, body).value;
-    if (!item) { toast("Choose one first.", "bad"); return; }
-    send({ action: "barber", kind, item }, (r) => `${r.done} in ${r.looks} look${r.looks === 1 ? "" : "s"}.${r.notes.length ? " " + r.notes.join(" ") : ""}`);
+  defineArea({
+    id: "wardrobe", label: "Wardrobe", group: "Looks", icon: "shirt",
+    about: "Clothes, make-up and phone looks, the barber, tattoos, saved outfits, and playing as another character.",
+    exp: "items not seen in a game-written save, going past the game's item limit, playing as another character and taking off all clothes",
+    async render(host, ctx) {
+      const data = await ctx.get("/api/save/wardrobe");
+      const ch = data.characters.find((c) => c.key === ui.who) || data.characters[0];
+      ui.who = ch.key;
+      const used = ch.error ? 0 : ch.outfits.filter((o) => o.state === "used" || o.state === "unknown").length;
+      host.innerHTML = `<div class="row between" style="margin-bottom:18px">${seg("who", data.characters.map((c) => [c.key, NAME[c.key] || cap(c.key)]), ui.who, "Character")}
+          ${ch.error ? "" : `<div class="chips"><span class="chip ${ch.items > ch.limit ? "warn" : ""}">${ch.items.toLocaleString()} of ${(ctx.exp ? ch.max : ch.limit).toLocaleString()} items</span>
+            <span class="chip">${plural(ch.owned.clothing || 0, "garment")}</span><span class="chip">${plural(ch.tattoos.length, "tattoo")}</span><span class="chip">${used} of 10 outfits</span></div>`}</div>
+        ${ch.error ? card({ body: emptyState({ ic: "alert", title: `${NAME[ch.key]}'s wardrobe can't be edited`, text: esc(ch.error) }) })
+          : `<div class="tabs" role="tablist">${TABS.map(([id, l]) => `<button role="tab" data-tab="${id}" aria-selected="${ui.tab === id}">${l}</button>`).join("")}</div><div id="w-body"></div>`}`;
+      bindSeg(host, "who", (v) => { ui.who = v; ui.q = ""; ui.tq = ""; ctx.reload(); });
+      $$("[data-tab]", host).forEach((b) => b.onclick = () => { ui.tab = b.dataset.tab; ctx.reload(); });
+      if (ch.error) return;
+      const body = $("#w-body", host);
+      if (ui.tab === "items") drawItems(body, ctx, data, ch);
+      else if (ui.tab === "barber") drawBarber(body, ctx, ch);
+      else if (ui.tab === "tattoos") drawTattoos(body, ctx, ch);
+      else if (ui.tab === "outfits") drawOutfits(body, ctx, data, ch, used);
+      else await drawMore(body, ctx);
+    },
   });
-  $("#w-repair").onclick = () => send({ action: "repair" }, (r) => r.fixed.join(" "));
 
-  const drawTats = async () => {
-    try {
-      const r = await api("POST", "/api/save/wardrobe/catalogue", { who, kind: "tattoo", q: wardrobeUi.tq });
-      $("#w-tats").innerHTML = r.items.filter((x) => !x.owned).map((x) => `<label class="pick"><input type="checkbox" value="${esc(x.id)}" data-tat-add>
-        <span style="flex:1" class="cell-name">${esc(x.name)}</span>${x.tags.length ? `<span class="pill warn">${esc(x.tags[0])}</span>` : ""}</label>`).join("") || `<p class="small muted">Nothing matches.</p>`;
-    } catch (e) { fail(e); }
-  };
-  drawTats();
-  $("#w-tq").oninput = (e) => { wardrobeUi.tq = e.target.value; clearTimeout(timer); timer = setTimeout(drawTats, 200); };
-  $("#w-tat-add").onclick = () => { const add = ticked("[data-tat-add]"); if (!add.length) { toast("Tick a tattoo first.", "bad"); return; }
-    send({ action: "tattoos", add }, (r) => `Tattoos: ${r.added.join(", ")}.`); };
-  $("#w-tat-rm").onclick = () => { const remove = ticked("[data-tat-rm]"); if (!remove.length) { toast("Tick a tattoo you have.", "bad"); return; }
-    send({ action: "tattoos", remove }, (r) => `Removed ${r.removed.join(", ")}.`); };
-
-  const outfit = (payload) => send({ action: "outfit", ...payload }, (r) => r.done + (r.addedPieces ? ` ${r.addedPieces} garment(s) added to the wardrobe first.` : ""));
-  $("#w-preset-go").onclick = () => presets.length && outfit({ do: "preset", preset: Number($("#w-preset").value) });
-  $("#w-import").onclick = () => outfit({ do: "import", code: $("#w-code").value.trim() });
-  $$("[data-o-clear]", body).forEach((b) => b.onclick = () => outfit({ do: "clear", slot: b.dataset.oClear }));
-  $$("[data-o-share]", body).forEach((b) => b.onclick = async () => {
-    try {
-      const r = await api("POST", "/api/save/wardrobe", { who, action: "outfit", do: "share", slot: b.dataset.oShare });
-      modal(`<h2>Outfit code</h2><p class="muted">Anyone with STUMF's Mods can add this outfit to ${name}'s saved outfits. Garments they lack go into the wardrobe first.</p>
-        <textarea class="input" rows="4" readonly style="width:100%;font-family:var(--mono)">${esc(r.code)}</textarea>
-        <div class="row end"><button class="btn primary" data-copy>Copy</button></div>`,
-      { onMount: (m, close) => { $("[data-copy]", m).onclick = async () => { await navigator.clipboard.writeText(r.code); toast("Copied."); close(); }; } });
-    } catch (e) { fail(e); }
-  });
-  $$("[data-o-edit]", body).forEach((b) => b.onclick = () => outfitEditor(ch.outfits.find((o) => o.slot === b.dataset.oEdit), who, outfit));
-  $("#w-new").onclick = () => outfitEditor(null, who, outfit);
-}
-
-async function outfitEditor(slot, who, outfit) {
-  let owned;
-  try { owned = (await api("POST", "/api/save/wardrobe/wearable", { who })).items; } catch (e) { fail(e); return; }
-  const picked = new Map((slot ? slot.kits : []).map((k) => [k.id, k]));
-  owned.forEach((o) => { if (picked.has(o.id)) picked.get(o.id).cat = o.cat; });
-  modal(`<h2>${slot ? `Outfit slot ${slot.n}` : "New outfit"}</h2><p class="muted">Tick the garments to wear together (up to 60). Saved as "Outfit", as the game names one you save.</p>
-    <div class="search" style="margin-bottom:8px">${icon("research")}<input class="input" id="oe-q" placeholder="Filter garments"></div>
-    <div class="list" id="oe-list" style="max-height:48vh"></div>
-    <div class="row end"><span class="small muted" id="oe-n" style="margin-right:auto"></span><button class="btn primary" data-save>Save outfit</button></div>`,
-  { onMount: (m, close) => {
-    const pieces = [...owned, ...[...picked.values()].filter((k) => !owned.some((o) => o.id === k.id)).map((k) => ({ id: k.id, name: k.name, cat: "outfit piece" }))];
-    const draw = () => {
-      const q = $("#oe-q", m).value.toLowerCase();
-      $("#oe-list", m).innerHTML = pieces.filter((p) => !q || `${p.name} ${p.cat}`.toLowerCase().includes(q)).map((p) => `<label class="pick"><input type="checkbox" value="${esc(p.id)}" ${picked.has(p.id) ? "checked" : ""}>
-        <span style="flex:1"><span class="cell-name">${esc(p.name)}</span><span class="cell-sub" style="display:block">${esc(p.cat)}</span></span></label>`).join("");
-      $$("#oe-list input", m).forEach((x) => x.onchange = () => { if (x.checked) picked.set(x.value, { id: x.value }); else picked.delete(x.value); $("#oe-n", m).textContent = `${picked.size} piece(s)`; });
-      $("#oe-n", m).textContent = `${picked.size} piece(s)`;
+  /* ---- clothing and cosmetics ---- */
+  function drawItems(body, ctx, data, ch) {
+    const kinds = Object.entries(data.kinds).filter(([k]) => ch.offered[k]);
+    if (!kinds.some(([k]) => k === ui.kind)) ui.kind = kinds.length ? kinds[0][0] : "clothing";
+    const kindName = (data.kinds[ui.kind] || "").toLowerCase();
+    body.innerHTML = card({ title: "Clothing & cosmetics", sub: `Tick items to add to ${NAME[ui.who]}'s wardrobe, or tick owned ones to take them out.`,
+      badges: badge(`${Object.values(ch.owned).reduce((a, b) => a + b, 0)} owned`),
+      body: `<div class="list-tools"><select class="input auto" id="w-kind" aria-label="Kind of item">${kinds.map(([k, l]) => `<option value="${k}" ${k === ui.kind ? "selected" : ""}>${esc(l)} (${ch.offered[k]})</option>`).join("")}</select>
+          ${searchBox("w-q", "Find by name, colour or id", ui.q)}</div>
+        <div class="picklist tall" id="w-items">${loading("Searching…")}</div><div class="list-meta" id="w-count"></div>`,
+      foot: `<button class="btn primary" id="w-add">${icon("plus")}Add ticked</button><button class="btn ghost" id="w-remove">${icon("trash")}Remove ticked</button>
+        <span class="spacer"></span><button class="btn" id="w-unlock">${icon("bolt")}Add every ${esc(kindName)} item</button>` });
+    let seq = 0;
+    const draw = async () => {
+      const mine = ++seq;
+      let r;
+      try { r = await ctx.post("/api/save/wardrobe/catalogue", { who: ui.who, kind: ui.kind, q: ui.q }); }
+      catch (e) { if (mine === seq && !ctx.stale()) $("#w-items", body).innerHTML = errorState(e, false); return; }
+      if (mine !== seq) return;
+      const shown = r.items.filter((x) => x.owned || ctx.exp || x.tags.includes("game"));
+      const hidden = r.items.length - shown.length;
+      $("#w-items", body).innerHTML = shown.map((x) => {
+        return `<label class="pick ${x.owned ? "is-owned" : ""} ${x.barber ? "is-off" : ""}"><input type="checkbox" value="${esc(x.id)}" data-item data-owned="${x.owned ? 1 : 0}" ${x.barber ? "disabled" : ""}>
+          <span class="pick-main"><span class="pick-name">${esc(x.name || x.id)}</span><span class="pick-sub">${esc(x.cat || "")}${x.cat ? " · " : ""}<span class="mono">${esc(x.id)}</span>${x.barber ? " · change it in the Barber tab" : ""}</span></span>
+          ${x.owned ? badge("Owned", "ok") : x.tags.includes("game") ? "" : badge(x.tags[0] || "untested", "warn")}</label>`;
+      }).join("") || emptyState({ ic: "search", title: "Nothing matches", text: "Try another word or kind." });
+      $("#w-count", body).textContent = `${r.total > r.items.length ? `Showing ${r.items.length} of ${r.total}: search to narrow it down.` : plural(r.total, "item") + "."}${hidden ? ` ${hidden} not seen in a game save hidden while Experimental is off.` : ""}`;
     };
     draw();
-    $("#oe-q", m).oninput = draw;
-    $("[data-save]", m).onclick = async () => {
-      if (!picked.size) { toast("Tick at least one garment.", "bad"); return; }
-      close();
-      await outfit({ do: "save", slot: slot ? slot.slot : undefined, kits: [...picked.values()].map((k) => ({ id: k.id, state: k.state })) });
+    $("#w-kind", body).onchange = (e) => { ui.kind = e.target.value; ctx.reload(); };
+    $("#w-q", body).oninput = debounce((e) => { ui.q = e.target.value; draw(); }, 200);
+    const pickedIds = (owned) => $$("[data-item]:checked:not(:disabled)", body).filter((x) => x.dataset.owned === (owned ? "1" : "0")).map((x) => x.value);
+    onPress($("#w-add", body), async () => {
+      const ids = pickedIds(false);
+      if (!ids.length) { toast("Tick an item you don't own yet.", "info"); return; }
+      await wardEdit(ctx, { action: "add", ids }, (r) => `Added ${r.added.length}.${r.skipped && r.skipped.length ? ` Left out: ${r.skipped.join("; ")}` : ""}`);
+    });
+    onPress($("#w-remove", body), async () => {
+      const ids = pickedIds(true);
+      if (!ids.length) { toast("Tick an item marked Owned to take it out.", "info"); return; }
+      if (!await confirmBox(`Take ${plural(ids.length, "item")} out?`, `The ticked owned ${ids.length === 1 ? "item leaves" : "items leave"} ${NAME[ui.who]}'s wardrobe. Anything being worn is kept.`, "Remove", { danger: true })) return;
+      await wardEdit(ctx, { action: "remove", ids }, (r) => `Removed ${r.removed.length}.${r.kept && r.kept.length ? ` Kept: ${r.kept.join("; ")}` : ""}`);
+    });
+    onPress($("#w-unlock", body), async () => {
+      if (!await confirmBox(`Add every ${kindName} item?`, `Every ${esc(kindName)} item ${ctx.exp ? "STUMF knows" : "seen in a game-written save"} goes into ${NAME[ui.who]}'s wardrobe, up to the ${ctx.exp ? "experimental" : "game's"} item limit.`, "Add them all")) return;
+      await wardEdit(ctx, { action: "unlock", kinds: [ui.kind] }, (r) => `Added ${r.added}${r.leftOut ? `, ${r.leftOut} left out to stay within the item limit` : ""}.`);
+    });
+  }
+
+  /* ---- barber ---- */
+  function drawBarber(body, ctx, ch) {
+    const now = ["style", "colour", "beard"].filter((k) => ch.hair[k]).map((k) => `${BARBER[k]}: <b>${esc(ch.hair[k].name)}</b>`).join(" · ");
+    body.innerHTML = `<div class="grid-wide">${card({ title: "Barber", sub: now || "No hair in the base look yet.",
+      body: `<div class="grid-2">${Object.entries(ch.barberOptions).map(([k, opts]) => `<div class="field"><label for="wb-${k}">${BARBER[k] || cap(k)}</label><div class="row tight nowrap">
+          <select class="input" id="wb-${k}" data-barber="${k}"><option value="">Choose…</option>${opts.map((o) => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join("")}</select>
+          <button class="btn" data-barber-go="${k}">Apply</button></div></div>`).join("")}</div>`,
+      foot: `<span class="hint">The barber keeps one row per slot: STUMF swaps it and changes the hair in every look that has hair. Story styles are worn as the game wears them.</span>` })}
+      ${card({ title: "Repair looks", sub: "Fixes looks the game would refuse to draw: missing hair, a broken worn outfit pointer, or leftover rows.", body: "", foot: `<button class="btn" id="w-repair">${icon("restore")}Repair ${NAME[ui.who]}'s looks</button>` })}</div>`;
+    $$("[data-barber-go]", body).forEach((b) => onPress(b, async () => {
+      const kind = b.dataset.barberGo, item = $(`[data-barber="${kind}"]`, body).value;
+      if (!item) { toast("Choose one first.", "info"); $(`[data-barber="${kind}"]`, body).focus(); return; }
+      await wardEdit(ctx, { action: "barber", kind, item }, (r) => `${r.done} in ${plural(r.looks, "look")}.${r.notes && r.notes.length ? " " + r.notes.join(" ") : ""}`);
+    }));
+    onPress($("#w-repair", body), () => wardEdit(ctx, { action: "repair" }, (r) => (r.fixed && r.fixed.length ? r.fixed.join(" ") : "Nothing to change: the looks are fine.")));
+  }
+
+  /* ---- tattoos ---- */
+  function drawTattoos(body, ctx, ch) {
+    body.innerHTML = `<div class="grid-2">${card({ title: "Tattoos you have", sub: "Tick tattoos to remove.", badges: badge(`${ch.tattoos.length} of ${ch.tattoosOffered}`),
+      body: `<div class="picklist">${ch.tattoos.map((t) => pickRow({ value: t.id, label: t.name, attrs: "data-tat-rm", tag: t.worn ? badge("Newest", "accent") : "" })).join("") || emptyState({ ic: "info", title: "No tattoos yet" })}</div>`,
+      foot: `<button class="btn ghost" id="w-tat-rm" ${ch.tattoos.length ? "" : "disabled"}>${icon("trash")}Remove ticked</button>` })}
+      ${card({ title: "Get a tattoo", sub: "Every tattoo the parlours sell. A tattoo is written as the game writes one, the newest one marked.",
+        body: `<div class="list-tools">${searchBox("w-tq", "Find a tattoo", ui.tq)}</div><div class="picklist" id="w-tats">${loading()}</div><div class="list-meta" id="w-tcount"></div>`,
+        foot: `<button class="btn primary" id="w-tat-add">${icon("plus")}Get ticked</button>` })}</div>`;
+    let seq = 0;
+    const draw = async () => {
+      const mine = ++seq;
+      let r;
+      try { r = await ctx.post("/api/save/wardrobe/catalogue", { who: ui.who, kind: "tattoo", q: ui.tq }); }
+      catch (e) { if (mine === seq && !ctx.stale()) $("#w-tats", body).innerHTML = errorState(e, false); return; }
+      if (mine !== seq) return;
+      const list = r.items.filter((x) => !x.owned && (ctx.exp || !x.tags.length || x.tags.includes("game")));
+      $("#w-tats", body).innerHTML = list.map((x) => pickRow({ value: x.id, label: x.name || x.id, attrs: "data-tat-add", tag: x.tags.length && !x.tags.includes("game") ? badge(x.tags[0], "warn") : "" })).join("")
+        || emptyState({ ic: "search", title: "Nothing matches" });
+      $("#w-tcount", body).textContent = r.total > r.items.length ? `Showing ${r.items.length} of ${r.total}.` : "";
     };
-  } });
-}
+    draw();
+    $("#w-tq", body).oninput = debounce((e) => { ui.tq = e.target.value; draw(); }, 200);
+    onPress($("#w-tat-add", body), async () => {
+      const add = ticked(body, "[data-tat-add]");
+      if (!add.length) { toast("Tick a tattoo first.", "info"); return; }
+      await wardEdit(ctx, { action: "tattoos", add }, (r) => `Tattoos added: ${r.added.join(", ")}.`);
+    });
+    onPress($("#w-tat-rm", body), async () => {
+      const remove = ticked(body, "[data-tat-rm]");
+      if (!remove.length) { toast("Tick a tattoo you have.", "info"); return; }
+      await wardEdit(ctx, { action: "tattoos", remove }, (r) => `Removed ${r.removed.join(", ")}.`);
+    });
+  }
+
+  /* ---- saved outfits ---- */
+  function drawOutfits(body, ctx, data, ch, used) {
+    const presets = data.presets.filter((p) => p.who === (ui.who === "lucia" ? "L" : "J"));
+    const desc = (o) => o.hidden ? "The game never lists this slot" : o.worn ? "Being worn now" : o.state === "empty" ? "Empty" : o.state === "leftover" ? "A name with no garments (free to use)" : plural(o.kits.length, "piece");
+    body.innerHTML = `<div class="grid-wide r32">${card({ title: "Saved outfits", sub: "The 10 outfit slots in the game's wardrobe menu.", badges: badge(`${used} of 10 used`, used >= 10 ? "warn" : ""),
+      body: `<div class="table-wrap"><table class="data"><tbody>${ch.outfits.map((o) => `<tr><td style="width:44px" class="num faint">${o.n}</td>
+          <td><div class="cell-name">${esc(o.name || (o.state === "empty" ? "Empty slot" : "Outfit"))}</div><div class="cell-sub">${esc(desc(o))}</div></td>
+          <td class="right"><div class="row tight end">${!o.hidden && !o.worn ? `<button class="btn sm" data-o-edit="${esc(o.slot)}">${icon("edit")}${o.state === "empty" || o.state === "leftover" ? "Fill" : "Edit"}</button>` : ""}
+            ${o.kits.length ? `<button class="btn sm ghost" data-o-share="${esc(o.slot)}">${icon("share")}Share</button>` : ""}
+            ${o.state !== "empty" && !o.worn ? `<button class="btn sm ghost" data-o-clear="${esc(o.slot)}" aria-label="Clear slot ${o.n}">${icon("trash")}</button>` : ""}</div></td></tr>`).join("")}</tbody></table></div>`,
+      foot: `<button class="btn primary" id="w-new" ${used >= 10 ? "disabled" : ""}>${icon("plus")}New outfit…</button>${used >= 10 ? `<span class="hint">Every slot is used: clear one first.</span>` : ""}` })}
+      <div class="stack">${card({ title: "Ready-made outfits", sub: "Outfits put together from garments the game has. Missing garments go into the wardrobe first.",
+        body: presets.length ? `<div class="field"><label for="w-preset">Outfit</label><select class="input" id="w-preset">${presets.map((p) => `<option value="${p.i}">${esc(p.name)} (${p.kits} pieces)</option>`).join("")}</select></div>` : `<p class="small faint">None for ${NAME[ui.who]} yet.</p>`,
+        foot: `<button class="btn" id="w-preset-go" ${presets.length ? "" : "disabled"}>${icon("plus")}Add outfit</button>` })}
+      ${card({ title: "Add from a code", sub: "Paste an outfit code someone shared from STUMF's Mods.",
+        body: `<div class="field"><label for="w-code">Outfit code</label><textarea class="input code" id="w-code" rows="2" placeholder="STUMF-OUT1-…"></textarea></div>`,
+        foot: `<button class="btn" id="w-import">${icon("plus")}Add outfit</button>` })}</div></div>`;
+    const outfit = (payload) => wardEdit(ctx, { action: "outfit", ...payload }, (r) => r.done + (r.addedPieces ? ` ${plural(r.addedPieces, "garment")} added to the wardrobe first.` : ""));
+    onPress($("#w-preset-go", body), () => outfit({ do: "preset", preset: Number($("#w-preset", body).value) }));
+    onPress($("#w-import", body), async () => {
+      const code = $("#w-code", body).value.trim();
+      if (!code) { toast("Paste an outfit code first.", "info"); $("#w-code", body).focus(); return; }
+      await outfit({ do: "import", code });
+    });
+    $$("[data-o-clear]", body).forEach((b) => onPress(b, async () => {
+      const o = ch.outfits.find((x) => x.slot === b.dataset.oClear);
+      if (!await confirmBox(`Clear outfit slot ${o.n}?`, `${esc(o.name || "This outfit")} is taken off the outfit list. The garments stay in the wardrobe.`, "Clear slot", { danger: true })) return;
+      await outfit({ do: "clear", slot: o.slot });
+    }));
+    $$("[data-o-share]", body).forEach((b) => onPress(b, async () => {
+      const r = await api("POST", "/api/save/wardrobe", { who: ui.who, action: "outfit", do: "share", slot: b.dataset.oShare });
+      codeDialog("Share this outfit", `Anyone with STUMF's Mods can add this outfit to ${NAME[ui.who]}'s saved outfits. Garments they lack go into the wardrobe first.`, r.code);
+    }));
+    $$("[data-o-edit]", body).forEach((b) => b.onclick = () => outfitEditor(ch.outfits.find((o) => o.slot === b.dataset.oEdit), outfit));
+    const nw = $("#w-new", body);
+    if (nw) nw.onclick = () => outfitEditor(null, outfit);
+  }
+
+  async function outfitEditor(slot, outfit) {
+    let owned;
+    try { owned = (await api("POST", "/api/save/wardrobe/wearable", { who: ui.who })).items; } catch (e) { fail(e); return; }
+    const picked = new Map((slot ? slot.kits : []).map((k) => [k.id, k]));
+    const pieces = [...owned, ...[...picked.values()].filter((k) => !owned.some((o) => o.id === k.id)).map((k) => ({ id: k.id, name: k.name, cat: "outfit piece" }))];
+    await dialog({ title: slot && slot.kits.length ? `Outfit ${slot.n}` : "New outfit", wide: true,
+      intro: "Tick the garments to wear together (up to 60). It's saved as “Outfit”, as the game names one you save.",
+      body: `<div class="list-tools">${searchBox("oe-q", "Filter garments")}<span class="badge accent" id="oe-n"></span></div><div class="picklist tall" id="oe-list"></div>`,
+      onMount: (box) => {
+        const draw = () => {
+          const q = $("#oe-q", box).value.toLowerCase();
+          $("#oe-list", box).innerHTML = pieces.filter((p) => !q || `${p.name} ${p.cat}`.toLowerCase().includes(q))
+            .map((p) => pickRow({ value: p.id, label: p.name || p.id, sub: esc(p.cat || ""), checked: picked.has(p.id) })).join("") || emptyState({ ic: "search", title: "No garment matches" });
+          $$("#oe-list input", box).forEach((x) => x.onchange = () => { if (x.checked) picked.set(x.value, picked.get(x.value) || { id: x.value }); else picked.delete(x.value); count(); });
+          count();
+        };
+        const count = () => { $("#oe-n", box).textContent = `${plural(picked.size, "piece")} ticked`; };
+        draw();
+        $("#oe-q", box).oninput = debounce(draw, 100);
+      },
+      actions: [{ label: "Cancel", kind: "ghost" }, { label: "Save outfit", kind: "primary", run: async (box, close) => {
+        if (!picked.size) { toast("Tick at least one garment.", "info"); return false; }
+        if (picked.size > 60) { toast("An outfit holds up to 60 pieces.", "info"); return false; }
+        const r = await press($(".dialog-foot .btn.primary", box), () => outfit({ do: "save", slot: slot ? slot.slot : undefined, kits: [...picked.values()].map((k) => ({ id: k.id, state: k.state })) }));
+        if (r) close(true);
+        return false;
+      } }] });
+  }
+
+  /* ---- play as, take everything off ---- */
+  async function drawMore(body, ctx) {
+    body.innerHTML = `<div class="grid-2"><div id="w-playas"></div><div id="w-undress"></div></div>`;
+    await window.PlayAs.render($("#w-playas", body), $("#w-undress", body), ctx, ui.who);
+  }
+})();

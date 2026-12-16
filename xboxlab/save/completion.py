@@ -1643,12 +1643,23 @@ SAFE_ALL = ("stunts", "hoops", "meditation", "arcade", "races", "ranges", "pool"
             "compendium", "robberies", "collectibles")
 
 
+# A category whose whole section the game hasn't written yet: "all" skips it (and lists it) instead of failing.
+NOT_YET = ("challenges_layout", "compendium_layout", "robberies_layout", "collectibles_layout")
+
+
 def complete_all(doc: JsavDocument, opts: dict) -> dict:
     """Every checklist category that isn't experimental, as one change."""
     def work(p: Plan) -> list[str]:
         out = []
         for k in SAFE_ALL:
-            out += FEATURES[k]["apply"](p, {"now": opts.get("now")})
+            queued = (p.writes, len(p.w.added), len(p.w.changed), len(p.w.removed), sum(map(len, p.w.pending.values())))
+            try:
+                out += FEATURES[k]["apply"](p, {"now": opts.get("now")})
+            except EditError as exc:
+                untouched = queued == (p.writes, len(p.w.added), len(p.w.changed), len(p.w.removed), sum(map(len, p.w.pending.values())))
+                if exc.code not in NOT_YET or not untouched:
+                    raise
+                p.missing.append(f"{FEATURES[k]['label']}: {exc}")
         return out
     plan, done = _run(doc, work)
     return {"done": done, "missing": plan.missing}

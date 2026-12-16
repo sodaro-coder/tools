@@ -423,6 +423,9 @@ class SafetyTests(unittest.TestCase):
         self.assertTrue(r["missing"])
         with self.assertRaises(EditError):
             cp.apply(d, "challenges")
+        # "every safe category" skips a section the game hasn't written yet and lists it, instead of failing
+        r = cp.apply(d, "all", {"now": 1})
+        self.assertTrue(any(m.startswith("Challenges:") for m in r["missing"]), r["missing"])
 
 
 class SessionTests(unittest.TestCase):

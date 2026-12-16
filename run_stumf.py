@@ -40,11 +40,18 @@ def self_test() -> int:
     assert ("POST", "/api/presets/apply") in server.ROUTES and ("POST", "/api/xbox/restore") in server.ROUTES
     assert ("POST", "/api/update/download") in server.ROUTES and ("POST", "/api/update/apply") in server.ROUTES
     assert update.allowed_url("https://github.com/x") and not update.allowed_url("http://github.com/x")
-    for asset in ("web/index.html", "web/app.js", "web/app.css", "web/holo.js", "web/garage.js", "web/wardrobe.js", "web/bank.js", "web/gear.js", "web/character.js", "web/completion.js", "web/platforms.js", "web/playas.js",
-                  "data/garage.json", "data/gear.json", "data/character.json", "data/completion.json", "data/wardrobe.json.gz", "data/playas.json.gz", "web/fonts/orbitron-latin-900-normal.woff2", "xbox/broker.ps1", "xbox/launch.ps1"):
-        from pathlib import Path
-        import xboxlab
-        assert (Path(xboxlab.__file__).parent / asset).is_file(), asset
+    import re
+    from pathlib import Path
+    import xboxlab
+    pkg = Path(xboxlab.__file__).parent
+    page = (pkg / "web/index.html").read_text(encoding="utf-8")
+    # every script, stylesheet and font the page and its stylesheet load must be bundled
+    web_assets = re.findall(r'(?:src|href)="([^"#:]+)"', page)
+    web_assets += re.findall(r"url\(([^)\"':]+)\)", (pkg / "web/app.css").read_text(encoding="utf-8"))
+    assert "ui.js" in web_assets and "app.js" in web_assets and "playas.js" in web_assets, "web page scripts missing"
+    for asset in [f"web/{a}" for a in web_assets] + ["data/garage.json", "data/gear.json", "data/character.json", "data/completion.json",
+                                                     "data/wardrobe.json.gz", "data/playas.json.gz", "xbox/broker.ps1", "xbox/launch.ps1"]:
+        assert (pkg / asset).is_file(), asset
     return 0
 
 
