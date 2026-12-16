@@ -343,7 +343,7 @@ def _exit_soon() -> None:  # pragma: no cover - ends the process
 
 def apply(root: Path | None = None, launch: Callable[[Path, Path], None] | None = None,
           exit_after: Callable[[], None] | None = None, executable: str | None = None,
-          pid: int | None = None) -> dict:
+          pid: int | None = None, current: str = __version__) -> dict:
     """Swap in the staged exe: write the restart helper, start it, then let STUMF close."""
     if not can_self_replace():
         raise UpdateError("not_frozen", "This copy of STUMF runs from source, so it can't replace itself. "
@@ -357,6 +357,10 @@ def apply(root: Path | None = None, launch: Callable[[Path, Path], None] | None 
         raise UpdateError("not_staged", "Download the update first.") from None
     if not staged.is_file():
         raise UpdateError("not_staged", "Download the update first.")
+    staged_version, mine = parse_version(str(manifest.get("version") or "")), parse_version(current)
+    if not staged_version or not mine or staged_version <= mine:
+        staged.unlink(missing_ok=True)  # left from an older download: installing it would go backwards
+        raise UpdateError("not_newer", "The downloaded update isn't newer than this version. Check for updates again.")
     if _sha256_file(staged) != expected:
         staged.unlink(missing_ok=True)
         raise UpdateError("bad_checksum", "The downloaded file changed since it was checked, so STUMF deleted it. "
