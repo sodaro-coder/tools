@@ -429,15 +429,15 @@ def _arsenal_add(q, body):
     with STATE.lock:
         session = STATE.require_session()
         if d.get("kind") == "ammo":
-            result = session.add_ammo(int(d["character"]), list(d["items"]))
+            result = session.add_ammo(int(d["character"]), d["items"])
         elif d.get("kind") == "finishes":
-            result = session.add_finishes(int(d["character"]), list(d["items"]))
+            result = session.add_finishes(int(d["character"]), d["items"])
         elif d.get("kind") == "consumables":
             result = session.set_consumables(int(d["character"]), dict(d["items"]))
         elif d.get("kind") == "legendary":
-            result = session.add_legendary(int(d["character"]), list(d["items"]))
+            result = session.add_legendary(int(d["character"]), d["items"])
         else:
-            result = session.add_guns(int(d["character"]), list(d["items"]))
+            result = session.add_guns(int(d["character"]), d["items"])
         return {**result, "summary": session.summary(), "arsenal": session.arsenal()}
 
 
@@ -583,7 +583,7 @@ def _cheats_unlock(q, body):
     d = body_json(body)
     with STATE.lock:
         session = STATE.require_session()
-        result = session.unlock_cheats(list(d.get("ids") or []), bool(d.get("storyFlag")))
+        result = session.unlock_cheats(d.get("ids"), bool(d.get("storyFlag")))
         return {**result, "summary": session.summary(), "cheats": session.cheats()}
 
 
@@ -600,7 +600,7 @@ def _gyms(q, body):
     d = body_json(body)
     with STATE.lock:
         session = STATE.require_session()
-        result = session.add_gyms(list(d.get("ids") or []))
+        result = session.add_gyms(d.get("ids"))
         return {**result, "summary": session.summary(), "cheats": session.cheats()}
 
 

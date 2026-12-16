@@ -140,6 +140,23 @@ class SaveSession:
             raise EditError("bad_request", "Unknown character.")
         return value
 
+    @staticmethod
+    def _strings(value: Any, what: str = "item") -> list[str]:
+        """A list of ids/names from the UI; anything that isn't a list of strings is a bad request."""
+        if value is None:
+            return []
+        if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+            raise EditError("bad_request", f"Expected a list of {what} names.")
+        return list(value)
+
+    @staticmethod
+    def _objects(value: Any, what: str = "change") -> list[dict]:
+        if value is None:
+            return []
+        if not isinstance(value, list) or not all(isinstance(v, dict) for v in value):
+            raise EditError("bad_request", f"Expected a list of {what}s.")
+        return list(value)
+
     def _section(self, section: Any) -> int:
         if isinstance(section, bool) or not isinstance(section, int) or not 0 <= section < len(self.doc.sections):
             raise EditError("section_missing", "That section isn't in this save.")
@@ -204,7 +221,7 @@ class SaveSession:
         return result
 
     def add_guns(self, character: int, specs: list[str]) -> dict:
-        character = self._who(character)
+        character, specs = self._who(character), self._strings(specs, "gun")
         snapshot = self._snapshot()
         before = gear.owned_weapon_items(self.doc)
         added = arsenal.add_guns(self.doc, character, specs)
@@ -214,7 +231,7 @@ class SaveSession:
         return {"added": added, "compendium": found}
 
     def add_ammo(self, character: int, types: list[str]) -> dict:
-        character = self._who(character)
+        character, types = self._who(character), self._strings(types, "ammo")
         snapshot = self._snapshot()
         added = arsenal.add_ammo(self.doc, character, types)
         if added:
@@ -222,7 +239,7 @@ class SaveSession:
         return {"added": added}
 
     def add_legendary(self, character: int, kits: list[str]) -> dict:
-        character = self._who(character)
+        character, kits = self._who(character), self._strings(kits, "weapon")
         snapshot = self._snapshot()
         before = gear.owned_weapon_items(self.doc)
         added = arsenal.add_legendary(self.doc, character, kits)
@@ -240,6 +257,7 @@ class SaveSession:
         return {"changed": changed}
 
     def unlock_cheats(self, ids: list[str], story_flag: bool) -> dict:
+        ids = self._strings(ids, "cheat")
         snapshot = self._snapshot()
         done = arsenal.unlock_cheats(self.doc, ids, story_flag)
         if done:
@@ -253,7 +271,7 @@ class SaveSession:
         return out
 
     def add_finishes(self, character: int, kits: list[str]) -> dict:
-        character = self._who(character)
+        character, kits = self._who(character), self._strings(kits, "finish")
         snapshot = self._snapshot()
         before = gear.owned_weapon_items(self.doc)
         added = arsenal.add_finishes(self.doc, character, kits)
@@ -263,6 +281,7 @@ class SaveSession:
         return {"added": added, "compendium": found}
 
     def add_gyms(self, ids: list[str]) -> dict:
+        ids = self._strings(ids, "gym")
         snapshot = self._snapshot()
         added = arsenal.add_gyms(self.doc, ids)
         if added:
@@ -290,16 +309,16 @@ class SaveSession:
         snapshot = self._snapshot()
         experimental = bool(d.get("experimental"))
         if action == "add":
-            done = garage.add_cars(self.doc, list(d.get("cars") or []), experimental)
+            done = garage.add_cars(self.doc, self._objects(d.get("cars"), "car"), experimental)
             label = f"Added {', '.join(done)}"
         elif action == "edition":
-            done = garage.add_edition(self.doc, list(d.get("keys") or []), experimental)
+            done = garage.add_edition(self.doc, self._strings(d.get("keys"), "edition car"), experimental)
             label = f"Edition cars: {', '.join(done)}"
         elif action == "properties":
-            done = garage.give_properties(self.doc, list(d.get("ids") or []), experimental)
+            done = garage.give_properties(self.doc, self._strings(d.get("ids"), "property"), experimental)
             label = f"Properties: {', '.join(done)}"
         elif action == "edit":
-            done = garage.edit_cars(self.doc, list(d.get("edits") or []), experimental)
+            done = garage.edit_cars(self.doc, self._objects(d.get("edits"), "car change"), experimental)
             label = "; ".join(done[:3]) + ("…" if len(done) > 3 else "")
         elif action == "import":
             done = garage.import_share(self.doc, str(d.get("code", "")), d.get("plate") or None, d.get("spot"),

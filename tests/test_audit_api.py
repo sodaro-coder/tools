@@ -108,6 +108,24 @@ class BadInputTests(_Http):
             self.assertEqual((status, reply.get("error")), (400, "bad_request"), (route, body, reply))
         self.assertEqual(self.texts(), before)
 
+    def test_list_items_of_the_wrong_type_are_bad_requests(self):
+        self.open()
+        before = self.texts()
+        for route, body in (("/api/save/garage", {"action": "add", "cars": [None]}),
+                            ("/api/save/garage", {"action": "add", "cars": [["buffalo"]]}),
+                            ("/api/save/garage", {"action": "edit", "edits": [None]}),
+                            ("/api/save/garage", {"action": "properties", "ids": [None]}),
+                            ("/api/save/garage", {"action": "edition", "keys": [{}]}),
+                            ("/api/save/arsenal", {"character": 0, "kind": "guns", "items": [None]}),
+                            ("/api/save/arsenal", {"character": 0, "kind": "finishes", "items": [1]}),
+                            ("/api/save/arsenal", {"character": 0, "kind": "legendary", "items": [None]}),
+                            ("/api/save/arsenal", {"character": 0, "kind": "guns", "items": "weaponspec_x"}),
+                            ("/api/save/gyms", {"ids": [None]}),
+                            ("/api/save/cheats", {"ids": [None]})):
+            status, reply = self.call("POST", route, body)
+            self.assertEqual((status, reply.get("error")), (400, "bad_request"), (route, body, reply))
+        self.assertEqual(self.texts(), before)
+
     def test_export_platform_and_filename_are_checked(self):
         self.open(ss.jsav(), name='odd"name\r\nX-Evil: 1.jsav')
         status, reply = self.call("GET", "/api/save/export?platform=bogus")
