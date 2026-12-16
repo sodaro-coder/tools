@@ -398,7 +398,11 @@ class SaveSession:
         if action == "wear":
             out = playas.wear(self.doc, str(d.get("look", "")), keep_clothes=bool(d.get("keepClothes")),
                               experimental=bool(d.get("experimental")))
-            _write_private(self._kept_path(), json.dumps(out.pop("kept")))
+            try:  # without the kept copy there is no way back, so the look doesn't stay on
+                _write_private(self._kept_path(), json.dumps(out.pop("kept")))
+            except Exception:
+                self._restore(snapshot)
+                raise
             label = f"Lucia: playing as {out['name']}"
         elif action == "putback":
             kept = self._kept()
