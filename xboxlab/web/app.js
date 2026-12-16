@@ -56,6 +56,36 @@ async function openBlob(file) {
     handleOpenError(err);
   }
 }
+/* Ask for a file or folder path on this PC: typed, pasted, or chosen with the PC's own picker. */
+function pathDialog(title, intro, { kind = "file", action = "Open" } = {}) {
+  return dialog({ title, intro, body: `<label class="label" for="pd-path">Path on this PC</label>
+      <div class="row nowrap"><input class="input mono" id="pd-path" autocomplete="off" spellcheck="false" placeholder="${kind === "folder" ? "C:\\Users\\you\\Saves" : "C:\\Users\\you\\Save Game Data"}">
+      <button class="btn" type="button" id="pd-browse">${icon("search")}Browse…</button></div>
+      <p class="help" id="pd-help">Paste a full path, or browse for it.</p>`,
+    actions: [{ label: "Cancel", kind: "ghost", value: null }, { label: action, kind: "primary", run: (box, close) => {
+      const v = $("#pd-path", box).value.trim().replace(/^"(.*)"$/, "$1");
+      if (!v) { $("#pd-help", box).innerHTML = `<span class="bad-text">Enter a path first.</span>`; $("#pd-path", box).focus(); return false; }
+      close(v);
+      return false;
+    } }],
+    onMount: (box) => {
+      const input = $("#pd-path", box);
+      input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $(".dialog-foot .btn.primary", box).click(); } });
+      onPress($("#pd-browse", box), async () => { const p = await pickPath(kind, title); if (p) { input.value = p; input.focus(); } });
+    } });
+}
+async function openPath() {
+  const path = await pathDialog("Open a save by its path", "Useful for big saves, or a save that's already in a folder on this PC.");
+  if (!path || !(await confirmReplace())) return;
+  const b = busy("Opening save", `Reading ${path.split(/[\\/]/).pop()}`);
+  try {
+    const summary = await api("POST", "/api/save/open-path", { path });
+    b.close();
+    Store.setSave(summary);
+    toast(`Opened ${summary.info.slot || summary.name}. An untouched copy is in your Save Vault.`);
+    go("#/edit");
+  } catch (err) { b.close(); handleOpenError(err); }
+}
 function handleOpenError(err) {
   if (err.code === "keys_missing") {
     dialog({ title: "Add your save keys first", body: "<p>This save is encrypted. STUMF needs the GTA VI save keys once before it can open encrypted saves. They're checked against a fingerprint and kept on this PC.</p>",
@@ -233,7 +263,7 @@ function renderStart() {
       <div class="choice ${x.connected ? "" : "best"}" id="drop">
         <div class="ico">${icon("upload")}</div><h3>Open a save file</h3>
         <p>A "Save Game Data" file from an Xbox, or a decrypted JSAV. You can also drop it anywhere in this window.</p>
-        <div class="row"><button class="btn ${x.connected ? "" : "primary"}" id="s-open">${icon("upload")}Choose a file</button><span class="kbd">Ctrl O</span></div>
+        <div class="row"><button class="btn ${x.connected ? "" : "primary"}" id="s-open">${icon("upload")}Choose a file</button><button class="btn ghost" id="s-path" type="button">Type a path</button><span class="kbd">Ctrl O</span></div>
       </div>
       <div class="choice violet">
         <div class="ico">${icon("vault")}</div><h3>Reopen a backup</h3>
@@ -261,6 +291,7 @@ function renderStart() {
   drop.addEventListener("dragleave", () => drop.classList.remove("drag"));
   drop.addEventListener("drop", (e) => { e.preventDefault(); e.stopPropagation(); drop.classList.remove("drag"); openBlob(e.dataTransfer.files[0]); });
   $("#s-open").onclick = async () => openBlob(await pickFile());
+  $("#s-path").onclick = () => openPath();
   onPress($("#s-conn"), () => XboxUI.connect());
   onPress($("#s-close"), closeSave);
   const jump = $("#s-jump");
@@ -364,7 +395,7 @@ function palette() {
   if ($(".palette")) return;
   const s = Store.save;
   const commands = [
-    ["Get a save", () => go("#/start"), "Step 1"], ["Open a save file", async () => openBlob(await pickFile()), "Ctrl O"],
+    ["Get a save", () => go("#/start"), "Step 1"], ["Open a save file", async () => openBlob(await pickFile()), "Ctrl O"], ["Open a save by its path", () => openPath(), "Get a save"],
     ["Pull a save from Xbox cloud", () => go("#/xbox")], ["Reopen a backup from the Save Vault", () => go("#/vault")], ["Open a PC port save", () => go("#/ports")],
     ...(s ? [["Edit: choose an area", () => go("#/edit"), "Step 2"], ...Areas.map((a) => [`Edit: ${a.label}`, () => go(`#/edit/${a.id}`)]),
       ["Review changes", () => go("#/review"), "Step 3"], ["Compare with the original", () => go("#/review/compare")], ["Undo the last change", undo, "Ctrl Z"], ["Redo", redo, "Ctrl Y"],
@@ -411,8 +442,26 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("dragover", (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault(); });
 document.addEventListener("drop", (e) => { if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); openBlob(e.dataTransfer.files[0]); });
 
+/* Coming back to this window: if the open save changed behind our back (another STUMF tab, say), catch up. */
+let syncing = false;
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden || !Store.save || syncing || $(".scrim")) return;
+  syncing = true;
+  try {
+    const s = await api("GET", "/api/save/summary");
+    const was = Store.save;
+    if (!was || s.sha256 !== was.sha256 || s.changes.length !== was.changes.length || s.redo !== was.redo) {
+      Store.setSave(s);
+      toast("Caught up with changes made in another window.", "info");
+      redraw();
+    }
+  } catch (e) {
+    if (e.code === "no_save") { await refreshStatus().catch(() => {}); toast("The save was closed in another window.", "info"); go("#/start"); }
+  } finally { syncing = false; }
+});
+
 /* ---------- start-up ---------- */
-Object.assign(App, { undo, redo, go, openBlob, refreshStatus, pickFile, pickPath, confirmReplace, discardAll, closeSave, exportDialog, handleOpenError, redraw });
+Object.assign(App, { undo, redo, go, openBlob, openPath, pathDialog, refreshStatus, pickFile, pickPath, confirmReplace, discardAll, closeSave, exportDialog, handleOpenError, redraw });
 (async function boot() {
   $("#menu-btn").innerHTML = icon("menu");
   $("#menu-btn").onclick = () => { const open = document.body.classList.toggle("nav-open"); $("#menu-btn").setAttribute("aria-expanded", String(open)); if (open) { const a = $("#nav a"); if (a) a.focus(); } };

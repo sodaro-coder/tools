@@ -142,7 +142,7 @@
       <div class="field"><label for="ec-trunk">Trunk</label><select class="input" id="ec-trunk"><option value="">${car.trunk ? `Keep ${car.trunk} slots` : "Keep as is (no trunk row)"}</option>
         ${data.trunkSizes.filter((n) => n !== car.trunk).map((n) => `<option value="${n}">${n} slots</option>`).join("")}</select></div>
       ${car.trackers.length ? `<label class="check" style="margin-bottom:14px"><input type="checkbox" id="ec-untrack" ${car.editable ? "checked" : "disabled"}> Take out the ${esc(car.trackers.join(" and "))} tracker so mod shops take the car</label>` : ""}
-      ${exp ? `<div class="divider" style="height:1px;background:var(--border);margin:6px 0 16px"></div><div class="row" style="margin-bottom:12px">${expBadge()}<span class="small faint">Not yet confirmed on a console</span></div>
+      ${exp ? `<div class="divider"></div><div class="row" style="margin-bottom:12px">${expBadge()}<span class="small faint">Not yet confirmed on a console</span></div>
         ${cond ? `<div class="field"><span class="label">Condition</span><span class="help">Fuel ${cond.fuel == null ? "unknown" : Math.round(cond.fuel * 100) + "%"} · dirt ${cond.dirt == null ? "unknown" : esc(cond.dirt)} · ${cond.damaged ? "damaged" : "no damage"}${car.repairCost ? ` · repair bill ${money(car.repairCost)}` : ""}</span>
           <div class="row">${["repair", "refuel", "clean"].map((k) => `<label class="check"><input type="checkbox" data-cond="${k}"> ${cap(k)}</label>`).join("")}</div></div>` : ""}
         <div class="field"><label for="ec-paint">Paint finish</label><select class="input" id="ec-paint" ${car.editable ? "" : "disabled"}><option value="">Keep ${esc(car.paint || "the factory paint")}</option>

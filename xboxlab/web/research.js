@@ -1,5 +1,5 @@
-/* STUMF's Mods: Research. Name and hash lookup, research datasets, a read-only file scan, what works on Xbox, and the
-   experiment ledger. Uses /api/research/*. */
+/* STUMF's Mods: Research. Name and hash lookup, research datasets, a read-only file scan, what works on Xbox, public
+   research leads, and the experiment ledger. Uses /api/research/*. */
 "use strict";
 (function () {
   const TONE = { VERIFIED: "ok", DOCUMENTED: "ok", EXPERIMENTAL: "warn", UNKNOWN: "", DISPROVED: "bad" };
@@ -17,6 +17,8 @@
           ${card({ title: "Research datasets", sub: "Ticked datasets are on this PC. Click one to download or refresh it from the public MIT-licensed database.", body: `<div id="ds">${loading()}</div>`, foot: `<button class="btn" id="ds-all">${icon("download")}Download all</button>` })}
           ${card({ title: "What works on Xbox", body: `<div id="cap">${loading()}</div>` })}
         </div>
+        <div class="mt"></div>
+        ${card({ title: "Public research leads", sub: "What others have reported about GTA VI. Not tested by STUMF, and not a promise it works on Xbox.", body: `<div id="fd">${loading()}</div>` })}
         <div class="mt"></div>
         ${card({ title: "File scan", sub: "Read-only. Finds readable strings about markets, phone apps, abilities, economy and unlocks. A match is a lead, not proof a feature exists.",
           body: `<div id="sc-out">${ui.scan ? "" : `<p class="faint small">No scan yet.</p>`}</div>`,
@@ -60,6 +62,19 @@
         $("#cap", view).innerHTML = (cap.games || []).length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Game</th><th>Status</th><th>How</th></tr></thead><tbody>${cap.games.map((g) => `<tr><td class="cell-name">${esc(g.name)}<div class="cell-sub">${esc(g.platform)}</div></td>
           <td>${badge(String(g.status || "").toLowerCase(), TONE[g.status] || "")}</td><td>${esc(g.method)}<div class="cell-sub">${esc(g.write_support)}</div></td></tr>`).join("")}</tbody></table></div>` : `<p class="faint">No capability notes on this PC.</p>`;
       });
+
+      api("GET", "/api/research/findings").then((fd) => {
+        if (!view.isConnected) return;
+        const list = fd.findings || [];
+        const safeLink = (u) => /^https:\/\/[^\s"'<>]+$/.test(u || "") ? u : "";
+        $("#fd", view).innerHTML = !list.length ? `<p class="faint">No research leads on this PC.</p>`
+          : `${fd.reviewed_utc ? `<p class="faint small">Reviewed ${esc(when(fd.reviewed_utc))}.</p>` : ""}<ul class="plain-list leads">${list.map((f) => {
+            const link = safeLink(f.source);
+            return `<li><div class="row between"><b>${esc(String(f.category || f.id || "").replace(/_/g, " "))}</b><span class="row nowrap">${badge(String(f.status || "unknown").replace(/_/g, " ").toLowerCase(), TONE[String(f.status || "").split("_")[0]] || "")}${f.confidence ? badge(`confidence: ${f.confidence}`) : ""}</span></div>
+              <p>${esc(f.observation)}</p>
+              <p class="faint small">${f.build ? `Build: ${esc(f.build)}. ` : ""}${f.next_test ? `Next test: ${esc(f.next_test)}` : ""}${link ? ` <a href="${esc(link)}" target="_blank" rel="noopener noreferrer">Source</a>` : ""}</p></li>`;
+          }).join("")}</ul>`;
+      }).catch((e) => { if (view.isConnected) $("#fd", view).innerHTML = errorState(e, false); });
 
       const drawScan = () => {
         const r = ui.scan;
