@@ -105,7 +105,7 @@ that page, so the UI doesn't need a second request.
 | GET | `/api/save/arsenal` | – | `{"characters": [...], "consumables": {...}}` |
 | POST | `/api/save/arsenal` | JSON `{"character", "kind": "guns\|ammo\|finishes\|legendary\|consumables", "items"}`. `items` is a list of id strings, except for consumables, where it is an object `{id: count}` | `{"added"\|"changed", "compendium"?, "summary", "arsenal"}` |
 | GET | `/api/save/garage` | – | `{cars, catalogue, count, editions, freeSpots, itemLimit, items, max, paintFinishes, properties, trunkSizes}` |
-| POST | `/api/save/garage` | JSON `{"action", "experimental"?, ...}`. The actions are: `add` with `cars: [{model, look?, spot?, plate?}]`; `edition` with `keys: [str]`; `properties` with `ids: [str]`; `edit` with `edits: [{guid, trunk?, condition?: {repair?, clean?, refuel?}}]`; `import` with `code`, `plate?`, `spot?` | `{"done": [str], "summary", "garage"}` |
+| POST | `/api/save/garage` | JSON `{"action", "experimental"?, ...}`. The actions are: `add` with `cars: [{model, look?, spot?, plate?}]`; `edition` with `keys: [str]`; `properties` with `ids: [str]`; `edit` with `edits: [{guid, trunk?, condition?: {repair?, clean?, refuel?}, bulletproof?: bool}]` (`bulletproof` needs `experimental`; each car's `bulletproof` in the GET says `{glass, tyres, body, full}`); `import` with `code`, `plate?`, `spot?`; `plates` with `plate` and `guids?` (default every car) → `{"done": [str], "skipped": [{guid, label, why}]}` | `{"done": [str], "summary", "garage"}` |
 | POST | `/api/save/garage/parts` | JSON `{"guid"}` | the parts of that car |
 | POST | `/api/save/garage/share` | JSON `{"guid"}` | `{"code"}` |
 | GET | `/api/save/completion` | – | `{chapter, checklist, features}` |

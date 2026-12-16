@@ -206,6 +206,12 @@ class ServerTests(unittest.TestCase):
         self.assertGreater(r["raised"], 0)
         status, r = self.call("POST", "/api/save/character", {"action": "repairBody", "who": "lucia"})
         self.assertEqual(status, 200, r)
+        status, r = self.call("POST", "/api/save/garage", {"action": "plates", "plate": "ABC 123"})
+        self.assertEqual(status, 200, r)
+        self.assertIn("skipped", r)
+        self.assertIn("garage", r)
+        status, r = self.call("POST", "/api/save/garage", {"action": "plates", "plate": "TOO LONG1"})
+        self.assertEqual(status, 400, r)
         self.call("POST", "/api/save/close")
 
 

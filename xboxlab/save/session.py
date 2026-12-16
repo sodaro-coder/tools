@@ -332,6 +332,11 @@ class SaveSession:
         elif action == "edit":
             done = garage.edit_cars(self.doc, self._objects(d.get("edits"), "car change"), experimental)
             label = "; ".join(done[:3]) + ("…" if len(done) > 3 else "")
+        elif action == "plates":
+            out = garage.set_plates(self.doc, str(d.get("plate", "")), self._strings(d.get("guids"), "car") or None)
+            if out["done"]:
+                self._record("Garage", f"Plates: {len(out['done'])} car(s)", snapshot)
+            return out
         elif action == "import":
             done = garage.import_share(self.doc, str(d.get("code", "")), d.get("plate") or None, d.get("spot"),
                                        experimental)

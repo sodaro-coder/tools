@@ -61,6 +61,15 @@ TRACKER_ITEMS = {0x2650B00F: "advanced", 0x24532939: "integrated"}
 MARKER = 0x41C9FAC3
 OMITTED = {MARKER} | set(TRACKER_WORDS)
 PAINT_TYPE_SLOT = "manufacturer_paint_type"
+# Bulletproof parts: record words of the game's own armour parts (facts from public research and players' Xbox Series X
+# tests). Glass cmn_windows_statmod_bulletproof_01; run-flat tyres _01 and _02; body armour is one family of grades,
+# where _01 and _02 (the factory armour of a few cars) let bullets through and only _03 stopped them; _04 is a higher
+# rating that is stacked with _03.
+BP_GLASS = (0xB8F23806,)
+BP_TYRES = (0x814A5969, 0x701436FD)
+BP_BODY, BP_BODY_HIGH = 0xF9951EE2, 0x06F8B9A9
+BP_BODY_LOW = (0xCDFB47AB, 0xDB37E224)
+BP_WORDS = set(BP_GLASS) | set(BP_TYRES) | {BP_BODY, BP_BODY_HIGH} | set(BP_BODY_LOW)
 UNLOCK_IDS, UNLOCK_STATES = "$0xc17a88eb", "$0xd681b464"
 
 
@@ -311,6 +320,49 @@ def _paint_finish(words: list[int]) -> tuple[str | None, list[int | None]]:
     return (hits[0] if hits else None), found
 
 
+def protection(words: list[int]) -> dict:
+    glass = any(w in BP_GLASS for w in words)
+    tyres = any(w in BP_TYRES for w in words)
+    body = BP_BODY in words
+    return {"glass": glass, "tyres": tyres, "body": body, "full": glass and tyres and body}
+
+
+def _stock_words(model: int) -> set[int]:
+    b = data()["builds"].get(f"{model:08x}")
+    return set(_hexwords(b["parts"])) if b else set()
+
+
+def bulletproof_words(words: list[int], model: int, on: bool) -> list[int]:
+    """The record's words with the armour parts put on (glass, run-flats, the body grade that stops bullets) or taken
+    off again, the model's own factory armour put back where the stock build has it."""
+    out = list(words)
+    if on:
+        if not any(w in BP_GLASS for w in out):
+            out.append(BP_GLASS[0])
+        if not any(w in BP_TYRES for w in out):
+            out.append(BP_TYRES[0])
+        if BP_BODY not in out:
+            low = [i for i, w in enumerate(out) if w in BP_BODY_LOW]
+            if low:  # the grade that lets bullets through is swapped where it stands, the way a part swap is written
+                out[low[0]] = BP_BODY
+                out = [w for i, w in enumerate(out) if i == low[0] or w not in BP_BODY_LOW]
+            elif BP_BODY_HIGH in out:
+                out.insert(out.index(BP_BODY_HIGH), BP_BODY)
+            else:
+                out.append(BP_BODY)
+        return out
+    stock = _stock_words(model)
+    at = next((i for i, w in enumerate(out) if w == BP_BODY), None)
+    out = [w for w in out if w not in BP_WORDS or w in stock]
+    for w in [x for x in _hexwords(data()["builds"].get(f"{model:08x}", {}).get("parts", "")) if x in BP_WORDS]:
+        if w not in out:
+            if w in BP_BODY_LOW and at is not None:
+                out.insert(min(at, len(out)), w)
+            else:
+                out.append(w)
+    return out
+
+
 def _car_view(st: GarageState, v: dict) -> dict:
     mh_item = v["item"]
     rec = st.car_record(v)
@@ -337,6 +389,7 @@ def _car_view(st: GarageState, v: dict) -> dict:
         "paint": (f["name"] or f"Finish {finish}") if f else None, "editable": editable,
         "noRecord": rec is None, "bits": v["cols"][V_BITS], "condition": parsed.condition if parsed else None,
         "repairCost": v["cols"][V_REPAIR] if 0 < v["cols"][V_REPAIR] <= REPAIR_COST_MAX else 0, "preset": f"{v['cols'][V_PRESET] & M32:08x}",
+        "bulletproof": protection(words) if parsed else None,
     }
 
 
@@ -732,7 +785,7 @@ def edit_cars(doc: JsavDocument, edits: list[dict], experimental: bool = False) 
                 cost = v["cols"][V_REPAIR]
                 if cond.get("repair") and 0 < cost <= REPAIR_COST_MAX:
                     writer.set_column(v["guid"], V_REPAIR, 0)
-            needs_record = any(k in e for k in ("plate", "untrack", "paint", "mods"))
+            needs_record = any(k in e for k in ("plate", "untrack", "paint", "mods", "bulletproof"))
             if not needs_record:
                 continue
             rec = _editable(st, v)
@@ -784,6 +837,16 @@ def edit_cars(doc: JsavDocument, edits: list[dict], experimental: bool = False) 
                 words, rows_done, rem = _apply_mods(writer, st, v, new.model, words, e["mods"])
                 remove += rem
                 done += [f"{label}: {x}" for x in rows_done]
+            if e.get("bulletproof") is not None:
+                if not experimental:
+                    raise EditError("experimental_only", "Make Bulletproof is experimental: turn on experimental.")
+                on = bool(e["bulletproof"])
+                shielded = bulletproof_words(words, new.model, on)
+                if shielded != words:
+                    words = shielded
+                    done.append(f"{label}: " + ("bulletproof" if on else "bulletproof parts off"))
+                    if on and not protection(words)["full"]:
+                        raise EditError("verify_failed", "The armour parts didn't come out as planned.")
             if words != new.words:
                 new = new.with_words(words)
             if new.to_bytes() != rec["raw"]:
@@ -797,6 +860,27 @@ def edit_cars(doc: JsavDocument, edits: list[dict], experimental: bool = False) 
         _restore(doc, snap)
         raise
     return done
+
+
+def set_plates(doc: JsavDocument, plate: str, guids: list[str] | None = None) -> dict:
+    """One plate on many cars at once: every car picked (or every editable car) that can take it, in one change.
+    Cars that can't (no record, a shared record, not parked) are listed with why, and the rest go ahead."""
+    records.plate_bytes(plate)   # refuses a plate the game can't show before anything is looked at
+    st = GarageState(doc)
+    picked = [_find_car(st, g) for g in guids] if guids else list(st.vehicles)
+    edits, skipped = [], []
+    for v in picked:
+        cv = _car_view(st, v)
+        if cv["editable"]:
+            edits.append({"guid": str(v["guid"]), "plate": plate})
+        else:
+            why = "no record yet" if cv["noRecord"] or cv["record"] is None else (
+                "not parked in a garage spot" if not cv["parked"] else "its record can't be edited")
+            skipped.append({"guid": str(v["guid"]), "label": cv["label"], "why": why})
+    if not edits:
+        raise EditError("no_cars", "None of the cars picked can take a plate.")
+    done = edit_cars(doc, edits)
+    return {"done": done, "skipped": skipped}
 
 
 def _apply_mods(writer: _Writer, st: GarageState, v: dict, model: int, words: list[int], mods: dict) -> tuple:

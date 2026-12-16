@@ -58,6 +58,7 @@ Save Garage tracked at commit `4232e85` (1.60.1). Check https://github.com/NotHG
 - ✅ Add cars/bikes to free garage spots (up to 40), edition cars, police/emergency looks, standout vehicles (1.5.0)
 - ✅ Remove tracker, plates, paint finish, trunks, liveries, car editor (every mod slot), condition (repair, refuel, clean) and performance parts (1.5.0)
 - ✅ Garages and properties; vehicle share codes (1.5.0)
+- 🟡 Make Bulletproof (glass, run-flat tyres, body armour, and off again) and one plate on many cars at once (parity branch; bulletproof is experimental, synthetic-tested only)
 
 ## Wardrobe and looks
 - ✅ Clothing catalogue (add items), unlock all clothing, saved outfits, outfit editor, share codes (1.6.0)

@@ -175,6 +175,51 @@ class EditCarTests(unittest.TestCase):
         st = garage.GarageState(roundtrip(d))
         self.assertEqual(garage._paint_finish(st.car_record(st.vehicles[0])["rec"].words)[0], target)
 
+    def words(self, d):
+        st = garage.GarageState(d)
+        return list(st.car_record(st.vehicles[0])["rec"].words)
+
+    def test_bulletproof_on_and_off(self):
+        d = doc()
+        g = self.guid(d)
+        before = self.words(d)
+        with self.assertRaises(EditError):
+            garage.edit_cars(d, [{"guid": g, "bulletproof": True}])
+        done = garage.edit_cars(d, [{"guid": g, "bulletproof": True}], experimental=True)
+        self.assertIn("bulletproof", done[0])
+        d = roundtrip(d)
+        words = self.words(d)
+        self.assertEqual(garage.protection(words), {"glass": True, "tyres": True, "body": True, "full": True})
+        st = garage.GarageState(d)
+        self.assertTrue(garage._car_view(st, st.vehicles[0])["bulletproof"]["full"])
+        self.assertEqual(garage.edit_cars(d, [{"guid": g, "bulletproof": True}], experimental=True), [])
+        garage.edit_cars(d, [{"guid": g, "bulletproof": False}], experimental=True)
+        self.assertEqual(self.words(roundtrip(d)), before)
+
+    def test_bulletproof_grades(self):
+        model = 0x12345678   # no stock build: nothing to put back
+        low, high = garage.BP_BODY_LOW[0], garage.BP_BODY_HIGH
+        on = garage.bulletproof_words([1, low, 2], model, True)
+        self.assertEqual(on[:3], [1, garage.BP_BODY, 2])      # the weak grade swapped where it stands
+        self.assertNotIn(low, on)
+        on = garage.bulletproof_words([high, 7], model, True)
+        self.assertEqual(on[:2], [garage.BP_BODY, high])      # stacked next to _04
+        kept = garage.bulletproof_words([garage.BP_TYRES[1], 5], model, True)
+        self.assertIn(garage.BP_TYRES[1], kept)
+        self.assertNotIn(garage.BP_TYRES[0], kept)            # a tyre grade the car has is kept
+        self.assertEqual(garage.bulletproof_words(on, model, False), [7])
+
+    def test_plates_on_many_cars(self):
+        d = doc()
+        with self.assertRaises(EditError):
+            garage.set_plates(d, "BAD!")
+        out = garage.set_plates(d, "ABC 123")
+        self.assertEqual(len(out["done"]), 1)
+        st = garage.GarageState(roundtrip(d))
+        self.assertEqual(garage._car_view(st, st.vehicles[0])["plate"].split(), ["ABC", "123"])
+        with self.assertRaises(EditError):
+            garage.set_plates(d, "AB 12", ["nope"])
+
 
 class ShareCodeTests(unittest.TestCase):
     def test_share_roundtrip(self):
