@@ -19,11 +19,11 @@ os.environ.pop("LOCALAPPDATA", None)
 from xboxlab import server, server_extras, update  # noqa: E402
 
 EXE = b"MZ" + b"stumf new build " * 4096
-DL = "https://github.com/sodaro-coder/tools/releases/download/v9.9.0/"
+DL = "https://github.com/sodaro-coder/Sodaros-Save-Editor-GTA6-Xbox/releases/download/v9.9.0/"
 
 
 def release(exe_url=DL + update.EXE_NAME, sha_url=DL + update.EXE_NAME + ".sha256", **kw):
-    body = {"tag_name": "v9.9.0", "html_url": "https://github.com/sodaro-coder/tools/releases/tag/v9.9.0",
+    body = {"tag_name": "v9.9.0", "html_url": "https://github.com/sodaro-coder/Sodaros-Save-Editor-GTA6-Xbox/releases/tag/v9.9.0",
             "draft": False, "prerelease": False,
             "assets": [{"name": update.EXE_NAME, "size": len(EXE), "browser_download_url": exe_url},
                        {"name": update.EXE_NAME + ".sha256", "size": 90, "browser_download_url": sha_url}]}

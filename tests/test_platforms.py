@@ -265,7 +265,7 @@ class EmulatorTests(unittest.TestCase):
 
 class UpdateTests(unittest.TestCase):
     def reply(self, **kw):
-        body = {"tag_name": "v9.9.0", "html_url": "https://github.com/sodaro-coder/tools/releases/tag/v9.9.0",
+        body = {"tag_name": "v9.9.0", "html_url": "https://github.com/sodaro-coder/Sodaros-Save-Editor-GTA6-Xbox/releases/tag/v9.9.0",
                 "name": "9.9.0", "body": "notes", "draft": False, "prerelease": False}
         body.update(kw)
         return lambda url: json.dumps(body).encode()
@@ -273,7 +273,7 @@ class UpdateTests(unittest.TestCase):
     def test_newer_and_same(self):
         r = update.check(self.reply(), current="1.9.0")
         self.assertTrue(r["newer"])
-        self.assertEqual(r["url"], "https://github.com/sodaro-coder/tools/releases/tag/v9.9.0")
+        self.assertEqual(r["url"], "https://github.com/sodaro-coder/Sodaros-Save-Editor-GTA6-Xbox/releases/tag/v9.9.0")
         r = update.check(self.reply(tag_name="v1.9.0"), current="1.9.0")
         self.assertFalse(r["newer"])
         r = update.check(self.reply(tag_name="v1.8.0"), current="1.9.0")
@@ -294,7 +294,7 @@ class UpdateTests(unittest.TestCase):
     def test_only_asks_github_api(self):
         seen = []
         update.check(lambda url: seen.append(url) or b'{"_none": true}')
-        self.assertEqual(seen, ["https://api.github.com/repos/sodaro-coder/tools/releases/latest"])
+        self.assertEqual(seen, ["https://api.github.com/repos/sodaro-coder/Sodaros-Save-Editor-GTA6-Xbox/releases/latest"])
 
     def test_off_by_default(self):
         with tempfile.TemporaryDirectory() as tmp:

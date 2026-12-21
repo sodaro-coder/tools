@@ -1,7 +1,7 @@
 """Opt-in update check and one-click update against GitHub's public releases.
 
 Off by default. When the player turns it on (or presses Check now), STUMF asks api.github.com for the newest published
-release of sodaro-coder/tools and compares its version with this one: one anonymous GET, no account, token or save data.
+release of sodaro-coder/Sodaros-Save-Editor-GTA6-Xbox and compares its version with this one: one anonymous GET, no account, token or save data.
 
 Nothing is downloaded unless the player presses Update now. Then ``download`` fetches the release's Windows exe and its
 ``<exe>.sha256`` file, only from GitHub's own hosts over https (redirects included), into a staging folder in the app's
@@ -27,7 +27,7 @@ from urllib.parse import urlsplit
 
 from . import __version__
 
-REPO = "sodaro-coder/tools"
+REPO = "sodaro-coder/Sodaros-Save-Editor-GTA6-Xbox"
 API_URL = f"https://api.github.com/repos/{REPO}/releases/latest"
 RELEASES_PAGE = f"https://github.com/{REPO}/releases"
 MAX_REPLY = 1024 * 1024
